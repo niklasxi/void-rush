@@ -41,7 +41,7 @@ function paintStation(s){
   }
   rect(start,81,520,24,color);rect(start,83,520,1,'#ffffff8a');
   rect(start,104,520,2,'#14152c');rect(start,128,520,4,ink);
-  for(let j=0;j<4;j++){
+  for(let j=0;j<3;j++){
    const u=cx+d*149*j;
    tube(u-58,69,116,3,aqua);glow(u,120,87,color,.34);
    stationSign(u,86,124,'#10112d',name);
@@ -54,12 +54,20 @@ function paintStation(s){
   const u=d*83;
   bevel(u-14,50,28,30,'#9cddff',cobalt);label('U',u,56,2.4,white,'center',.35);
   glow(u,62,32,'#1e70ff',.48);
-  for(let x of [d*122,d*213,d*352]){
+  for(let x of [d*132,d*244,d*373]){
    bevel(x-8,126,16,47,'#abc7ef','#253661');
    rect(x-5,128,3,36,'#52648a');rect(x-6,130,12,19,color);
    label(s.line,x,136,.84,white,'center',0,1);
    tube(x-5,162,10,3,pink);glow(x,161,26,pink,.41)
   }
+  // Outer-car wayfinding and the end of the platform.
+  stationSign(d*coachWidth,107,105,'#111731',d<0?'STREET   >>':'<<   STREET',gold);
+  stationSign(d*476,108,72,'#151430',d<0?'CAR  01':'CAR  03',aqua);
+  const end=d*547;
+  bevel(end-7,50,14,154,'#7795b4','#1d2740');
+  for(let i=0;i<9;i++)rect(end-5,57+i*8,10,3,'#334471');
+  tube(end-1,136,3,44,pink);
+  for(let k=0;k<4;k++)rect(end-d*11,151+k*8,5,4,gold);
   furniture('bench',d*169-30,146,60,14,R);
   // Ticket machine, map and posters.
   const v=d*199;
@@ -97,7 +105,15 @@ function paintStation(s){
   for(let i=0;i<4;i++)rect(x-9,170+i*3,17,1,'#aab7ca');
   glow(x,160,40,color,.34)
  }
-  paintCar(s);
+ for(const id of coachIds){
+  const u=id*coachWidth;
+  for(const d of [-1,1]){
+   rect(u+31*d-2,185,4,13,'#fff2bd');
+   rect(u+31*d-2,184,9*d,3,'#fff2bd');
+   for(let j=0;j<3;j++)rect(u+d*(50+6*j),189,3,3,'#fdb943')
+  }
+ }
+ paintCar(s);
  c=old
 }
 function paintCar(s){

@@ -160,12 +160,16 @@ function useDoor(b,target,up){
  clearAttacks();hero.rush=hero.fire=hero.swing=hero.attack=0;
  deck.fx('door')
 }
-function safeLanding(p){
+function safeLanding(p,stop=null){
+ let fallback;
  for(const dy of [0,12,-12,24,-24,36,-36,48,-48,60])for(const dx of [0,-19,19,-38,38,-57,57]){
   const x=p.x+dx,y=p.y+dy;
-  if(fits(x,y)&&!touchingAuto(x,y,7)&&!occupiedByActor(x,y)&&clearLine(p,{x,y},6))return {x,y}
+  if(fits(x,y)&&!touchingAuto(x,y,7)&&!occupiedByActor(x,y)&&clearLine(p,{x,y},6)){
+   if(!stop||near({x,y},stop,49))return {x,y};
+   fallback??={x,y}
+  }
  }
- return p
+ return fallback||p
 }
 function crossDoor(dt){
  const a=doorMove;

@@ -1,6 +1,13 @@
 // U1 is a closed loop with four equally spaced trains. The platform and the
 // moving carriage project the same timetable into different camera frames.
 const waitAtStop=6.8,travel=5.2,interval=waitAtStop+travel,spacing=2460;
+// The door of car 02 is x = 0 in both the platform and train frames.
+const coachWidth=336,coachIds=[0,-1,1],trainEnd=coachWidth+155,platformEnd=540;
+const coachAt=x=>clamp(round(x/coachWidth),-1,1);
+const doorX=x=>coachAt(x)*coachWidth;
+const doorDistance=x=>abs(x-doorX(x));
+const atDoor=x=>doorDistance(x)<22;
+const atStairs=p=>p.y<143&&abs(p.x)<=31;
 let lineTime=0,ride=null,transition=0;
 const wrap=(n,m)=>(n%m+m)%m;
 function timetable(i){
@@ -54,7 +61,7 @@ function toStreet(i){
  if(rail){shots=[];fx=[];hero.rush=hero.fire=hero.swing=0}
  rail=ride=null;transition=.24;
  const s=stations[i];saveStop(i);
- Object.assign(hero,{...safeLanding({x:s.x,y:s.y-34}),a:-Math.PI/2,inv:1,rush:0});
+ Object.assign(hero,{...safeLanding({x:s.x,y:s.y-34},s),a:-Math.PI/2,inv:1,rush:0});
  activeSite=null;clearInput();guidance=0;updateGPS();moveCamera(1);
  clearDestination(s);
  if(run.won&&!pin)notify('FREE VEYRA   /   U1 NIGHT SERVICE');
@@ -62,7 +69,8 @@ function toStreet(i){
 }
 function commuters(i){
  const s=stations[i];
- return s.riders??=[[-64,145],[70,151],[-103,151],[112,145],[-161,164],[167,152]].map(([x,y],j)=>resident({
+ return s.riders??=[[-64,145],[70,151],[-103,151],[112,145],[-161,148],[167,148],
+  [-275,145],[284,145],[-405,145],[397,145],[-451,145],[459,145]].map(([x,y],j)=>resident({
   x,y,look:(i+j*3+4)%8,walk:0,a:Math.PI/2+(j%3-1)*.52,
   station:i,name:handles[(2*i+j)%handles.length],line:(2*i+j)%rumors.length
  }))
@@ -85,7 +93,7 @@ function coachRiders(carIndex=0){
  const train=trainId(),key=train*3+carIndex,seed=train+carIndex*5+10;
  if(!coaches.has(key))coaches.set(key,seatPositions.map(([x,y],j)=>{
   const k=wrap(seed+j*5,handles.length),a=y<240?Math.PI/2:-Math.PI/2;
-  return resident({x,y,look:k%8,walk:0,a,heading:a,
+  return resident({x:x+carIndex*coachWidth,y,look:k%8,walk:0,a,heading:a,
    station:rail.i,name:handles[k],story:passengerStories[(k+3)%8],seat:true,prop:k%4})
  }));
  const seats=coaches.get(key);
@@ -94,20 +102,25 @@ function coachRiders(carIndex=0){
 }
 // Alternate doorway sides. The passenger who boards stays in the same seat
 // through the tunnel and walks out at the next platform.
+const middlePath=[[49,222],[21,222],[21,169],[46,165],[141,167],[223,165]];
+const outerPath=[[49,222],[21,222],[21,169],[46,165],[91,167],[146,166]];
 function exchangingRiders(){
  const riders=[],train=trainId();
- for(const boarding of [false,true]){
+ for(const car of coachIds)for(const boarding of [false,true]){
   const i=wrap(rail.i+(boarding?0:-1),8),side=i%2?-1:1;
-  const phase=clamp((ride.t-(boarding?3.12:.52))/2.54,0,1);
+  const phase=clamp((ride.t-(boarding?3.12:.52)-car*.14)/2.54,0,1);
   const progress=boarding?1-phase:phase;
-  const path=[[49,222],[21,222],[21,182],[46,176],[141,179],[223,165]];
+  const path=car?outerPath:middlePath;
   const u=progress*5,j=min(4,floor(u)),a=path[j],b=path[j+1];
-  const x=side*(a[0]+(b[0]-a[0])*(u-j)),y=a[1]+(b[1]-a[1])*(u-j);
+  const x=car*coachWidth+side*(a[0]+(b[0]-a[0])*(u-j)),y=a[1]+(b[1]-a[1])*(u-j);
   const heading=atan2(b[1]-a[1],side*(b[0]-a[0]));
   const seat=progress===0;
-  const key=train*8+i;
-  if(!transfers.has(key))transfers.set(key,resident({train,crossing:true,station:rail.i,
-   look:(i+2)%8,name:handles[i+8],story:passengerStories[i],prop:i%3}));
+  const key=(train*8+i)*3+car;
+  if(!transfers.has(key)){
+   const k=wrap(i+car*4,8);
+   transfers.set(key,resident({train,crossing:true,station:rail.i,
+    look:(k+2)%8,name:handles[k+(car<0?0:8)],story:passengerStories[k],prop:k%3}))
+  }
   const n=transfers.get(key);
   if(n.down)continue;
   Object.assign(n,{x,y,seat,walk:sin(phase*Math.PI)*.4+phase*38,
@@ -120,22 +133,30 @@ function exchangingRiders(){
 // The platform and the train share coordinates only while the doors are
 // open. Keep this local geometry, the cast and the effects out of the city.
 const affectedRiders=new Set();
+function railCameraX(){
+ // Leave a short still zone at the stairs. The outer cars have room to
+ // show their end walls, even on a narrow portrait display.
+ const limit=max(0,platformEnd+46-vw/2);
+ return round(clamp(hero.x-clamp(hero.x,-36,36),-limit,limit))
+}
 function railCameraY(){return round(clamp(hero.y-144,-2,49))}
 function railPointer(){
- return {x:ptr.x*vw/W-round(vw/2),y:ptr.y*vh/H+railCameraY()}
+ return {x:ptr.x*vw/W-round(vw/2)+railCameraX(),y:ptr.y*vh/H+railCameraY()}
 }
 function localRiders(){
- const crowd=rail.aboard?coachRiders().slice():commuters(rail.i).slice();
- if(ride.open)crowd.push(...(rail.aboard?commuters(rail.i):coachRiders()));
+ const crowd=[];
+ if(!rail.aboard||ride.open)crowd.push(...commuters(rail.i));
+ if(rail.aboard||ride.open)for(const car of coachIds)crowd.push(...coachRiders(car));
  for(const n of exchangingRiders())if(ride.open||rail.aboard===(n.y>205))crowd.push(n);
  return crowd
 }
 function railSpace(x,y){
  if(y<48||y>270)return false;
  if(y<134)return (!rail.aboard||ride.open)&&abs(x)<36;
- if(y<204)return (!rail.aboard||ride.open)&&abs(x)<540;
- if(y<217)return ride.open&&abs(x)<27*ride.gap;
- return (rail.aboard||ride.open)&&abs(x)<155
+ if(y<204)return (!rail.aboard||ride.open)&&abs(x)<platformEnd;
+ if(y<217)return ride.open&&doorDistance(x)<27*ride.gap;
+ if(abs(x)>=trainEnd||!rail.aboard&&!ride.open)return false;
+ return doorDistance(x)<155||abs(y-243)<14
 }
 function railSight(a,b){
  const steps=Math.ceil(max(abs(b.x-a.x),abs(b.y-a.y))/4);
@@ -220,7 +241,7 @@ function nearbyRider(){
  for(const n of localRiders()){
   if((n.y>205)!==rail.aboard||!near(n,hero,range))continue;
   // Keep the doorway available for boarding unless someone needs help.
-  if(n.hp===2&&(abs(hero.x)<26||n.crossing&&!n.seat))continue;
+  if(n.hp===2&&(doorDistance(hero.x)<26||n.crossing&&!n.seat))continue;
   best=n;range=dist(n,hero)
  }
  return best
@@ -256,15 +277,25 @@ function drawRider(p,offset,local){
  }
  c.restore()
 }
+function railPrompt(){
+ if(atStairs(hero))return 'STREET';
+ if(ride.open&&doorDistance(hero.x)<34)return rail.aboard?'EXIT TRAIN':'BOARD';
+ return ''
+}
+function changeSide(aboard){
+ rail.aboard=aboard;
+ if(aboard)rail.due=lineTime-ride.t;
+ else{started=true;saveStop(rail.i)}
+}
 function railAction(){
  if(nearReceiver())return tuneReceiver();
  const n=nearbyRider();if(n)return residentAction(n).act();
- if(rail.aboard){
-  if(ride.open){started=true;rail.aboard=false;hero.x=0;hero.y=169;deck.fx('tap');saveStop(rail.i)}
- }else if(hero.y<143){toStreet(rail.i)}
- else if(ride.open){
-  rail.aboard=true;rail.due=lineTime-ride.t;hero.x=0;hero.y=243;deck.fx('ok')
- }
+ if(atStairs(hero))return toStreet(rail.i);
+ if(!railPrompt())return;
+ // E is a shortcut through the closest door. Walking works independently.
+ changeSide(!rail.aboard);
+ hero.x=doorX(hero.x);hero.y=rail.aboard?243:182;
+ deck.fx(rail.aboard?'ok':'tap')
 }
 function stepTrain(dt){
  const p=hero,before=ride,ox=p.x,oy=p.y,rush=p.rush>0;
@@ -277,29 +308,52 @@ function stepTrain(dt){
  if(before.t<waitAtStop-.6&&ride.t>=waitAtStop-.6)deck.fx('trainOut');
  if(ride.open&&rail.aboard)saveStop(ride.i);
  const v=dt*(rush?548:145);
+ // Keep lateral input within the door jambs while crossing a threshold.
+ const inDoor=ride.open&&atDoor(ox)&&oy>187&&oy<226;
+ const half=rail.aboard?trainEnd-10:atStairs(p)?31:platformEnd-9;
+ const centre=inDoor?doorX(ox):0,limit=inDoor?20:half;
+ p.x=clamp(ox+v*x,centre-limit,centre+limit);
+ const door=doorX(p.x);
+ if(!x&&ride.open&&doorDistance(p.x)<37&&(rail.aboard?y<0:y>0)){
+  p.x+=clamp(door-p.x,-v,v)
+ }
+ const open=ride.open&&atDoor(p.x);
+ const lateral=x&&!y&&!rail.aboard&&oy>=143;
+ if(!lateral)rail.stall=0;
  if(rail.aboard){
-  p.x=clamp(p.x+v*x,-134,134);
-  const mid=abs(p.x)<23;
-  p.y=clamp(p.y+v*y,mid&&ride.open?200:mid?226:237,mid?260:250);
-  for(const n of coachRiders())if(!n.down)slidePast(p,n);
+  const gap=doorDistance(p.x)>150;
+  const top=open?198:atDoor(p.x)?226:gap?239:237;
+  p.y=clamp(oy+v*y,top,atDoor(p.x)?260:gap?247:250);
+  for(const car of coachIds)for(const n of coachRiders(car))if(!n.down)slidePast(p,n);
   for(const n of exchangingRiders())if(!n.down&&n.y>205)slidePast(p,n);
-  if(p.y<222&&mid&&ride.open){rail.aboard=false;p.y=186;saveStop(rail.i)}
-  else if(y<0&&!mid&&abs(p.x)<40)p.x-=Math.sign(p.x)*v
+  if(p.y<=205&&open)changeSide(false)
  }else{
-  p.x=clamp(p.x+v*x,p.y<143?-31:-109,p.y<143?31:109);
-  if(y<0&&abs(p.x)>31&&p.y<=144)p.x-=Math.sign(p.x)*v;
-  if(y>0&&abs(p.x)>21&&p.y>=185)p.x-=Math.sign(p.x)*v;
-  p.y=clamp(p.y+y*v,abs(p.x)>31?143:48,ride.open&&abs(p.x)<22?229:187);
+  if(!x&&y<0&&abs(p.x)<50&&p.y<=144)p.x-=clamp(p.x,-v,v);
+  p.y=clamp(oy+y*v,abs(p.x)>31?143:48,open?212:187);
+  // A short step lets you approach a commuter. Sustained sideways input
+  // when blocked steers around the crowd via the clear edge of the platform.
+  if(rail.stall>=.24)p.y+=clamp(186-p.y,-v,v);
   for(const n of commuters(rail.i))if(!n.down)slidePast(p,n);
   if(ride.open)for(const n of exchangingRiders())if(!n.down&&n.y<=205)slidePast(p,n);
+  if(lateral&&(rail.stall||0)<.24){
+   rail.stall=(p.x-ox)*x<v*.28?(rail.stall||0)+dt:0
+  }
   if(abs(p.x)>31)p.y=max(143,p.y);
-  if(p.y>198&&abs(p.x)<22&&ride.open&&y>0){rail.aboard=true;rail.due=lineTime-ride.t;p.y=227;p.x=clamp(p.x,-21,21)}
+  if(!open||!atDoor(p.x)||!inDoor&&y<=0)p.y=min(187,p.y);
+  if(p.y>205&&open&&y>0)changeSide(true);
   else if(p.y<=51)toStreet(rail.i)
  }
  if(rail){stride(p,ox,oy,dt);aim(p);stepRailCombat(dt,rush)}
 }
-function trainCar(s,u,door){
+function trainCar(s,u,door,car){
  c.drawImage(s.car,u-168,204);
+ // Number the cars on the blue band below the doors.
+ label('0'+(car+2),u-91,290,1.3,white,'center',.35);
+ if(car){
+  const end=u+car*151;
+  bevel(end-3,220,7,46,'#9cc9dd','#1a3055');
+  for(const v of [223,257])tube(end-1,v,2,6,pink)
+ }
  const gap=round(door*27);
  rect(u-28,204,56,7,'#a2bfda');rect(u-28,205,56,2,'#4c6088');
  for(let d of [-1,1]){
@@ -312,24 +366,41 @@ function trainCar(s,u,door){
  }
  if(gap>0)glow(u,213,55,aqua,.26)
 }
+// The accordion joint is open along the aisle even with the platform
+// doors closed. Ribbed decking and illuminated rails outline the crossing.
+function gangway(x){
+ rect(x-16,225,32,36,ink);
+ rect(x-16,229,32,28,'#253156');
+ for(let k=-15;k<16;k+=4){
+  rect(x+k,230,2,26,'#404a68');rect(x+k,231,1,24,'#546181')
+ }
+ for(const v of [227,257]){
+  rect(x-16,v-1,32,3,'#111936');tube(x-14,v,28,1,aqua);
+  for(const d of [-1,1])rect(x+d*14-1,v-1,3,3,gold)
+ }
+ for(const d of [-1,1]){
+  const u=x+d*8;
+  poly([u,243,u-d*4,239,u-d*4,241,u-d*2,243,u-d*4,245,u-d*4,247],'#93dce3')
+ }
+}
 function drawRail(){
  const s=stations[rail.i],next=stations[(s.i+1)%8],r=ride;
  if(!s.bg)paintStation(s);
  if(!next.bg)paintStation(next);
- const off=round(r.offset),pan=rail.aboard?-off:0,cy=railCameraY();
- c.save();c.translate(round(vw/2),-round(cy));
- const edge=vw/2+30;
- rect(-edge,0,edge*2,440,'#0c0a23');
- for(let j=wrap(pan,58)-58* Math.ceil(edge/58)-58;j<edge;j+=58){
+ const off=round(r.offset),pan=rail.aboard?-off:0,cx=railCameraX(),cy=railCameraY();
+ c.save();c.translate(round(vw/2)-cx,-cy);
+ const edge=vw/2+30,left=cx-edge,right=cx+edge;
+ rect(left,0,edge*2,440,'#0c0a23');
+ for(let j=pan+floor((left-pan)/58)*58;j<right;j+=58){
   rect(j,0,54,211,'#151430');rect(j+3,0,3,200,'#27204b');
   rect(j+7,80,40,78,'#080a21');rect(j+9,82,35,3,'#451331');
   for(let n=0;n<6;n++)rect(j+9,118+5*n,34,2,'#241836');
   if(wrap(j-pan,232)===0){tube(j,43,48,3,pink);glow(j+17,62,86,pink,.36);seal(j+25,104,16,'#ba285b')}
   for(let v=0;v<4;v++)rect(j+v*15,204,7,192,'#322344')
  }
- for(let y of [62,70,163,170,182,193,222,294,344])rect(-edge,y,edge*2,3,'#474062');
+ for(let y of [62,70,163,170,182,193,222,294,344])rect(left,y,edge*2,3,'#474062');
  const drawPlatform=(n,x)=>{
-  if(abs(x)>edge+560)return;
+  if(abs(x-cx)>edge+560)return;
   c.drawImage(n.bg,x-560,0);
   for(let i=0;i<3;i++){const a=120-((i*14+T*17)%42);poly([x-7,a+3,x,a-2,x+7,a+3,x+7,a,x,a-5,x-7,a],aqua)}
   for(const p of commuters(n.i))drawRider(p,x,n.i===rail.i&&!rail.aboard);
@@ -340,20 +411,23 @@ function drawRail(){
   if(n.i===2&&onJob(2)){
    const q=commuters(2)[0];if(!q.down&&!q.voice&&!q.fear)plaque(q.name,x+q.x,q.y-21,aqua)
   }
-  if(n.i===rail.i&&r.open)glow(x,185,59,aqua,.16)
+  if(n.i===rail.i&&r.open)for(const i of coachIds)glow(x+i*coachWidth,185,59,aqua,.16)
  };
  drawPlatform(s,pan);if(rail.aboard)drawPlatform(next,pan+spacing);
  const dx=rail.aboard?0:off;
- for(let i=-1;i<=1;i++)if(abs(dx+336*i)<edge+174){
-  const u=dx+336*i;
-  trainCar(s,u,i?0:r.gap);
-  for(const p of coachRiders(i))drawRider(p,u,i===0&&rail.aboard)
+ for(const i of coachIds){
+  const u=dx+coachWidth*i;
+  if(abs(u-cx)<edge+coachWidth/2)trainCar(s,u,r.gap,i)
+ }
+ for(const d of [-1,1])gangway(dx+d*coachWidth/2);
+ for(const i of coachIds)if(abs(dx+coachWidth*i-cx)<edge+coachWidth/2){
+  for(const p of coachRiders(i))drawRider(p,dx,rail.aboard)
  }
  for(const p of exchangingRiders())drawRider(p,p.y>205?dx:pan,(p.y>205)===rail.aboard);
  if(rail.aboard&&off>400&&off<spacing-400){
-  rect(-edge,0,edge*2,400,'#10082854');
-  for(let j=0;j<4;j++)rect(wrap(315*j+pan,edge*2)-edge,51+j*35,57+j*14,1,'#ff227799');
-  glow(0,231,153,'#197bfd',.17)
+  rect(left,0,edge*2,400,'#10082854');
+  for(let j=0;j<4;j++)rect(wrap(315*j+pan-cx,edge*2)+left,51+j*35,57+j*14,1,'#ff227799');
+  glow(cx,231,153,'#197bfd',.17)
  }
  if(hero.rush>0)glow(hero.x,hero.y,25,aqua,.38);
  sprite(hero);drawImpacts();

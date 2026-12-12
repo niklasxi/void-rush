@@ -361,6 +361,83 @@ test('Passengers fill each carriage, can chat, change at stops and leave the mid
  assert.ok(nearbyRider()===n)
 }));
 
+test('All three U1 cars share an uninterrupted aisle between bounded ends',()=>simulation(tick=>{
+ tick(416,'A');assert.equal(hero.x,-trainEnd+10);
+ const train=trainId(),car1=coachRiders(-1)[1];
+ assert.equal(coachAt(hero.x),-1);
+ assert.ok(railSight({x:-470,y:243},{x:470,y:243}));
+ assert.ok(!railSight({x:110,y:222},{x:210,y:222}));
+ let connectors=0;
+ for(let i=0;i<815;i++){
+  const prev=hero.x;
+  tick(1,'D');
+  assert.ok(rail.aboard&&hero.x>=prev&&hero.x-prev<2);
+  if(coachAt(hero.x)!==coachAt(prev))connectors++;
+  for(const n of coachRiders(coachAt(hero.x)))assert.ok(dist(n,hero)>=bodyGap)
+ }
+ assert.equal(connectors,2);assert.equal(hero.x,trainEnd-10);
+ assert.ok(!ride.open);assert.equal(trainId(),train);
+ tick(820,'A');
+ assert.equal(rail.i,1);assert.equal(hero.x,-trainEnd+10);
+ assert.equal(coachRiders(-1)[1],car1);assert.equal(car1.station,1)
+}));
+test('Outer U1 doors allow seamless walking or E in either direction and lead to the street',()=>simulation(tick=>{
+ for(const id of [-1,1]){
+  run.station=0;spawn(true);
+  const out=id===1?'D':'A',back=id===1?'A':'D';
+  tick(278,out);const centre=id*coachWidth;
+  assert.ok(abs(hero.x-centre)<1&&ride.open);
+  assert.equal(railPrompt(),'EXIT TRAIN');
+  for(const dir of ['W','S']){
+   for(let j=0;j<52;j++){
+    const prev={x:hero.x,y:hero.y};tick(1,dir);
+    assert.ok(abs(hero.x-centre)<2&&dist(hero,prev)<2);
+   }
+   assert.equal(rail.aboard,dir==='S')
+  }
+  interact();assert.ok(!rail.aboard&&hero.x===centre);
+  interact();assert.ok(rail.aboard&&hero.x===centre);
+  tick(51,'W');assert.ok(!rail.aboard);
+  let t=0;
+  while(abs(hero.x)>2&&t++<460){
+   const prev=hero.x;tick(1,back);
+   assert.ok(!rail.aboard&&abs(hero.x-prev)<6,'unexpected warp on the platform')
+  }
+  assert.ok(t<460);tick(150,'W');
+  assert.equal(rail,null);assert.ok(near(hero,stations[0],50))
+ }
+}));
+test('The whole U1 platform is walkable and doors shut on the correct side',()=>simulation(tick=>{
+ enterStation(stations[0]);lineTime=8;hero.y=186;
+ tick(460,'D');assert.equal(hero.x,platformEnd-9);
+ tick(920,'A');assert.equal(hero.x,-platformEnd+9);
+ for(const id of [-1,0,1]){
+  const x=id*coachWidth;
+  Object.assign(hero,{x,y:182});lineTime=6.5;tick(22,'S');
+  assert.ok(!rail.aboard&&!ride.open&&hero.y<=187);
+  rail.aboard=true;rail.due=0;lineTime=6.5;hero.y=227;tick(22,'W');
+  assert.ok(rail.aboard&&!ride.open&&hero.y>=226);
+  assert.ok(!railSight({x,y:182},hero));assert.equal(railPrompt(),'');
+  rail.aboard=false
+ }
+}));
+test('The moving camera, conversations and U1 hits use the correct outer-car passengers',()=>simulation(tick=>{
+ tick(280,'D');
+ const x=coachWidth,n=coachRiders(1)[7],middle=coachRiders(0)[7];
+ assert.ok(railSight({x,y:175},{x,y:243}));
+ assert.ok(!railSight({x:x-60,y:175},{x:x-60,y:243}));
+ assert.ok(railCameraX()>200&&n.x===middle.x+x);
+ ptr.x=(round(vw/2)+n.x-railCameraX())*W/vw;ptr.y=(n.y-railCameraY())*H/vh;
+ assert.ok(dist(railPointer(),n)<.001);
+ tick(1,'J');tick(22);
+ assert.ok(n.down&&middle.hp===2);
+ tick(44,'D');assert.equal(nearbyRider(),n);
+ interact();assert.equal(n.hp,2);interact();assert.equal(talk.p,n);
+ endTalk(talk.options.length-1);
+ assert.equal(railPrompt(),'');
+ assert.equal(rail.aboard,true)
+}));
+
 test('U1 passengers keep their injuries in transit, can be helped and award no points',()=>simulation(tick=>{
  tick(1030);
  assert.ok(rail.aboard&&!ride.open&&ride.t>waitAtStop);

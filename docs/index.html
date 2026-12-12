@@ -1007,7 +1007,7 @@ function paintStation(s){
   }
   rect(start,81,520,24,color);rect(start,83,520,1,'#ffffff8a');
   rect(start,104,520,2,'#14152c');rect(start,128,520,4,ink);
-  for(let j=0;j<4;j++){
+  for(let j=0;j<3;j++){
    const u=cx+d*149*j;
    tube(u-58,69,116,3,aqua);glow(u,120,87,color,.34);
    stationSign(u,86,124,'#10112d',name);
@@ -1020,12 +1020,20 @@ function paintStation(s){
   const u=d*83;
   bevel(u-14,50,28,30,'#9cddff',cobalt);label('U',u,56,2.4,white,'center',.35);
   glow(u,62,32,'#1e70ff',.48);
-  for(let x of [d*122,d*213,d*352]){
+  for(let x of [d*132,d*244,d*373]){
    bevel(x-8,126,16,47,'#abc7ef','#253661');
    rect(x-5,128,3,36,'#52648a');rect(x-6,130,12,19,color);
    label(s.line,x,136,.84,white,'center',0,1);
    tube(x-5,162,10,3,pink);glow(x,161,26,pink,.41)
   }
+  // Outer-car wayfinding and the end of the platform.
+  stationSign(d*coachWidth,107,105,'#111731',d<0?'STREET   >>':'<<   STREET',gold);
+  stationSign(d*476,108,72,'#151430',d<0?'CAR  01':'CAR  03',aqua);
+  const end=d*547;
+  bevel(end-7,50,14,154,'#7795b4','#1d2740');
+  for(let i=0;i<9;i++)rect(end-5,57+i*8,10,3,'#334471');
+  tube(end-1,136,3,44,pink);
+  for(let k=0;k<4;k++)rect(end-d*11,151+k*8,5,4,gold);
   furniture('bench',d*169-30,146,60,14,R);
   // Ticket machine, map and posters.
   const v=d*199;
@@ -1063,7 +1071,15 @@ function paintStation(s){
   for(let i=0;i<4;i++)rect(x-9,170+i*3,17,1,'#aab7ca');
   glow(x,160,40,color,.34)
  }
-  paintCar(s);
+ for(const id of coachIds){
+  const u=id*coachWidth;
+  for(const d of [-1,1]){
+   rect(u+31*d-2,185,4,13,'#fff2bd');
+   rect(u+31*d-2,184,9*d,3,'#fff2bd');
+   for(let j=0;j<3;j++)rect(u+d*(50+6*j),189,3,3,'#fdb943')
+  }
+ }
+ paintCar(s);
  c=old
 }
 function paintCar(s){
@@ -1325,6 +1341,13 @@ function nearestStop(p){return stations.reduce((s,n)=>dist(p,n)<dist(p,s)?n:s)}
 // U1 is a closed loop with four equally spaced trains. The platform and the
 // moving carriage project the same timetable into different camera frames.
 const waitAtStop=6.8,travel=5.2,interval=waitAtStop+travel,spacing=2460;
+// The door of car 02 is x = 0 in both the platform and train frames.
+const coachWidth=336,coachIds=[0,-1,1],trainEnd=coachWidth+155,platformEnd=540;
+const coachAt=x=>clamp(round(x/coachWidth),-1,1);
+const doorX=x=>coachAt(x)*coachWidth;
+const doorDistance=x=>abs(x-doorX(x));
+const atDoor=x=>doorDistance(x)<22;
+const atStairs=p=>p.y<143&&abs(p.x)<=31;
 let lineTime=0,ride=null,transition=0;
 const wrap=(n,m)=>(n%m+m)%m;
 function timetable(i){
@@ -1378,7 +1401,7 @@ function toStreet(i){
  if(rail){shots=[];fx=[];hero.rush=hero.fire=hero.swing=0}
  rail=ride=null;transition=.24;
  const s=stations[i];saveStop(i);
- Object.assign(hero,{...safeLanding({x:s.x,y:s.y-34}),a:-Math.PI/2,inv:1,rush:0});
+ Object.assign(hero,{...safeLanding({x:s.x,y:s.y-34},s),a:-Math.PI/2,inv:1,rush:0});
  activeSite=null;clearInput();guidance=0;updateGPS();moveCamera(1);
  clearDestination(s);
  if(run.won&&!pin)notify('FREE VEYRA   /   U1 NIGHT SERVICE');
@@ -1386,7 +1409,8 @@ function toStreet(i){
 }
 function commuters(i){
  const s=stations[i];
- return s.riders??=[[-64,145],[70,151],[-103,151],[112,145],[-161,164],[167,152]].map(([x,y],j)=>resident({
+ return s.riders??=[[-64,145],[70,151],[-103,151],[112,145],[-161,148],[167,148],
+  [-275,145],[284,145],[-405,145],[397,145],[-451,145],[459,145]].map(([x,y],j)=>resident({
   x,y,look:(i+j*3+4)%8,walk:0,a:Math.PI/2+(j%3-1)*.52,
   station:i,name:handles[(2*i+j)%handles.length],line:(2*i+j)%rumors.length
  }))
@@ -1409,7 +1433,7 @@ function coachRiders(carIndex=0){
  const train=trainId(),key=train*3+carIndex,seed=train+carIndex*5+10;
  if(!coaches.has(key))coaches.set(key,seatPositions.map(([x,y],j)=>{
   const k=wrap(seed+j*5,handles.length),a=y<240?Math.PI/2:-Math.PI/2;
-  return resident({x,y,look:k%8,walk:0,a,heading:a,
+  return resident({x:x+carIndex*coachWidth,y,look:k%8,walk:0,a,heading:a,
    station:rail.i,name:handles[k],story:passengerStories[(k+3)%8],seat:true,prop:k%4})
  }));
  const seats=coaches.get(key);
@@ -1418,20 +1442,25 @@ function coachRiders(carIndex=0){
 }
 // Alternate doorway sides. The passenger who boards stays in the same seat
 // through the tunnel and walks out at the next platform.
+const middlePath=[[49,222],[21,222],[21,169],[46,165],[141,167],[223,165]];
+const outerPath=[[49,222],[21,222],[21,169],[46,165],[91,167],[146,166]];
 function exchangingRiders(){
  const riders=[],train=trainId();
- for(const boarding of [false,true]){
+ for(const car of coachIds)for(const boarding of [false,true]){
   const i=wrap(rail.i+(boarding?0:-1),8),side=i%2?-1:1;
-  const phase=clamp((ride.t-(boarding?3.12:.52))/2.54,0,1);
+  const phase=clamp((ride.t-(boarding?3.12:.52)-car*.14)/2.54,0,1);
   const progress=boarding?1-phase:phase;
-  const path=[[49,222],[21,222],[21,182],[46,176],[141,179],[223,165]];
+  const path=car?outerPath:middlePath;
   const u=progress*5,j=min(4,floor(u)),a=path[j],b=path[j+1];
-  const x=side*(a[0]+(b[0]-a[0])*(u-j)),y=a[1]+(b[1]-a[1])*(u-j);
+  const x=car*coachWidth+side*(a[0]+(b[0]-a[0])*(u-j)),y=a[1]+(b[1]-a[1])*(u-j);
   const heading=atan2(b[1]-a[1],side*(b[0]-a[0]));
   const seat=progress===0;
-  const key=train*8+i;
-  if(!transfers.has(key))transfers.set(key,resident({train,crossing:true,station:rail.i,
-   look:(i+2)%8,name:handles[i+8],story:passengerStories[i],prop:i%3}));
+  const key=(train*8+i)*3+car;
+  if(!transfers.has(key)){
+   const k=wrap(i+car*4,8);
+   transfers.set(key,resident({train,crossing:true,station:rail.i,
+    look:(k+2)%8,name:handles[k+(car<0?0:8)],story:passengerStories[k],prop:k%3}))
+  }
   const n=transfers.get(key);
   if(n.down)continue;
   Object.assign(n,{x,y,seat,walk:sin(phase*Math.PI)*.4+phase*38,
@@ -1444,22 +1473,30 @@ function exchangingRiders(){
 // The platform and the train share coordinates only while the doors are
 // open. Keep this local geometry, the cast and the effects out of the city.
 const affectedRiders=new Set();
+function railCameraX(){
+ // Leave a short still zone at the stairs. The outer cars have room to
+ // show their end walls, even on a narrow portrait display.
+ const limit=max(0,platformEnd+46-vw/2);
+ return round(clamp(hero.x-clamp(hero.x,-36,36),-limit,limit))
+}
 function railCameraY(){return round(clamp(hero.y-144,-2,49))}
 function railPointer(){
- return {x:ptr.x*vw/W-round(vw/2),y:ptr.y*vh/H+railCameraY()}
+ return {x:ptr.x*vw/W-round(vw/2)+railCameraX(),y:ptr.y*vh/H+railCameraY()}
 }
 function localRiders(){
- const crowd=rail.aboard?coachRiders().slice():commuters(rail.i).slice();
- if(ride.open)crowd.push(...(rail.aboard?commuters(rail.i):coachRiders()));
+ const crowd=[];
+ if(!rail.aboard||ride.open)crowd.push(...commuters(rail.i));
+ if(rail.aboard||ride.open)for(const car of coachIds)crowd.push(...coachRiders(car));
  for(const n of exchangingRiders())if(ride.open||rail.aboard===(n.y>205))crowd.push(n);
  return crowd
 }
 function railSpace(x,y){
  if(y<48||y>270)return false;
  if(y<134)return (!rail.aboard||ride.open)&&abs(x)<36;
- if(y<204)return (!rail.aboard||ride.open)&&abs(x)<540;
- if(y<217)return ride.open&&abs(x)<27*ride.gap;
- return (rail.aboard||ride.open)&&abs(x)<155
+ if(y<204)return (!rail.aboard||ride.open)&&abs(x)<platformEnd;
+ if(y<217)return ride.open&&doorDistance(x)<27*ride.gap;
+ if(abs(x)>=trainEnd||!rail.aboard&&!ride.open)return false;
+ return doorDistance(x)<155||abs(y-243)<14
 }
 function railSight(a,b){
  const steps=Math.ceil(max(abs(b.x-a.x),abs(b.y-a.y))/4);
@@ -1544,7 +1581,7 @@ function nearbyRider(){
  for(const n of localRiders()){
   if((n.y>205)!==rail.aboard||!near(n,hero,range))continue;
   // Keep the doorway available for boarding unless someone needs help.
-  if(n.hp===2&&(abs(hero.x)<26||n.crossing&&!n.seat))continue;
+  if(n.hp===2&&(doorDistance(hero.x)<26||n.crossing&&!n.seat))continue;
   best=n;range=dist(n,hero)
  }
  return best
@@ -1580,15 +1617,25 @@ function drawRider(p,offset,local){
  }
  c.restore()
 }
+function railPrompt(){
+ if(atStairs(hero))return 'STREET';
+ if(ride.open&&doorDistance(hero.x)<34)return rail.aboard?'EXIT TRAIN':'BOARD';
+ return ''
+}
+function changeSide(aboard){
+ rail.aboard=aboard;
+ if(aboard)rail.due=lineTime-ride.t;
+ else{started=true;saveStop(rail.i)}
+}
 function railAction(){
  if(nearReceiver())return tuneReceiver();
  const n=nearbyRider();if(n)return residentAction(n).act();
- if(rail.aboard){
-  if(ride.open){started=true;rail.aboard=false;hero.x=0;hero.y=169;deck.fx('tap');saveStop(rail.i)}
- }else if(hero.y<143){toStreet(rail.i)}
- else if(ride.open){
-  rail.aboard=true;rail.due=lineTime-ride.t;hero.x=0;hero.y=243;deck.fx('ok')
- }
+ if(atStairs(hero))return toStreet(rail.i);
+ if(!railPrompt())return;
+ // E is a shortcut through the closest door. Walking works independently.
+ changeSide(!rail.aboard);
+ hero.x=doorX(hero.x);hero.y=rail.aboard?243:182;
+ deck.fx(rail.aboard?'ok':'tap')
 }
 function stepTrain(dt){
  const p=hero,before=ride,ox=p.x,oy=p.y,rush=p.rush>0;
@@ -1601,29 +1648,52 @@ function stepTrain(dt){
  if(before.t<waitAtStop-.6&&ride.t>=waitAtStop-.6)deck.fx('trainOut');
  if(ride.open&&rail.aboard)saveStop(ride.i);
  const v=dt*(rush?548:145);
+ // Keep lateral input within the door jambs while crossing a threshold.
+ const inDoor=ride.open&&atDoor(ox)&&oy>187&&oy<226;
+ const half=rail.aboard?trainEnd-10:atStairs(p)?31:platformEnd-9;
+ const centre=inDoor?doorX(ox):0,limit=inDoor?20:half;
+ p.x=clamp(ox+v*x,centre-limit,centre+limit);
+ const door=doorX(p.x);
+ if(!x&&ride.open&&doorDistance(p.x)<37&&(rail.aboard?y<0:y>0)){
+  p.x+=clamp(door-p.x,-v,v)
+ }
+ const open=ride.open&&atDoor(p.x);
+ const lateral=x&&!y&&!rail.aboard&&oy>=143;
+ if(!lateral)rail.stall=0;
  if(rail.aboard){
-  p.x=clamp(p.x+v*x,-134,134);
-  const mid=abs(p.x)<23;
-  p.y=clamp(p.y+v*y,mid&&ride.open?200:mid?226:237,mid?260:250);
-  for(const n of coachRiders())if(!n.down)slidePast(p,n);
+  const gap=doorDistance(p.x)>150;
+  const top=open?198:atDoor(p.x)?226:gap?239:237;
+  p.y=clamp(oy+v*y,top,atDoor(p.x)?260:gap?247:250);
+  for(const car of coachIds)for(const n of coachRiders(car))if(!n.down)slidePast(p,n);
   for(const n of exchangingRiders())if(!n.down&&n.y>205)slidePast(p,n);
-  if(p.y<222&&mid&&ride.open){rail.aboard=false;p.y=186;saveStop(rail.i)}
-  else if(y<0&&!mid&&abs(p.x)<40)p.x-=Math.sign(p.x)*v
+  if(p.y<=205&&open)changeSide(false)
  }else{
-  p.x=clamp(p.x+v*x,p.y<143?-31:-109,p.y<143?31:109);
-  if(y<0&&abs(p.x)>31&&p.y<=144)p.x-=Math.sign(p.x)*v;
-  if(y>0&&abs(p.x)>21&&p.y>=185)p.x-=Math.sign(p.x)*v;
-  p.y=clamp(p.y+y*v,abs(p.x)>31?143:48,ride.open&&abs(p.x)<22?229:187);
+  if(!x&&y<0&&abs(p.x)<50&&p.y<=144)p.x-=clamp(p.x,-v,v);
+  p.y=clamp(oy+y*v,abs(p.x)>31?143:48,open?212:187);
+  // A short step lets you approach a commuter. Sustained sideways input
+  // when blocked steers around the crowd via the clear edge of the platform.
+  if(rail.stall>=.24)p.y+=clamp(186-p.y,-v,v);
   for(const n of commuters(rail.i))if(!n.down)slidePast(p,n);
   if(ride.open)for(const n of exchangingRiders())if(!n.down&&n.y<=205)slidePast(p,n);
+  if(lateral&&(rail.stall||0)<.24){
+   rail.stall=(p.x-ox)*x<v*.28?(rail.stall||0)+dt:0
+  }
   if(abs(p.x)>31)p.y=max(143,p.y);
-  if(p.y>198&&abs(p.x)<22&&ride.open&&y>0){rail.aboard=true;rail.due=lineTime-ride.t;p.y=227;p.x=clamp(p.x,-21,21)}
+  if(!open||!atDoor(p.x)||!inDoor&&y<=0)p.y=min(187,p.y);
+  if(p.y>205&&open&&y>0)changeSide(true);
   else if(p.y<=51)toStreet(rail.i)
  }
  if(rail){stride(p,ox,oy,dt);aim(p);stepRailCombat(dt,rush)}
 }
-function trainCar(s,u,door){
+function trainCar(s,u,door,car){
  c.drawImage(s.car,u-168,204);
+ // Number the cars on the blue band below the doors.
+ label('0'+(car+2),u-91,290,1.3,white,'center',.35);
+ if(car){
+  const end=u+car*151;
+  bevel(end-3,220,7,46,'#9cc9dd','#1a3055');
+  for(const v of [223,257])tube(end-1,v,2,6,pink)
+ }
  const gap=round(door*27);
  rect(u-28,204,56,7,'#a2bfda');rect(u-28,205,56,2,'#4c6088');
  for(let d of [-1,1]){
@@ -1636,24 +1706,41 @@ function trainCar(s,u,door){
  }
  if(gap>0)glow(u,213,55,aqua,.26)
 }
+// The accordion joint is open along the aisle even with the platform
+// doors closed. Ribbed decking and illuminated rails outline the crossing.
+function gangway(x){
+ rect(x-16,225,32,36,ink);
+ rect(x-16,229,32,28,'#253156');
+ for(let k=-15;k<16;k+=4){
+  rect(x+k,230,2,26,'#404a68');rect(x+k,231,1,24,'#546181')
+ }
+ for(const v of [227,257]){
+  rect(x-16,v-1,32,3,'#111936');tube(x-14,v,28,1,aqua);
+  for(const d of [-1,1])rect(x+d*14-1,v-1,3,3,gold)
+ }
+ for(const d of [-1,1]){
+  const u=x+d*8;
+  poly([u,243,u-d*4,239,u-d*4,241,u-d*2,243,u-d*4,245,u-d*4,247],'#93dce3')
+ }
+}
 function drawRail(){
  const s=stations[rail.i],next=stations[(s.i+1)%8],r=ride;
  if(!s.bg)paintStation(s);
  if(!next.bg)paintStation(next);
- const off=round(r.offset),pan=rail.aboard?-off:0,cy=railCameraY();
- c.save();c.translate(round(vw/2),-round(cy));
- const edge=vw/2+30;
- rect(-edge,0,edge*2,440,'#0c0a23');
- for(let j=wrap(pan,58)-58* Math.ceil(edge/58)-58;j<edge;j+=58){
+ const off=round(r.offset),pan=rail.aboard?-off:0,cx=railCameraX(),cy=railCameraY();
+ c.save();c.translate(round(vw/2)-cx,-cy);
+ const edge=vw/2+30,left=cx-edge,right=cx+edge;
+ rect(left,0,edge*2,440,'#0c0a23');
+ for(let j=pan+floor((left-pan)/58)*58;j<right;j+=58){
   rect(j,0,54,211,'#151430');rect(j+3,0,3,200,'#27204b');
   rect(j+7,80,40,78,'#080a21');rect(j+9,82,35,3,'#451331');
   for(let n=0;n<6;n++)rect(j+9,118+5*n,34,2,'#241836');
   if(wrap(j-pan,232)===0){tube(j,43,48,3,pink);glow(j+17,62,86,pink,.36);seal(j+25,104,16,'#ba285b')}
   for(let v=0;v<4;v++)rect(j+v*15,204,7,192,'#322344')
  }
- for(let y of [62,70,163,170,182,193,222,294,344])rect(-edge,y,edge*2,3,'#474062');
+ for(let y of [62,70,163,170,182,193,222,294,344])rect(left,y,edge*2,3,'#474062');
  const drawPlatform=(n,x)=>{
-  if(abs(x)>edge+560)return;
+  if(abs(x-cx)>edge+560)return;
   c.drawImage(n.bg,x-560,0);
   for(let i=0;i<3;i++){const a=120-((i*14+T*17)%42);poly([x-7,a+3,x,a-2,x+7,a+3,x+7,a,x,a-5,x-7,a],aqua)}
   for(const p of commuters(n.i))drawRider(p,x,n.i===rail.i&&!rail.aboard);
@@ -1664,20 +1751,23 @@ function drawRail(){
   if(n.i===2&&onJob(2)){
    const q=commuters(2)[0];if(!q.down&&!q.voice&&!q.fear)plaque(q.name,x+q.x,q.y-21,aqua)
   }
-  if(n.i===rail.i&&r.open)glow(x,185,59,aqua,.16)
+  if(n.i===rail.i&&r.open)for(const i of coachIds)glow(x+i*coachWidth,185,59,aqua,.16)
  };
  drawPlatform(s,pan);if(rail.aboard)drawPlatform(next,pan+spacing);
  const dx=rail.aboard?0:off;
- for(let i=-1;i<=1;i++)if(abs(dx+336*i)<edge+174){
-  const u=dx+336*i;
-  trainCar(s,u,i?0:r.gap);
-  for(const p of coachRiders(i))drawRider(p,u,i===0&&rail.aboard)
+ for(const i of coachIds){
+  const u=dx+coachWidth*i;
+  if(abs(u-cx)<edge+coachWidth/2)trainCar(s,u,r.gap,i)
+ }
+ for(const d of [-1,1])gangway(dx+d*coachWidth/2);
+ for(const i of coachIds)if(abs(dx+coachWidth*i-cx)<edge+coachWidth/2){
+  for(const p of coachRiders(i))drawRider(p,dx,rail.aboard)
  }
  for(const p of exchangingRiders())drawRider(p,p.y>205?dx:pan,(p.y>205)===rail.aboard);
  if(rail.aboard&&off>400&&off<spacing-400){
-  rect(-edge,0,edge*2,400,'#10082854');
-  for(let j=0;j<4;j++)rect(wrap(315*j+pan,edge*2)-edge,51+j*35,57+j*14,1,'#ff227799');
-  glow(0,231,153,'#197bfd',.17)
+  rect(left,0,edge*2,400,'#10082854');
+  for(let j=0;j<4;j++)rect(wrap(315*j+pan-cx,edge*2)+left,51+j*35,57+j*14,1,'#ff227799');
+  glow(cx,231,153,'#197bfd',.17)
  }
  if(hero.rush>0)glow(hero.x,hero.y,25,aqua,.38);
  sprite(hero);drawImpacts();
@@ -2889,12 +2979,16 @@ function useDoor(b,target,up){
  clearAttacks();hero.rush=hero.fire=hero.swing=hero.attack=0;
  deck.fx('door')
 }
-function safeLanding(p){
+function safeLanding(p,stop=null){
+ let fallback;
  for(const dy of [0,12,-12,24,-24,36,-36,48,-48,60])for(const dx of [0,-19,19,-38,38,-57,57]){
   const x=p.x+dx,y=p.y+dy;
-  if(fits(x,y)&&!touchingAuto(x,y,7)&&!occupiedByActor(x,y)&&clearLine(p,{x,y},6))return {x,y}
+  if(fits(x,y)&&!touchingAuto(x,y,7)&&!occupiedByActor(x,y)&&clearLine(p,{x,y},6)){
+   if(!stop||near({x,y},stop,49))return {x,y};
+   fallback??={x,y}
+  }
  }
- return p
+ return fallback||p
 }
 function crossDoor(dt){
  const a=doorMove;
@@ -3937,7 +4031,7 @@ function radar(){
 }
 function controls(){
  const rider=nearbyRider();
- let act=nearReceiver()?'TUNE RECEIVER':rider?residentAction(rider).text:rail?(rail.aboard?ride.open?'EXIT TRAIN':'':hero.y<143?'STREET':ride.open?'BOARD':''):actions()?.text;
+ let act=nearReceiver()?'TUNE RECEIVER':rider?residentAction(rider).text:rail?railPrompt():actions()?.text;
  if(act){
   const txt=(touchMode?'':'E  /  ')+act,w=txt.length*12+46;
   const x=W/2-w/2,y=W<890&&!rail?H-186:touchMode?H-92:H-80;
@@ -3972,8 +4066,11 @@ function hud(){
   rect(38,31,44,29,cobalt);label('U1',60,38,2,white,'center',.35);
   label(moving?next.name:z.name,96,29,1.92,white);
   label(moving?'NEXT STOP':ride.open?'DOORS OPEN':'U-BAHN',96,52,1.63,aqua);
-  const title=rail.aboard?moving?'IN TRANSIT':ride.open?'↑  EXIT AT '+z.name:'ARRIVING':hero.y<143?'↑  TO STREET':ride.open?'↓  BOARD U1':'TRAIN IN '+Math.ceil(ride.eta)+'S';
-  const sub=rail.aboard&&ride.open?'STAY FOR '+next.name+'  /  '+Math.ceil(ride.eta)+'S':moving?'ARRIVAL IN '+Math.ceil(interval-ride.t)+'S':'CLOCKWISE  /  '+next.name;
+  const fromDoor=hero.x-doorX(hero.x);
+  const exit=abs(fromDoor)<34?'↑  EXIT AT '+z.name:fromDoor<0?'TRAIN EXIT  >':'<  TRAIN EXIT';
+  const board=abs(fromDoor)<34?'↓  BOARD U1':fromDoor<0?'BOARD U1  >':'<  BOARD U1';
+  const title=rail.aboard?moving?'IN TRANSIT':ride.open?exit:'ARRIVING':atStairs(hero)?'↑  TO STREET':ride.open?board:'TRAIN IN '+Math.ceil(ride.eta)+'S';
+  const sub=rail.aboard&&ride.open?'STAY FOR '+next.name+'  /  '+Math.ceil(ride.eta)+'S':moving?'ARRIVAL IN '+Math.ceil(interval-ride.t)+'S':!rail.aboard&&abs(hero.x)>45?(hero.x>0?'<<  STREET EXIT':'STREET EXIT  >>'):'CLOCKWISE  /  '+next.name;
   const y=W<992?83:18;
   slashbar(W/2-167,y,334,57,'#050417f2');
   label(title,W/2,y+10,1.95,gold,'center',.31);label(sub,W/2,y+34,1.5,white,'center');
@@ -3987,6 +4084,17 @@ function hud(){
    const hint=W>1060?'WASD MOVE    E USE    J FIRE    K MELEE    TAB MAP    Q RADIO':'E USE   J FIRE   K MELEE   TAB MAP';
    const cx=W>1060?W/2:W/2+96,span=hint.length*8.9+22;
    slashbar(cx-span/2,H-33,span,25,'#040519e0');label(hint,cx,H-25,1.34,aqua,'center')
+  }
+  if(rail.aboard){
+   const car=coachAt(hero.x);
+   slashbar(W-179,76,151,35,'#050417ed');
+   label('CAR '+pad(car+2),W-163,88,1.35,white);
+   rect(W-96,93,55,2,'#68678e');
+   for(const id of coachIds){
+    const u=W-77+id*19;
+    rect(u,88,16,11,car===id?aqua:'#4c5375');
+    rect(u+3,91,10,3,ink)
+   }
   }
   const armed=hero.ammo>0;
   const statsY=W<992?144:84;
@@ -4098,7 +4206,7 @@ function pages(){
   let rows=touchMode?[
    ['LEFT STICK','Move or drive'],['RIGHT STICK','Aim and fire'],['RUSH','Dash through Wardens'],['USE','Talk, help, drive or repair'],['U1','Walk up to leave the train'],['MAP','Pin a street destination'],['RELAY','Clear Wardens and tap Use'],['RADIO','Pick your music from Pause']
   ]:[
-   ['WASD','Move or steer a car'],['MOUSE','Aim   /   LMB fire   /   RMB slash'],['SPACE','Rush through Wardens or brake'],['E','Talk, help, drive, repair or swap'],['U1','Walk up to exit. Stay on to ride.'],['TAB  /  T','Map  /  toggle route'],['RELAY','Clear Wardens and press E at radio'],['Q  /  M','Next song  /  mute   F fullscreen']
+   ['WASD','Move or steer a car'],['MOUSE','Aim   /   LMB fire   /   RMB slash'],['SPACE','Rush through Wardens or brake'],['E','Talk, help, drive, repair or swap'],['U1','Walk between cars. Exit at doors.'],['TAB  /  T','Map  /  toggle route'],['RELAY','Clear Wardens and press E at radio'],['Q  /  M','Next song  /  mute   F fullscreen']
   ];
   rows.forEach(([a,b],i)=>{label(a,x,276+i*41,2,aqua);label(b,x+151,276+i*41,1.84,white)});
   label('WALK THROUGH DOORS     CYAN  /  LOCALS     PINK  /  WARDENS',x,608,1.55,gold);

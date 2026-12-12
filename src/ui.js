@@ -163,7 +163,7 @@ function radar(){
 }
 function controls(){
  const rider=nearbyRider();
- let act=nearReceiver()?'TUNE RECEIVER':rider?residentAction(rider).text:rail?(rail.aboard?ride.open?'EXIT TRAIN':'':hero.y<143?'STREET':ride.open?'BOARD':''):actions()?.text;
+ let act=nearReceiver()?'TUNE RECEIVER':rider?residentAction(rider).text:rail?railPrompt():actions()?.text;
  if(act){
   const txt=(touchMode?'':'E  /  ')+act,w=txt.length*12+46;
   const x=W/2-w/2,y=W<890&&!rail?H-186:touchMode?H-92:H-80;
@@ -198,8 +198,11 @@ function hud(){
   rect(38,31,44,29,cobalt);label('U1',60,38,2,white,'center',.35);
   label(moving?next.name:z.name,96,29,1.92,white);
   label(moving?'NEXT STOP':ride.open?'DOORS OPEN':'U-BAHN',96,52,1.63,aqua);
-  const title=rail.aboard?moving?'IN TRANSIT':ride.open?'↑  EXIT AT '+z.name:'ARRIVING':hero.y<143?'↑  TO STREET':ride.open?'↓  BOARD U1':'TRAIN IN '+Math.ceil(ride.eta)+'S';
-  const sub=rail.aboard&&ride.open?'STAY FOR '+next.name+'  /  '+Math.ceil(ride.eta)+'S':moving?'ARRIVAL IN '+Math.ceil(interval-ride.t)+'S':'CLOCKWISE  /  '+next.name;
+  const fromDoor=hero.x-doorX(hero.x);
+  const exit=abs(fromDoor)<34?'↑  EXIT AT '+z.name:fromDoor<0?'TRAIN EXIT  >':'<  TRAIN EXIT';
+  const board=abs(fromDoor)<34?'↓  BOARD U1':fromDoor<0?'BOARD U1  >':'<  BOARD U1';
+  const title=rail.aboard?moving?'IN TRANSIT':ride.open?exit:'ARRIVING':atStairs(hero)?'↑  TO STREET':ride.open?board:'TRAIN IN '+Math.ceil(ride.eta)+'S';
+  const sub=rail.aboard&&ride.open?'STAY FOR '+next.name+'  /  '+Math.ceil(ride.eta)+'S':moving?'ARRIVAL IN '+Math.ceil(interval-ride.t)+'S':!rail.aboard&&abs(hero.x)>45?(hero.x>0?'<<  STREET EXIT':'STREET EXIT  >>'):'CLOCKWISE  /  '+next.name;
   const y=W<992?83:18;
   slashbar(W/2-167,y,334,57,'#050417f2');
   label(title,W/2,y+10,1.95,gold,'center',.31);label(sub,W/2,y+34,1.5,white,'center');
@@ -213,6 +216,17 @@ function hud(){
    const hint=W>1060?'WASD MOVE    E USE    J FIRE    K MELEE    TAB MAP    Q RADIO':'E USE   J FIRE   K MELEE   TAB MAP';
    const cx=W>1060?W/2:W/2+96,span=hint.length*8.9+22;
    slashbar(cx-span/2,H-33,span,25,'#040519e0');label(hint,cx,H-25,1.34,aqua,'center')
+  }
+  if(rail.aboard){
+   const car=coachAt(hero.x);
+   slashbar(W-179,76,151,35,'#050417ed');
+   label('CAR '+pad(car+2),W-163,88,1.35,white);
+   rect(W-96,93,55,2,'#68678e');
+   for(const id of coachIds){
+    const u=W-77+id*19;
+    rect(u,88,16,11,car===id?aqua:'#4c5375');
+    rect(u+3,91,10,3,ink)
+   }
   }
   const armed=hero.ammo>0;
   const statsY=W<992?144:84;

@@ -55,7 +55,7 @@ function pages(){
   let rows=touchMode?[
    ['LEFT STICK','Move or drive'],['RIGHT STICK','Aim and fire'],['RUSH','Dash through Wardens'],['USE','Talk, help, drive or repair'],['U1','Walk up to leave the train'],['MAP','Pin a street destination'],['RELAY','Clear Wardens and tap Use'],['RADIO','Pick your music from Pause']
   ]:[
-   ['WASD','Move or steer a car'],['MOUSE','Aim   /   LMB fire   /   RMB slash'],['SPACE','Rush through Wardens or brake'],['E','Talk, help, drive, repair or swap'],['U1','Walk up to exit. Stay on to ride.'],['TAB  /  T','Map  /  toggle route'],['RELAY','Clear Wardens and press E at radio'],['Q  /  M','Next song  /  mute   F fullscreen']
+   ['WASD','Move or steer a car'],['MOUSE','Aim   /   LMB fire   /   RMB slash'],['SPACE','Rush through Wardens or brake'],['E','Talk, help, drive, repair or swap'],['U1','Walk between cars. Exit at doors.'],['TAB  /  T','Map  /  toggle route'],['RELAY','Clear Wardens and press E at radio'],['Q  /  M','Next song  /  mute   F fullscreen']
   ];
   rows.forEach(([a,b],i)=>{label(a,x,276+i*41,2,aqua);label(b,x+151,276+i*41,1.84,white)});
   label('WALK THROUGH DOORS     CYAN  /  LOCALS     PINK  /  WARDENS',x,608,1.55,gold);
