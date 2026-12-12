@@ -1,0 +1,10 @@
+{
+  "name": "void-rush",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test scripts/world.test.cjs",
+    "build": "node build.cjs",
+    "soundtrack": "node scripts/render.cjs"
+  }
+}

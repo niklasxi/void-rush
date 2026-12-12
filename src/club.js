@@ -1,0 +1,130 @@
+const tracks=[['LEERFAHRT',100],['RÜCKSPIEGEL',108],['STÖRFREQUENZ',122],['REGENFILM',88],['DAUERSTROM',134],['BLAUES LICHT',142],['NEONHOTEL',116],['TUNNELBLICK',127],['VOR DEM MORGEN',158],['RESTLICHT',112],['NACHTFUNK',106],...['RÜCKLICHT','LETZTE BAHN','BETONHERZ','SENDESCHLUSS','VIOLETT','GEGENSTROM','KALTBLUT','MORGENGRAU'].map((v,i)=>[v,[110,121,129,138,102,117,125,132][i]])].map(([name,bpm])=>({name,bpm}));
+tracks.push(...tracks.slice(11).map(song=>({...song})));
+let radioLock=false;
+const deck=(()=>{
+ let ac,main,music,fxBus,noise,id=0,base=0,dimmer=false,limiter;
+ let analyzer,bands,bed;
+ const hz=n=>440*2**((n-69)/12);
+ function gain(dest,val=1){let g=ac.createGain();g.gain.value=val;g.connect(dest);return g}
+ function volume(){
+  if(!ac)return;
+  main.gain.setTargetAtTime(data.mute?0:.79,ac.currentTime,.018);
+  music.gain.setTargetAtTime(data.volume*.056*(dimmer?.32:1),ac.currentTime,.045);
+  fxBus.gain.setTargetAtTime(data.sfx*.085,ac.currentTime,.01)
+ }
+ function init(){
+  if(ac){if(ac.state==='suspended')ac.resume();return}
+  if(!window.AudioContext)return;
+  ac=new AudioContext();
+  limiter=ac.createDynamicsCompressor();limiter.threshold.value=-12;limiter.ratio.value=5;limiter.attack.value=.002;limiter.release.value=.15;limiter.connect(ac.destination);
+  main=gain(limiter);music=gain(main);fxBus=gain(main);
+  analyzer=ac.createAnalyser();analyzer.fftSize=2048;analyzer.smoothingTimeConstant=.72;analyzer.minDecibels=-85;analyzer.maxDecibels=-19;
+  bands=new Uint8Array(analyzer.frequencyBinCount);music.connect(analyzer);
+  noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
+  const a=noise.getChannelData(0);
+  for(let i=0;i<a.length;i++)a[i]=random()*2-1;
+  volume();play(id,true);makeAmbience()
+ }
+ // The offline build embeds base64 audio. Pages requests only the active mix.
+ const recordings=/*RECORDINGS*/;
+ let playback,version=0;
+ // Stream a single track at a time. Blob URLs keep the standalone game offline.
+ function releasePlayer(p){
+  p.audio.pause();p.node.disconnect();p.mix.disconnect();
+  if(p.blob)URL.revokeObjectURL(p.blob);
+  p.audio.removeAttribute('src');p.audio.load()
+ }
+ function play(n,force=false){
+  if(id===n&&!force)return;
+  id=n;if(!ac)return;
+  const token=++version,src=recordings[n],audio=new Audio();
+  let blob=null;
+  if(!src.startsWith('music/')){
+   const raw=atob(src),bytes=new Uint8Array(raw.length);
+   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+   blob=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}))
+  }
+  audio.src=blob||src;
+  const mix=gain(music,0),node=ac.createMediaElementSource(audio);
+  node.connect(mix);
+  const old=playback;playback={audio,mix,node,blob};
+  if(old){old.mix.gain.setTargetAtTime(0,ac.currentTime,.14);setTimeout(()=>releasePlayer(old),860)}
+  base=ac.currentTime;
+  mix.gain.setTargetAtTime(n===10?1.52:n>10?1.02:.96,base,.12);
+  audio.onended=()=>{if(token===version)play(radioLock?n:mode==='menu'||run.won?0:(n+1)%tracks.length,true)};
+  audio.play().catch(()=>{if(token===version)audio.addEventListener('canplay',()=>audio.play().catch(()=>{}),{once:true})})
+ }
+ function env(bus,t,len,amp,a=.002,send=0,hold=0){
+  let g=gain(bus,0);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+a);
+  if(hold>a)g.gain.exponentialRampToValueAtTime(amp*.64,t+hold);
+  g.gain.exponentialRampToValueAtTime(.0001,t+len);return g;
+ }
+ function voice(bus,t,type,f,end,len,v,atk=.002){
+  const o=ac.createOscillator();o.type=type;o.frequency.value=f;
+  if(end){o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+len*.75)}
+  o.connect(env(bus,t,len,v,atk));o.start(t);o.stop(t+len+.01)
+ }
+ function air(bus,t,f,len,v,kind='highpass',q=.6,hold=0){
+  const n=ac.createBufferSource(),fil=ac.createBiquadFilter();n.buffer=noise;
+  fil.type=kind;fil.frequency.value=f;fil.Q.value=q;
+  n.connect(fil);fil.connect(env(bus,t,len,v,.002,0,hold));n.start(t,random()*.8);n.stop(t+len)
+ }
+ function fx(type){
+  if(!ac||data.mute)return;let t=ac.currentTime;
+  const v=(f,end,len,amp,osc='sine',delta=0)=>voice(fxBus,t+delta,osc,f,end,len,amp);
+  const hiss=(f,d,a)=>air(fxBus,t,f,d,a,'bandpass',1);
+  switch(type){
+   case 'trainIn':
+    v(90,31,.81,.19);v(460,147,.67,.041,'sine');hiss(290,.95,.27);
+    v(880,880,.33,.079,'sine',.48);v(659,659,.47,.074,'sine',.65);
+    air(fxBus,t+.61,1250,.4,.131,'bandpass',.72);break;
+   case 'trainOut':
+    v(659,659,.24,.082);v(880,880,.31,.069,'sine',.18);
+    air(fxBus,t+.26,1080,.36,.15,'bandpass',.75);
+    v(127,49,.16,.18,'triangle',.56);v(40,157,1.63,.18,'sine',.62);
+    air(fxBus,t+.62,325,1.41,.33,'bandpass',.61);break;
+   case 'tap':v(560,890,.09,.12,'square');break;
+   case 'ok':v(440,440,.17,.19,'triangle');v(880,880,.33,.2,'triangle',.064);break;
+   case 'swap':v(980,320,.1,.18,'square');v(1210,680,.08,.18,'triangle',.07);hiss(5000,.085,.4);break;
+   case 'warn':v(810,1190,.17,.18,'square');break;
+   case 'fire':case 'blast':case 'foe':
+    v(type==='foe'?360:200,35,.23,.7,'triangle');hiss(type==='foe'?1100:2250,.22,.93);hiss(480,.29,.88);
+    if(type==='blast'){hiss(850,.44,1.5);v(132,28,.46,.74)}break;
+   case 'rush':hiss(900,.34,.62);v(175,960,.25,.24,'triangle');break;
+   case 'cut':hiss(1720,.15,.65);v(280,70,.15,.32,'triangle');break;
+   case 'hit':hiss(275,.3,1.28);v(110,40,.2,.61);for(let i=0;i<5;i++)v(rand(300,820),85,.076,.17,'triangle',.021*i);break;
+   case 'down':v(142,25,1.3,.57,'triangle');v(225,44,.69,.19,'sawtooth');hiss(500,.65,.76);break;
+   case 'clear':[0,7,12,15,19].forEach((x,i)=>v(hz(57+x),0,.8,.25,'triangle',i*.077));break;
+  }
+ }
+ // Quiet sound beds fade between tiled platforms, the moving train and open air.
+ function makeAmbience(){
+  const rumble=gain(fxBus,0),weather=gain(fxBus,0),engine=gain(fxBus,0);
+  const road=ac.createBufferSource(),low=ac.createBiquadFilter(),rain=ac.createBiquadFilter();
+  road.buffer=noise;road.loop=true;low.type='lowpass';low.frequency.value=170;
+  rain.type='bandpass';rain.frequency.value=2100;rain.Q.value=.49;
+  road.connect(low);low.connect(rumble);road.connect(rain);rain.connect(weather);road.start();
+  const motor=ac.createOscillator(),motor2=ac.createOscillator();
+  motor.type='triangle';motor2.type='sine';motor.connect(engine);motor2.connect(engine);
+  motor.start();motor2.start();bed={rumble,weather,engine,motor,motor2}
+ }
+ function ambience(){
+  if(!bed)return;
+  const t=ac.currentTime,live=mode==='play';
+  const speed=live&&rail?.aboard?sin(Math.PI*clamp((ride.t-waitAtStop)/travel,0,1)):0;
+  const driving=live&&car?car.speed/415:0;
+  const air=live&&!rail&&data.rain&&(!activeSite||['market','river','square'].includes(activeSite.m.city));
+  const set=(param,v)=>param.setTargetAtTime(v,t,.13);
+  set(bed.weather.gain,air ? .022 : 0);
+  set(bed.rumble.gain,live ? (rail?.aboard ? .072+.29*speed : .053) : 0);
+  set(bed.engine.gain,live&&car ? .021+.012*driving : .014*speed);
+  const pitch=live&&car?41+driving*53:66+155*speed;
+  set(bed.motor.frequency,pitch);set(bed.motor2.frequency,pitch*2.013);
+ }
+ function spectrum(){
+  if(!bands||data.mute)return null;
+  analyzer.getByteFrequencyData(bands);return bands;
+ }
+ return {init,play,fx,volume,spectrum,ambience,dim:v=>{dimmer=v;volume()},get audio(){return playback?.audio},get id(){return id},get active(){return ac&&ac.state==='running'&&!data.mute&&data.volume},get beat(){return ac?(ac.currentTime-base)*tracks[id].bpm/60:T*1.67}}
+})();
