@@ -63,6 +63,10 @@ function detail(z){
  for(const b of z.structures){
   if(b.w<180||b.h<80)continue;
   const x=b.x+b.w*.5,y=b.y+12;
+  if(b.kind==='ministry'&&b.h>=190){
+   if(inView({x,y:y+74},94))wantedScreen(x-94,y+12,lib,2);
+   continue
+  }
   if(!inView({x,y},110))continue;
   if(b.kind==='market'||b.kind==='ministry'||b.kind==='factory'||b.seed%5===1){
    const col=lib?aqua:pink;
