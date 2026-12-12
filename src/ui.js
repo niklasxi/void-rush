@@ -243,7 +243,9 @@ function hud(){
   if(noticeTime>0){
    const scale=min(1.63,(W-92)/(notice.length*6.6));
    const span=notice.length*scale*6.6+36;
-   slashbar(W/2-span/2,151,span,34,ink);label(notice,W/2,162,scale,gold,'center')
+   // Leave the Redline facade visible on arrival at Cinder.
+   const ny=!floorNow&&bannerTime<=0&&z.i===0&&near(hero,z.stop,138)?H-208:151;
+   slashbar(W/2-span/2,ny,span,34,ink);label(notice,W/2,ny+11,scale,gold,'center')
   }else if(!touchMode&&W>1020&&!floorNow?.hideout){
    label('E USE   SPACE RUSH   TAB MAP   T ROUTE   Q RADIO',W/2,H-26,1.41,white,'center')
   }
