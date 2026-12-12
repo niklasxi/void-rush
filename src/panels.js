@@ -1,7 +1,7 @@
 const menuList=()=>[run.played?'CONTINUE':'ENTER CITY','PIRATE RADIO','FIELD GUIDE','SETTINGS',...(run.played?['NEW GAME']:[])];
 const pauseList=['RESUME','CITY MAP','PIRATE RADIO','FIELD GUIDE','SETTINGS','SAVE AND QUIT'];
 const prefs=['volume','sfx','blood','shake','armor','rain'];
-const radioGroups=[['NACHTSCHICHT',0,10],['NIGHT EDITION',10,19],['BLACKOUT',19,27]];
+const radioGroups=[['NACHTSCHICHT',0,10],['NIGHT EDITION',10,19],['BLACKOUT',19,28]];
 let radioGroup=0,previous='menu',mapType=0;
 function textLines(str,x,y,limit,s,col,lineH){
  let row='';
@@ -66,7 +66,7 @@ function pages(){
   ['MUSIC','SOUND FX','BLOOD','SHAKE','EXTRA ARMOR','RAIN','BACK'].forEach((s,i)=>menuItem(x,210+i*58,484,i,s,select,true,val[i]));
   label(touchMode?'TAP A ROW TO CHANGE':'LEFT / RIGHT TO CHANGE',x,646,1.67,lilac)
  }else if(mode==='radio'){
-  const [name,first,end]=radioGroups[radioGroup],x=heading('PIRATE RADIO','89.9 FM    /    '+(radioLock?'TRACK LOCKED':'CITY MIX')+'    /    27 RECORDINGS');
+  const [name,first,end]=radioGroups[radioGroup],x=heading('PIRATE RADIO','89.9 FM    /    '+(radioLock?'TRACK LOCKED':'CITY MIX')+'    /    '+tracks.length+' RECORDINGS');
   const right=min(x+515,W-120);
   rect(x,173,right-x+60,42,'#191332');label('<',x+16,185,2.2,aqua);
   label(name,(x+right)/2+30,185,2.3,white,'center');label('>',right+26,185,2.2,aqua);

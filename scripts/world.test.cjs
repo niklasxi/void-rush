@@ -1,13 +1,13 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=['core','maps','city','layout','transit','game','life','residents','traffic','wardens','interiors','resistance'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n');
+const source=['core','club','maps','city','layout','transit','game','life','residents','traffic','wardens','interiors','resistance'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n').replace('/*RECORDINGS*/','[]');
 const canvas=()=>({getContext:()=>({fillRect(){}})});
 function simulation(check){
  const bag=new Map();
  const context=vm.createContext({console,assert,innerWidth:1280,innerHeight:720,devicePixelRatio:1,
   matchMedia:()=>({matches:false}),window:{addEventListener(){}},document:{querySelector:canvas,createElement:canvas},
-  localStorage:{getItem:k=>bag.get(k),setItem:(k,v)=>bag.set(k,v)},deck:{fx(){},play(){},dim(){}},radioLock:false,tracks:Array(27).fill({name:'x'})});
+  localStorage:{getItem:k=>bag.get(k),setItem:(k,v)=>bag.set(k,v)}});
  vm.runInContext(source+'\n('+helpers.toString()+')('+check.toString()+')',context);
 }
 function helpers(check){
@@ -113,19 +113,40 @@ test('Waiting on the platform never boards without a player action',()=>simulati
  assert.equal(rail.i,0);assert.equal(rail.aboard,false);
  tick(850,'S');assert.equal(rail.aboard,true)
 }));
-test('Radio groups reference 27 local MP3s and match every displayed track',()=>{
+test('Radio groups cover all 28 local MP3s, with Sperrkreis on Blackout 09',()=>{
  const file=n=>fs.readFileSync(path.join(__dirname,'../src/'+n),'utf8');
  const album=vm.runInNewContext(file('club.js').split('const deck')[0]+';tracks');
  const groups=vm.runInNewContext(file('panels.js').split('let radioGroup')[0]+';radioGroups');
  const list=JSON.parse(fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8').match(/const recordings=(\[.*?\]);/)[1]);
  assert.equal(album[0].name,'LEERFAHRT');assert.equal(list[0],'music/fm/10.mp3');
- assert.equal(list.length,27);assert.equal(album.length,27);
- assert.equal(new Set(list).size,27);
+ assert.equal(list.length,28);assert.equal(album.length,list.length);
+ assert.equal(new Set(list).size,list.length);
+ assert.deepEqual(Array.from(groups[2]),['BLACKOUT',19,28]);
+ assert.equal(album[27].name,'SPERRKREIS');assert.equal(album[27].bpm,124);
+ assert.equal(list[27],'music/blackout/9.mp3');
  for(const [,first,end] of groups)for(let i=first;i<end;i++){
   assert.ok(album[i].name);
   assert.ok(fs.statSync(path.join(__dirname,'../docs',list[i])).size>1000000)
  }
 });
+
+test('Axiom starts Sperrkreis on approach and respects the journey, radio lock and final broadcast',()=>simulation(tick=>{
+ tick(380,'W');
+ const core=zones[8],outside=zones[1];
+ const cross=(z)=>{hero.x=z.x+397;hero.y=z.y+698;tick(1)};
+ deck.play(2);cross(core);
+ assert.equal(activeSite,null);assert.equal(deck.id,sperrkreis);
+ enterCar({x:hero.x,y:hero.y});assert.equal(deck.id,sperrkreis);car=null;
+ Object.assign(hero,{x:core.gate.x+18,y:core.gate.y});tick(1);
+ assert.equal(activeSite,core);assert.equal(deck.id,sperrkreis);
+ cross(outside);assert.equal(deck.id,2);
+ radioLock=true;deck.play(10);cross(core);
+ assert.equal(deck.id,10);assert.equal(cityMixTrack(),sperrkreis);
+ radioLock=false;deck.play(cityMixTrack());
+ run.open=255;core.guards.forEach(g=>g.hp=0);transmit(core);
+ assert.ok(run.won);assert.equal(deck.id,0);
+ resume();cross(outside);cross(core);assert.equal(deck.id,0)
+}));
 
 test('Routes are opt-in, can be hidden and never draw in occupied venues',()=>simulation((tick,walk)=>{
  tick(380,'W');

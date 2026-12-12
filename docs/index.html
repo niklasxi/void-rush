@@ -97,6 +97,8 @@ function hit(x,y){return buttons.findLast(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+
 
 const tracks=[['LEERFAHRT',100],['RÜCKSPIEGEL',108],['STÖRFREQUENZ',122],['REGENFILM',88],['DAUERSTROM',134],['BLAUES LICHT',142],['NEONHOTEL',116],['TUNNELBLICK',127],['VOR DEM MORGEN',158],['RESTLICHT',112],['NACHTFUNK',106],...['RÜCKLICHT','LETZTE BAHN','BETONHERZ','SENDESCHLUSS','VIOLETT','GEGENSTROM','KALTBLUT','MORGENGRAU'].map((v,i)=>[v,[110,121,129,138,102,117,125,132][i]])].map(([name,bpm])=>({name,bpm}));
 tracks.push(...tracks.slice(11).map(song=>({...song})));
+const sperrkreis=tracks.length;
+tracks.push({name:'SPERRKREIS',bpm:124});
 let radioLock=false;
 const deck=(()=>{
  let ac,main,music,fxBus,noise,id=0,base=0,dimmer=false,limiter;
@@ -123,7 +125,7 @@ const deck=(()=>{
   volume();play(id,true);makeAmbience()
  }
  // The offline build embeds base64 audio. Pages requests only the active mix.
- const recordings=["music/fm/10.mp3","music/fm/1.mp3","music/fm/2.mp3","music/fm/3.mp3","music/fm/4.mp3","music/fm/5.mp3","music/fm/6.mp3","music/fm/7.mp3","music/fm/8.mp3","music/fm/9.mp3","music/night/0.mp3","music/night/1.mp3","music/night/2.mp3","music/night/3.mp3","music/night/4.mp3","music/night/5.mp3","music/night/6.mp3","music/night/7.mp3","music/night/8.mp3","music/blackout/1.mp3","music/blackout/2.mp3","music/blackout/3.mp3","music/blackout/4.mp3","music/blackout/5.mp3","music/blackout/6.mp3","music/blackout/7.mp3","music/blackout/8.mp3"];
+ const recordings=["music/fm/10.mp3","music/fm/1.mp3","music/fm/2.mp3","music/fm/3.mp3","music/fm/4.mp3","music/fm/5.mp3","music/fm/6.mp3","music/fm/7.mp3","music/fm/8.mp3","music/fm/9.mp3","music/night/0.mp3","music/night/1.mp3","music/night/2.mp3","music/night/3.mp3","music/night/4.mp3","music/night/5.mp3","music/night/6.mp3","music/night/7.mp3","music/night/8.mp3","music/blackout/1.mp3","music/blackout/2.mp3","music/blackout/3.mp3","music/blackout/4.mp3","music/blackout/5.mp3","music/blackout/6.mp3","music/blackout/7.mp3","music/blackout/8.mp3","music/blackout/9.mp3"];
  let playback,version=0;
  // Stream a single track at a time. Blob URLs keep the standalone game offline.
  function releasePlayer(p){
@@ -141,6 +143,8 @@ const deck=(()=>{
    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
    blob=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}))
   }
+  // The Axiom master is cut on the downbeat. Keep the same player across loops.
+  audio.loop=n===sperrkreis&&(radioLock||cityMixTrack()===sperrkreis);
   audio.src=blob||src;
   const mix=gain(music,0),node=ac.createMediaElementSource(audio);
   node.connect(mix);
@@ -2037,6 +2041,23 @@ const rumors=['The U1 circles the city. Stay aboard and it will bring you right 
 const coats=['#22bfb9','#658ef5','#fe8f58','#e472e9','#acdb6c','#81b6e4','#bf8cff','#ff7e99'];
 const handles=['RIO','VIKA','CY','KOU','RUE','DAX','ELI','SIA','SOREN','IX','LIN','ASH','ORI','KAI','TEO','PAX'];
 let talk=null,banner='',bannerTime=0,lastZone=-1,notice='',noticeTime=0;
+let beforeAxiom=0;
+function cityMixTrack(){
+ if(rail||!hero)return 0;
+ const z=tileAt(hero);
+ if(z.i===8)return run.won?0:sperrkreis;
+ return car||activeSite?z.i+1:0
+}
+// Let the intro build on the approach. Crossing the Ministry gate or switching
+// cars should not restart it. A manually selected track always takes priority.
+function districtMusic(z){
+ if(z.i===8){
+  beforeAxiom=radioLock||deck.id===sperrkreis?0:deck.id;
+  if(!radioLock&&!run.won)deck.play(sperrkreis)
+ }else if(lastZone===8&&!radioLock&&deck.id===sperrkreis){
+  deck.play(car?z.i+1:beforeAxiom)
+ }
+}
 function notify(s,t=3){notice=s;noticeTime=t}
 function announce(s,t=2.6){banner=s;bannerTime=t}
 function populate(z,g){
@@ -2140,7 +2161,7 @@ function hurt(a,type){
 }
 function enterCar(v){
  car=v;v.hull??=6;v.speed=0;Object.assign(hero,{x:v.x,y:v.y,rush:0});
- deck.fx('swap');if(!radioLock)deck.play(1+(tileAt(v).i%8));notify('WASD DRIVE   /   SPACE BRAKE   /   E EXIT')
+ deck.fx('swap');if(!radioLock)deck.play(cityMixTrack());notify('WASD DRIVE   /   SPACE BRAKE   /   E EXIT')
 }
 function actions(){
  if(rail)return null;
@@ -2236,6 +2257,7 @@ function update(dt){
  if(mode!=='play'||doorMove)return;
  const z=tileAt(hero),site=place(hero);
  if(z.i!==lastZone){
+  districtMusic(z);
   lastZone=z.i;if(z.stop)saveStop(z.i);
   if(!z.stop||dist(hero,z.stop)>130)announce(z.name,1.8);
   guidance=0
@@ -2248,7 +2270,7 @@ function update(dt){
    if(notice.startsWith('TRACKING'))noticeTime=0;
    announce(z.m.title,1.7);
    if(z.i===8)notify(run.open!==255?'MINISTRY LOCK   /   FREE ALL EIGHT SIGNALS':'END THE DIRECTORATE   /   FIND VOSS',4);
-   if(!radioLock&&!free(z))deck.play(z.i===8?4:z.i+1);
+   if(!radioLock&&!free(z))deck.play(cityMixTrack());
    hero.inv=max(.8,hero.inv)
   }
  }
@@ -4152,7 +4174,7 @@ function hud(){
 const menuList=()=>[run.played?'CONTINUE':'ENTER CITY','PIRATE RADIO','FIELD GUIDE','SETTINGS',...(run.played?['NEW GAME']:[])];
 const pauseList=['RESUME','CITY MAP','PIRATE RADIO','FIELD GUIDE','SETTINGS','SAVE AND QUIT'];
 const prefs=['volume','sfx','blood','shake','armor','rain'];
-const radioGroups=[['NACHTSCHICHT',0,10],['NIGHT EDITION',10,19],['BLACKOUT',19,27]];
+const radioGroups=[['NACHTSCHICHT',0,10],['NIGHT EDITION',10,19],['BLACKOUT',19,28]];
 let radioGroup=0,previous='menu',mapType=0;
 function textLines(str,x,y,limit,s,col,lineH){
  let row='';
@@ -4217,7 +4239,7 @@ function pages(){
   ['MUSIC','SOUND FX','BLOOD','SHAKE','EXTRA ARMOR','RAIN','BACK'].forEach((s,i)=>menuItem(x,210+i*58,484,i,s,select,true,val[i]));
   label(touchMode?'TAP A ROW TO CHANGE':'LEFT / RIGHT TO CHANGE',x,646,1.67,lilac)
  }else if(mode==='radio'){
-  const [name,first,end]=radioGroups[radioGroup],x=heading('PIRATE RADIO','89.9 FM    /    '+(radioLock?'TRACK LOCKED':'CITY MIX')+'    /    27 RECORDINGS');
+  const [name,first,end]=radioGroups[radioGroup],x=heading('PIRATE RADIO','89.9 FM    /    '+(radioLock?'TRACK LOCKED':'CITY MIX')+'    /    '+tracks.length+' RECORDINGS');
   const right=min(x+515,W-120);
   rect(x,173,right-x+60,42,'#191332');label('<',x+16,185,2.2,aqua);
   label(name,(x+right)/2+30,185,2.3,white,'center');label('>',right+26,185,2.2,aqua);
@@ -4800,7 +4822,7 @@ function select(i){
  }
  if(mode==='confirm'&&i){data.run=fresh();save();location.reload();return}
  if(mode==='radio'){
-  if(i===pageCount()-1){radioLock=false;deck.play(rail?0:activeSite?activeSite.i+1:0);save();back()}
+  if(i===pageCount()-1){radioLock=false;deck.play(previous==='menu'?0:cityMixTrack());save();back()}
   else{choice=i;listen(radioGroups[radioGroup][1]+i)}
   return
  }

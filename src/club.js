@@ -1,5 +1,7 @@
 const tracks=[['LEERFAHRT',100],['RÜCKSPIEGEL',108],['STÖRFREQUENZ',122],['REGENFILM',88],['DAUERSTROM',134],['BLAUES LICHT',142],['NEONHOTEL',116],['TUNNELBLICK',127],['VOR DEM MORGEN',158],['RESTLICHT',112],['NACHTFUNK',106],...['RÜCKLICHT','LETZTE BAHN','BETONHERZ','SENDESCHLUSS','VIOLETT','GEGENSTROM','KALTBLUT','MORGENGRAU'].map((v,i)=>[v,[110,121,129,138,102,117,125,132][i]])].map(([name,bpm])=>({name,bpm}));
 tracks.push(...tracks.slice(11).map(song=>({...song})));
+const sperrkreis=tracks.length;
+tracks.push({name:'SPERRKREIS',bpm:124});
 let radioLock=false;
 const deck=(()=>{
  let ac,main,music,fxBus,noise,id=0,base=0,dimmer=false,limiter;
@@ -44,6 +46,8 @@ const deck=(()=>{
    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
    blob=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}))
   }
+  // The Axiom master is cut on the downbeat. Keep the same player across loops.
+  audio.loop=n===sperrkreis&&(radioLock||cityMixTrack()===sperrkreis);
   audio.src=blob||src;
   const mix=gain(music,0),node=ac.createMediaElementSource(audio);
   node.connect(mix);

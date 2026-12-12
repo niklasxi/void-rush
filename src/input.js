@@ -110,7 +110,7 @@ function select(i){
  }
  if(mode==='confirm'&&i){data.run=fresh();save();location.reload();return}
  if(mode==='radio'){
-  if(i===pageCount()-1){radioLock=false;deck.play(rail?0:activeSite?activeSite.i+1:0);save();back()}
+  if(i===pageCount()-1){radioLock=false;deck.play(previous==='menu'?0:cityMixTrack());save();back()}
   else{choice=i;listen(radioGroups[radioGroup][1]+i)}
   return
  }

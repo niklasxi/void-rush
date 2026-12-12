@@ -8,7 +8,7 @@ Veyra, 2089. Director Voss has taken over every broadcast in the city. Step off 
 
 ## Playing offline
 
-Open `dist/Void-Rush.html` in a desktop browser. This file includes the artwork and all 27 recordings. Enter or click to begin. New players arrive on the night train as Director Voss addresses the city. Press I at the title screen to replay the intro with an existing save. Enter or a tap skips the scene. The game also supports touch controls in landscape and rotates its canvas on portrait screens.
+Open `dist/Void-Rush.html` in a desktop browser. This file includes the artwork and all 28 recordings. Enter or click to begin. New players arrive on the night train as Director Voss addresses the city. Press I at the title screen to replay the intro with an existing save. Enter or a tap skips the scene. The game also supports touch controls in landscape and rotates its canvas on portrait screens.
 
 - Walk left or right through the lit passageways between all three U1 cars, even in transit. At a stop, walk up through any open door or press E beside it. Follow the street signs to the stairs opposite car 02. Walk down the steps to return and board through any open door. U1 has four trains on a clockwise loop and stops for about seven seconds per station.
 - Set a route by choosing a map destination, accepting a delivery or asking a resident for directions. Tracking starts off. Press T to hide or resume the route without dropping a job. Navigation dots disappear inside buildings and while clearing a venue.
@@ -38,6 +38,8 @@ Open `dist/Void-Rush.html` in a desktop browser. This file includes the artwork 
 ## Music and saves
 
 Leerfahrt is the main theme. The lower-left display shows the current track. Click or tap it to open Pirate Radio. City Mix follows the journey. Radio selection locks a song on repeat until you choose City Mix or skip with Q. Switch tapes using the left and right arrows to browse Nachtschicht, Night Edition and Blackout.
+
+City Mix starts **Sperrkreis** as you cross into occupied Axiom. It keeps playing through the Ministry gates until you leave the district or make the final broadcast. For a manual listen, press B during play and select **Blackout → 09**.
 
 The game saves in this browser under `voidrush.veyra.1`. Continue starts on the train at the last saved station. Districts, defeated venue guards, secured floors, collected stashes, contacts, deliveries, credits, jacket upgrades and tapes persist. Street traffic, loose items, the current car and temporary effects reset on a fresh page load. Clearing browser data or changing the browser or file location can affect local saves.
 

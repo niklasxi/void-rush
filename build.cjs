@@ -5,7 +5,7 @@ const embed=file=>fs.readFileSync(file).toString('base64');
 const parts=['core','club','maps','city','art','cityart','stationart','layout','transit','game','life','residents','traffic','wardens','interiors','resistance','streets','scene','ui','panels','arrival','input'];
 const source=parts.map(name=>read('src/'+name+'.js')).join('\n');
 const template=read('src/shell.html').replace('/*COVER*/',()=>embed('src/art/cover.png'));
-const files=['fm/10',...Array.from({length:9},(_,i)=>'fm/'+(i+1)),...Array.from({length:9},(_,i)=>'night/'+i),...Array.from({length:8},(_,i)=>'blackout/'+(i+1))].map(s=>'music/'+s+'.mp3');
+const files=['fm/10',...Array.from({length:9},(_,i)=>'fm/'+(i+1)),...Array.from({length:9},(_,i)=>'night/'+i),...Array.from({length:9},(_,i)=>'blackout/'+(i+1))].map(s=>'music/'+s+'.mp3');
 new Function(source.replace('/*RECORDINGS*/','[]'));
 fs.mkdirSync('dist',{recursive:true});
 for(const offline of [false,true]){

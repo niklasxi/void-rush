@@ -13,6 +13,23 @@ const rumors=['The U1 circles the city. Stay aboard and it will bring you right 
 const coats=['#22bfb9','#658ef5','#fe8f58','#e472e9','#acdb6c','#81b6e4','#bf8cff','#ff7e99'];
 const handles=['RIO','VIKA','CY','KOU','RUE','DAX','ELI','SIA','SOREN','IX','LIN','ASH','ORI','KAI','TEO','PAX'];
 let talk=null,banner='',bannerTime=0,lastZone=-1,notice='',noticeTime=0;
+let beforeAxiom=0;
+function cityMixTrack(){
+ if(rail||!hero)return 0;
+ const z=tileAt(hero);
+ if(z.i===8)return run.won?0:sperrkreis;
+ return car||activeSite?z.i+1:0
+}
+// Let the intro build on the approach. Crossing the Ministry gate or switching
+// cars should not restart it. A manually selected track always takes priority.
+function districtMusic(z){
+ if(z.i===8){
+  beforeAxiom=radioLock||deck.id===sperrkreis?0:deck.id;
+  if(!radioLock&&!run.won)deck.play(sperrkreis)
+ }else if(lastZone===8&&!radioLock&&deck.id===sperrkreis){
+  deck.play(car?z.i+1:beforeAxiom)
+ }
+}
 function notify(s,t=3){notice=s;noticeTime=t}
 function announce(s,t=2.6){banner=s;bannerTime=t}
 function populate(z,g){
@@ -116,7 +133,7 @@ function hurt(a,type){
 }
 function enterCar(v){
  car=v;v.hull??=6;v.speed=0;Object.assign(hero,{x:v.x,y:v.y,rush:0});
- deck.fx('swap');if(!radioLock)deck.play(1+(tileAt(v).i%8));notify('WASD DRIVE   /   SPACE BRAKE   /   E EXIT')
+ deck.fx('swap');if(!radioLock)deck.play(cityMixTrack());notify('WASD DRIVE   /   SPACE BRAKE   /   E EXIT')
 }
 function actions(){
  if(rail)return null;
@@ -212,6 +229,7 @@ function update(dt){
  if(mode!=='play'||doorMove)return;
  const z=tileAt(hero),site=place(hero);
  if(z.i!==lastZone){
+  districtMusic(z);
   lastZone=z.i;if(z.stop)saveStop(z.i);
   if(!z.stop||dist(hero,z.stop)>130)announce(z.name,1.8);
   guidance=0
@@ -224,7 +242,7 @@ function update(dt){
    if(notice.startsWith('TRACKING'))noticeTime=0;
    announce(z.m.title,1.7);
    if(z.i===8)notify(run.open!==255?'MINISTRY LOCK   /   FREE ALL EIGHT SIGNALS':'END THE DIRECTORATE   /   FIND VOSS',4);
-   if(!radioLock&&!free(z))deck.play(z.i===8?4:z.i+1);
+   if(!radioLock&&!free(z))deck.play(cityMixTrack());
    hero.inv=max(.8,hero.inv)
   }
  }
