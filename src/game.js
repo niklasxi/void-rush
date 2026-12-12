@@ -1,7 +1,10 @@
 // Simulation runs in steps of at most 1/120 s.
+function clearAttacks(){
+ ptr.l=ptr.r=keys.KeyJ=keys.KeyK=false;ptr.tap=ptr.cut=0;sticks.aim=null;
+}
 function clearInput(){
  for(let k in keys)keys[k]=false;
- ptr.l=ptr.r=false;ptr.tap=ptr.cut=0;sticks.move=sticks.aim=null;
+ sticks.move=null;clearAttacks()
 }
 function stainDot(x,y,r,color){
  const z=floorNow||tileAt({x,y});if(!z.stains)z.stains=surface(z.w||DX,z.h||DY);const g=z.stains.getContext('2d');x-=z.x;y-=z.y;g.fillStyle=color;
@@ -127,16 +130,18 @@ function player(dt){
   p.rush=max(0,p.rush-dt);
   trails.push({x:p.x,y:p.y,t:.15});
   walkHero(dt*548*cos(p.dir),dt*548*sin(p.dir));
-  for(const n of people)if(!n.down&&!p.hits.has(n)&&near(p,n,18)&&clearLine(p,n)){
+  for(const n of people)if(!n.down&&!p.hits.has(n)&&near(p,n,bodyGap+1)&&clearLine(p,n)){
    hitResident(n,p.dir,'RUSH');p.hits.add(n)
   }
-  for(let e of enemies)if(e.hp>0&&!p.hits.has(e)&&dist(p,e)<19&&clearLine(p,e)){
+  for(let e of enemies)if(e.hp>0&&!p.hits.has(e)&&dist(p,e)<bodyGap+1&&clearLine(p,e)){
    damage(e,p.dir,'RUSH');p.hits.add(e)
   }
  }else{
   const speed=activeSite||floorNow?132:162;
   const ox=p.x,oy=p.y;
   walkHero(x*speed*dt,y*speed*dt);stride(p,ox,oy,dt);
+  walkThrough(y);
+  if(doorMove||mode!=='play')return;
   if(x||y){
    p.step-=dt;
    if(data.blood===2&&pools.some(b=>dist(p,b)<b.r+4))p.bloody=1.55;

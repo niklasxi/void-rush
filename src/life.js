@@ -1,6 +1,6 @@
 // The last eight pirate broadcasters. Each has a story and an optional delivery.
 const contacts=[
- ['NIX','Voss cut the city feed at midnight. My sister was reading the names of the missing. Take Ember Bar east of here and put her back on air.','A spare microphone for Sol. He dropped his on the tracks.','I heard her laugh over the speakers. I forgot what that sounded like.'],
+ ['NIX','Voss cut the feed when my sister read the names. Take Ember Bar to put her back on air. Looking for our people? Listen for 89.9 at Redline.','A spare microphone for Sol. He dropped his on the tracks.','I heard her laugh over the speakers. I forgot what that sounded like.'],
  ['SOL','They call it the Ghost Depot. Half the missing people clocked in there that night. Their shift records are still on the transmitter.','These are the names from the night shift. Get them to Uma.','We read every name twice. People came out on the balconies to answer.'],
  ['UMA','Club Ion used to shake the apartment upstairs. Now they use the booth to loop speeches by Voss. Give us one song of our own.','Miro left me the only copy of his first record. Take it back to him.','We turned the speakers to the street. Nobody has gone home.'],
  ['MIRO','The Spire sends the curfew tone to every home in Veyra. Go east, then around to the south door. Let the morning crew sleep in.','I found a packet of seeds under the console. Eve will know what to do.','No siren. Just a hundred little alarm clocks going off at different times.'],
@@ -39,8 +39,13 @@ function populate(z,g){
 function talkTo(p){
  const z=p.station!=null?zones[p.station]:tileAt(p),i=p.i;
  const done=(msg,options=[])=>{mode='talk';choice=0;talk={p,msg,options:[...options,['LEAVE',()=>{}]]};clearInput();deck.dim(true);deck.fx('tap')};
+ if(p.cell!=null)return p.cell===3?quartermaster(done):briefCell(p.cell,done);
  if(p.station!=null){
-  return done(rumors[p.line],[
+  if(onJob(2)&&p===commuters(2)[0]){
+   return done('I saw them load the radio crew onto the midnight train. They were still alive. I recorded everything. Will you take this to Sena?',
+    [['TAKE RECORDING',()=>reportReady(2)]])
+  }
+  return done(p.story||rumors[p.line],[
    ['FIND '+z.contact.name,()=>track({point:z.contact,text:'FIND '+z.contact.name})],
    ['MARK '+z.m.title,()=>track({point:z.gate,text:z.m.title})]
   ])
@@ -123,7 +128,6 @@ function actions(){
  if(!floorNow&&z.stop){
   if(near(p,z.contact,41)&&clearLine(p,z.contact))return residentAction(z.contact);
   if(abs(p.x-z.stop.x)<59&&p.y-z.stop.y>=-51&&p.y-z.stop.y<=20)return use('U1  /  PLATFORM',()=>enterStation(z.stop));
-  if(near(p,z.shop,36))return use('NIGHT CLINIC',()=>supplies(z));
   if(!(run.tapes&1<<z.i)&&near(p,z.tape,37))return use('RECOVER TAPE',()=>{
    run.tapes|=1<<z.i;run.credits+=40;deck.play(z.i+1);announce(tracks[z.i+1].name+'   /   +40 CR');save();clearDestination(z.tape)
   })
@@ -189,7 +193,7 @@ function moveCamera(dt){
  if(floorNow){
   const center=(v,w,b)=>b+56<w?(b-w)*.5:clamp(v-w/2,-28,b-w+28);
   cam.x+=(center(hero.x+u*.48,vw,floorNow.w)-cam.x)*k;
-  cam.y+=(center(hero.y+v*.48,vh,floorNow.h)-cam.y)*k;return
+  cam.y+=((floorNow.hideout?(floorNow.h-vh)*.5:center(hero.y+v*.48,vh,floorNow.h))-cam.y)*k;return
  }
  cam.x+=(clamp(hero.x+u-vw/2,-22,WX-vw+22)-cam.x)*k;
  cam.y+=(clamp(hero.y+v-vh/2,-22,WY-vh+22)-cam.y)*k
@@ -205,7 +209,7 @@ function update(dt){
  if(freeze>0){freeze-=dt;return}
  meter=max(0,meter-dt);guidance-=dt;animateFx(dt);
  if(car){drive(dt);hero.inv=max(0,hero.inv-dt)}else player(dt);
- if(mode!=='play')return;
+ if(mode!=='play'||doorMove)return;
  const z=tileAt(hero),site=place(hero);
  if(z.i!==lastZone){
   lastZone=z.i;if(z.stop)saveStop(z.i);

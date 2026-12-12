@@ -75,6 +75,13 @@ const deck=(()=>{
   const v=(f,end,len,amp,osc='sine',delta=0)=>voice(fxBus,t+delta,osc,f,end,len,amp);
   const hiss=(f,d,a)=>air(fxBus,t,f,d,a,'bandpass',1);
   switch(type){
+   case 'address':
+    hiss(1600,.3,.14);v(196,98,1.26,.15,'triangle');
+    v(587,587,.35,.078,'sine',.04);v(392,392,.6,.072,'sine',.27);
+    air(fxBus,t+.22,650,.48,.12,'bandpass');break;
+   case 'intercept':
+    hiss(1850,.55,.23);v(637,135,.19,.075,'sawtooth');v(118,38,.51,.17);
+    v(880,880,.19,.042,'sine',.21);v(1320,1320,.39,.031,'sine',.38);break;
    case 'trainIn':
     v(90,31,.81,.19);v(460,147,.67,.041,'sine');hiss(290,.95,.27);
     v(880,880,.33,.079,'sine',.48);v(659,659,.47,.074,'sine',.65);

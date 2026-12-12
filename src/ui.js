@@ -163,17 +163,17 @@ function radar(){
 }
 function controls(){
  const rider=nearbyRider();
- let act=rider?'TALK TO '+rider.name:rail?(rail.aboard?ride.open?'EXIT TRAIN':'':hero.y<143?'STREET':ride.open?'BOARD':''):actions()?.text;
+ let act=nearReceiver()?'TUNE RECEIVER':rider?'TALK TO '+rider.name:rail?(rail.aboard?ride.open?'EXIT TRAIN':'':hero.y<143?'STREET':ride.open?'BOARD':''):actions()?.text;
  if(act){
   const txt=(touchMode?'':'E  /  ')+act,w=txt.length*12+46;
-  const x=W/2-w/2,y=W<890&&!rail?H-152:touchMode?H-92:H-80;
+  const x=W/2-w/2,y=W<890?H-186:touchMode?H-92:H-80;
   slashbar(x,y,w,42,'#040519f5');rect(x+15,y+40,w-30,2,aqua);label(txt,W/2,y+14,1.86,aqua,'center');
   btn(x,y-8,w,60,interact)
  }
  if(touchMode){
   for(const [k,u] of [['move',108],['aim',W-108]]){
    if((rail||car)&&k==='aim')continue;
-   const st=sticks[k],x=st?st.x:u,y=st?st.y:H-171;
+   const st=sticks[k],x=st?st.x:u,y=st?st.y:H-(k==='move'&&!rail?207:171);
    circ(x,y,62,'#0d0a3161');c.strokeStyle='#ffffff61';c.lineWidth=2;c.stroke();
    circ(x+(st?st.dx*36:0),y+(st?st.dy*36:0),20,'#ffffff51');
    if(!st)label(k,x,y-6,1.7,white,'center')
@@ -205,19 +205,24 @@ function hud(){
   label(title,W/2,y+10,1.95,gold,'center',.31);label(sub,W/2,y+34,1.5,white,'center');
   if(rail.aboard&&ride.open)rect(W/2-156,y+54,300*ride.eta/waitAtStop,3,aqua);
   if(pin){const d=tileAt(pin.point);const count=wrap(d.i-rail.i,8);const clue=d.i===8?'AXIOM  /  BY ROAD':count?d.name+'  /  '+count+(count===1?' STOP':' STOPS'):moving?d.name+'  /  NEXT LOOP':'EXIT HERE  /  '+d.name;slashbar(W/2-171,y+65,342,36,ink);label(clue,W/2,y+77,1.76,aqua,'center')}
+  if(noticeTime>0){
+   const width=min(W-56,notice.length*10.6+54),ny=y+(pin?110:68);
+   slashbar(W/2-width/2,ny,width,34,ink);label(notice,W/2,ny+11,min(1.6,(width-38)/(notice.length*6.6)),gold,'center')
+  }
   if(!touchMode)label('WASD  MOVE      E  USE      TAB  MAP      Q  RADIO',W/2,H-25,1.45,aqua,'center');
-  if(W>970)musicBar(17,H-68)
+  musicBar(17,H-68,W>970?259:222)
  }else{
   label(z.name,40,28,2.22,white);label((free(z)?'FREE':'OCCUPIED')+'  /  '+count(run.open)+' OF 8',40,53,1.53,col);
-  const task=floorNow?{text:floorNow.b.title+'  /  '+(floorNow.index+1)+'F'}:activeSite&&!free(z)?{text:ready(z)?'RELAY READY':'WARDENS  /  '+z.guards.filter(e=>e.hp>0).length}:focus;
+  const task=floorNow?.hideout?{text:'THE HOLLOW'}:floorNow?{text:floorNow.b.title+'  /  '+(floorNow.index+1)+'F'}:activeSite&&!free(z)?{text:ready(z)?'RELAY READY':'WARDENS  /  '+z.guards.filter(e=>e.hp>0).length}:focus;
   if(task){
    const y=W<989?83:18;
    slashbar(W/2-156,y,312,55,'#050417ed');
    label(task.text,W/2,y+11,1.85,gold,'center',.31);
-   const detail=floorNow?floorNow.style+'   /   '+(floorNow.hostile?'WARDENS '+enemies.filter(e=>e.hp>0).length:(floorNow.index+1)+' OF '+floorNow.b.high):activeSite&&!free(z)?(z.i===8&&run.open!==255?'LINK ALL 8 DISTRICTS':ready(z)?'USE THE RELAY':'FREE THE SIGNAL'):round(dist(hero,task.point)*.12)+' M  /  '+(touchMode?'WAYPOINT':'T HIDE');
+   const detail=floorNow?.hideout?'RESISTANCE   /   '+count(run.cell.paid)+' OF 3':floorNow?floorNow.style+'   /   '+(floorNow.hostile?'WARDENS '+enemies.filter(e=>e.hp>0).length:(floorNow.index+1)+' OF '+floorNow.b.high):activeSite&&!free(z)?(z.i===8&&run.open!==255?'LINK ALL 8 DISTRICTS':ready(z)?'USE THE RELAY':'FREE THE SIGNAL'):round(dist(hero,task.point)*.12)+' M  /  '+(touchMode?'WAYPOINT':'T HIDE');
    label(detail,W/2,y+34,1.42,white,'center')
   }
-  if(floorNow)floorRadar();else radar();
+  if(floorNow?.hideout)meetingHUD();else if(floorNow)floorRadar();else radar();
+  musicBar(13,H-130,279);
   slashbar(13,H-82,279,63,'#050417eb');
   const gun=hero.ammo?hero.weapon:0;
   loud(car?'DRIVE':gear[gun].name,39,H-70,2.52,white);
@@ -239,7 +244,7 @@ function hud(){
    const scale=min(1.63,(W-92)/(notice.length*6.6));
    const span=notice.length*scale*6.6+36;
    slashbar(W/2-span/2,151,span,34,ink);label(notice,W/2,162,scale,gold,'center')
-  }else if(!touchMode&&W>1020){
+  }else if(!touchMode&&W>1020&&!floorNow?.hideout){
    label('E USE   SPACE RUSH   TAB MAP   T ROUTE   Q RADIO',W/2,H-26,1.41,white,'center')
   }
  }

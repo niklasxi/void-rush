@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=['core','maps','city','layout','transit','game','life','residents','traffic','wardens','interiors'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n');
+const source=['core','maps','city','layout','transit','game','life','residents','traffic','wardens','interiors','resistance'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n');
 const canvas=()=>({getContext:()=>({fillRect(){}})});
 function simulation(check){
  const bag=new Map();
@@ -80,7 +80,7 @@ test('Travel by car across districts and get back out',()=>simulation((tick,walk
 test('Contacts, courier jobs, purchases, and recovery use the same save',()=>simulation((tick,walk)=>{
  tick(380,'W');walk(zones[0].contact);interact();assert.equal(mode,'talk');endTalk(1);assert.equal(run.picked,1);
  walk(zones[1].contact);interact();endTalk(0);assert.equal(run.sent,1);assert.equal(run.credits,90);
- walk(zones[1].shop);interact();endTalk(2);assert.equal(run.bonus,1);
+ walk(zones[1].shop);tick(1,'W');assert.equal(mode,'talk');endTalk(2);assert.equal(run.bonus,1);
  hero.hp=1;hero.inv=0;damage(hero,0,'shot');assert.equal(mode,'dead');spawn(false);
  assert.equal(hero.hp,6);assert.equal(JSON.parse(localStorage.getItem(storageKey)).run.sent,1)
 }));
@@ -233,13 +233,16 @@ test('Commuters offer directions and the walking animation eases to a stop',()=>
  endTalk(0);assert.ok(pin?.point===zones[rail.i].contact)
 }));
 
-test('Every marked entrance is accessible and all floors connect the stairs, occupants and stash',()=>simulation(()=>{
+test('Every marked entrance is accessible and all floors connect the stairs, occupants and stash',()=>simulation((tick)=>{
  toStreet(0);const open=roofs.filter(b=>b.door);
  assert.ok(open.length>=roofs.length*.9);
  let floors=0;
  for(const b of open){
   assert.ok(route(stations[0],b.door).length);
-  Object.assign(hero,b.door);assert.match(actions().text,/^ENTER /);
+  Object.assign(hero,b.door);hero.y+=4;
+  assert.ok(!actions()?.text.startsWith('ENTER '));
+  tick(5,'W');assert.ok(doorMove?.b===b&&doorMove?.target===0,b.title);
+  tick(78);assert.ok(floorNow?.b===b&&!doorMove);
   assert.ok(b.high>=2);
   for(let i=0;i<b.high;i++){
    loadFloor(b,i);floors++;
@@ -258,23 +261,150 @@ test('Door animation swaps floors, preserves loot and restores the city on exit 
  const b=roofs.find(b=>b.kind==='market'&&b.door),streetEnemies=enemies,crowd=people;
  Object.assign(hero,b.door);
  track({point:zones[1].stop,text:'U1'});
- interact();tick(22);assert.ok(doorMove&&!floorNow);
+ tick(22,'W');assert.ok(doorMove&&!floorNow);
  tick(61);assert.ok(floorNow&&floorNow.index===0&&!doorMove&&pin&&!focus&&!gps.length);
  const friend=people[0];
  for(let i=1;i<b.high;i++){
-  walk(floorNow.up);interact();tick(82);assert.equal(floorNow.index,i)
+  walk(floorNow.up);tick(1,'W');tick(82);assert.equal(floorNow.index,i)
  }
  walk(floorNow.cache);
  const credit=run.credits;interact();interact();assert.equal(run.credits,credit+18);
  for(let i=b.high-1;i>=0;i--){
   if(!i)assert.ok(people.includes(friend));
-  walk(floorNow.down);interact();tick(82)
+  walk(floorNow.down);tick(1,'S');tick(82)
  }
  assert.ok(!floorNow&&people===crowd&&enemies.includes(streetEnemies[0])&&focus&&near(hero,b.door,38));
  const depot=roofs.find(b=>b.secure&&b.door);
- Object.assign(hero,depot.door);interact();tick(82);assert.ok(floorNow.hostile);
+ Object.assign(hero,depot.door);tick(1,'W');tick(82);assert.ok(floorNow.hostile);
  for(const e of enemies)while(e.hp>0)damage(e,0,'CUT');
  assert.ok(run.secured.includes(floorNow.id));assert.equal(run.defeated.length,0);
  hero.hp=1;hero.inv=0;damage(hero,0,'shot');assert.equal(mode,'dead');
  spawn(false);assert.ok(!floorNow&&people===crowd&&enemies.includes(streetEnemies[0])&&near(hero,stations[0],45))
+}));
+
+test('Only walking into the opening enters, and held movement carries across the doorway',()=>simulation(tick=>{
+ toStreet(0);
+ const b=zones[0].structures[0],p=b.door;
+ Object.assign(hero,p);hero.x-=36;
+ tick(56,'D');assert.ok(hero.x>p.x+30&&!doorMove&&!floorNow);
+ tick(12,'W');assert.ok(!doorMove&&!floorNow);
+ Object.assign(hero,p);tick(12);tick(10,'S');assert.ok(!doorMove&&!floorNow);
+ tick(102,'W');assert.ok(floorNow?.b===b&&!doorMove&&hero.y<floorNow.down.y-50);
+ tick(90);assert.equal(floorNow.index,0);
+ Object.assign(hero,floorNow.down);hero.x-=32;
+ tick(59,'D');assert.ok(!doorMove&&floorNow?.b===b);
+ Object.assign(hero,floorNow.down);hero.y-=18;
+ tick(101,'S');assert.ok(!floorNow&&!doorMove&&hero.y>p.y+32)
+}));
+test('Touch movement can enter diagonally and releasing it during the transition stops walking',()=>simulation(()=>{
+ toStreet(0);
+ const b=zones[0].structures[0];
+ Object.assign(hero,b.door);hero.y+=12;hero.x-=12;
+ sticks.move={dx:1,dy:-1};
+ for(let i=0;i<16;i++)update(1/120);
+ assert.ok(doorMove?.b===b&&sticks.move);
+ sticks.move=null;
+ for(let i=0;i<95;i++)update(1/120);
+ assert.ok(floorNow?.b===b&&!doorMove);assert.equal(hero.y,floorNow.down.y-48);
+ assert.equal(hero.x,floorNow.down.x)
+}));
+
+test('The player stops at residents and guards, can slide past, and still makes contact in a rush',()=>simulation(tick=>{
+ toStreet(0);const contact=zones[0].contact;
+ people.length=0;people.push(contact);enemies=[];
+ Object.assign(hero,{x:contact.x-54,y:contact.y});
+ tick(65,'D');
+ assert.ok(hero.x<contact.x&&dist(hero,contact)>=bodyGap&&dist(hero,contact)<bodyGap+1);
+ assert.match(actions().text,/TALK TO NIX/);
+ tick(27,'DS');tick(43,'D');
+ assert.ok(hero.x>contact.x&&dist(hero,contact)>=bodyGap);
+ const guard=agent(338,415,2,null,null,1);
+ Object.assign(hero,{x:285,y:415});
+ for(let j=0;j<80;j++)walkHero(1,0);
+ assert.ok(hero.x<guard.x&&dist(hero,guard)>=bodyGap);
+ for(let j=0;j<12;j++)move(guard,-1,0);
+ assert.ok(dist(hero,guard)>=bodyGap);
+ hero.dir=0;hero.hits=new Set();hero.rush=.145;
+ for(let j=0;j<14;j++)player(1/120);
+ assert.equal(guard.hp,1);
+ assert.ok(hero.x<guard.x&&dist(hero,guard)>=bodyGap)
+}));
+test('Pedestrians cannot walk through a stationary player, including on an upper storey',()=>simulation(()=>{
+ toStreet(0);const b=roofs.find(q=>q.kind==='lofts');
+ loadFloor(b,1);
+ const n=people[0];Object.assign(hero,{x:floorNow.w/2,y:floorNow.h-84});
+ Object.assign(n,{x:hero.x-42,y:hero.y});
+ for(let i=0;i<80;i++)move(n,1,0,6);
+ assert.ok(n.x<hero.x&&dist(n,hero)>=bodyGap);
+ for(let i=0;i<80;i++)walkHero(-1,0);
+ assert.ok(n.x<hero.x&&dist(n,hero)>=bodyGap)
+}));
+test('Passengers fill each carriage, can chat, change at stops and leave the middle aisle open',()=>simulation(tick=>{
+ tick(158);
+ const seats=coachRiders();
+ assert.ok(seats.length>=8&&commuters(rail.i).length>=4);
+ assert.equal(exchangingRiders()[0].seat,false);
+ tick(47,'D');tick(18,'S');
+ for(const n of coachRiders())assert.ok(dist(n,hero)>=bodyGap);
+ const passenger=nearbyRider();assert.ok(passenger?.seat);
+ interact();assert.equal(mode,'talk');assert.equal(talk.msg,passenger.story);
+ endTalk(talk.options.length-1);
+ tick(675);
+ const rider=exchangingRiders()[1];assert.ok(rider.seat);
+ tick(670);
+ assert.equal(rail.i,1);assert.equal(coachRiders()[0].name,seats[0].name);
+ assert.equal(exchangingRiders()[0].name,rider.name);
+ Object.assign(hero,{x:0,y:243});tick(68,'W');
+ assert.ok(rail&&!rail.aboard);
+ hero.y=145;tick(80,'A');
+ const n=commuters(rail.i)[0];assert.ok(hero.x>n.x&&dist(hero,n)>=bodyGap);
+ assert.ok(nearbyRider()===n)
+}));
+
+test('The Hollow is discovered on foot, has a walkable meeting room, and can be exited both ways',()=>simulation((tick,walk)=>{
+ toStreet(0);assert.ok(!run.cell);
+ const b=redline();Object.assign(hero,b.door);tick(1,'W');tick(85);
+ assert.ok(!run.cell&&floorNow.passage);
+ walk(floorNow.passage);tick(1,'W');tick(85);
+ assert.ok(run.cell&&floorNow.hideout&&!gps.length);
+ assert.equal(people.length,4);
+ for(const p of [...people,floorNow.locker])assert.ok(route(hero,p).length);
+ walk(floorNow.down);tick(1,'S');tick(85);
+ assert.ok(!floorNow.hideout&&floorNow.index===0&&near(hero,floorNow.passage,38));
+ walk(floorNow.down);tick(1,'S');tick(85);assert.ok(!floorNow&&near(hero,b.door,38))
+}));
+test('All resistance jobs can be declined, tracked or taken quietly, then handed in once',()=>simulation(()=>{
+ toStreet(0);
+ const b=redline();loadFloor(b,b.high);
+ const [rook,vale,sena]=people;
+ talkTo(rook);endTalk(2);assert.equal(run.cell.taken,0);
+ talkTo(rook);endTalk(0);assert.ok(pin?.point===archive().door);toggleRoute();
+ for(const n of [vale,sena]){talkTo(n);endTalk(1)}
+ assert.equal(run.cell.taken,7);assert.ok(!pin);
+ restoreStreet();loadFloor(archive(),1);
+ Object.assign(hero,floorNow.log);assert.match(actions().text,/LOG/);interact();
+ assert.ok(run.cell.ready===1&&!onJob(0));
+ restoreStreet();enterStation(stations[1]);
+ Object.assign(hero,receiver);interact();endTalk(0);assert.equal(run.cell.ready,1);
+ interact();endTalk(1);assert.equal(run.cell.ready,3);
+ enterStation(stations[2]);Object.assign(hero,{x:-64,y:165});interact();
+ assert.equal(talk.p.name,'RUE');endTalk(0);assert.equal(run.cell.ready,7);
+ toStreet(0);loadFloor(b,b.high);
+ const initial=run.credits;
+ for(let i=0;i<3;i++){talkTo(people[i]);endTalk(0);talkTo(people[i]);endTalk(0)}
+ assert.equal(run.credits,initial+185);assert.equal(run.cell.paid,7);assert.equal(run.cell.ready,0);
+ assert.equal(JSON.parse(localStorage.getItem(storageKey)).run.cell.paid,7)
+}));
+test('Patch remembers purchases and the locker only restocks on a completed job',()=>simulation(()=>{
+ toStreet(0);const b=redline();loadFloor(b,b.high);
+ const patch=people[3];
+ talkTo(patch);endTalk(2);assert.ok(!run.cell.stock&&run.credits===30);
+ Object.assign(hero,floorNow.locker);hero.hp=2;hero.ammo=0;
+ interact();interact();assert.equal(hero.hp,hero.maxHp);assert.equal(run.credits,44);
+ talkTo(patch);endTalk(2);assert.equal(run.credits,12);assert.equal(hero.weapon,3);
+ hero.ammo=0;talkTo(patch);endTalk(2);assert.equal(run.credits,12);assert.equal(hero.ammo,gear[3].max);
+ run.cell.paid=1;interact();interact();assert.equal(run.credits,34);
+ assert.equal(run.cell.opened,2);
+ const saved=JSON.parse(localStorage.getItem(storageKey)).run;assert.equal(saved.cell.loadout,3);
+ spawn(false);assert.equal(hero.weapon,3);assert.ok(!floorNow)
 }));

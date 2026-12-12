@@ -23,7 +23,7 @@ function onboard(){
 function spawn(aboard){
  restoreStreet();doorMove=null;
  const i=run.station;
- hero={x:0,y:0,a:-Math.PI/2,walk:0,gait:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:1,ammo:gear[1].max};
+ hero={x:0,y:0,a:-Math.PI/2,walk:0,gait:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:run.cell?.loadout||1,ammo:gear[run.cell?.loadout||1].max};
  hero.maxHp=hero.hp=5+run.bonus+(data.armor?4:0);
  mode='play';choice=0;fromPause=false;clearInput();car=activeSite=null;
  fx=[];shots=[];trails=[];floaters=[];heat=cooling=patrolTime=freeze=sting=shock=delay=meter=0;
@@ -47,7 +47,7 @@ function enterStation(s){
  }
  clearDestination(s);saveStop(s.i);rail={aboard:false,i:s.i};ride=timetable(s.i);
  Object.assign(hero,{x:0,y:79,a:Math.PI/2,rush:0,fire:0,swing:0});
- transition=.24;heat=0;fx=[];shots=[];trails=[];floaters=[];
+ transition=.24;heat=noticeTime=0;fx=[];shots=[];trails=[];floaters=[];
  clearInput();deck.fx('swap');if(!radioLock)deck.play(0)
 }
 function toStreet(i){
@@ -61,15 +61,77 @@ function toStreet(i){
 }
 function commuters(i){
  const s=stations[i];
- return s.riders??=[-1,1].map((d,j)=>({
-  x:d*(65+i*4),y:151+8*d,look:(i+(d>0?2:4))%8,walk:0,a:1.7,
-  station:i,name:handles[2*i+j],line:(2*i+j)%rumors.length
+ return s.riders??=[[-64,145],[70,151],[-103,151],[112,145],[-161,164],[167,152]].map(([x,y],j)=>({
+  x,y,look:(i+j*3+4)%8,walk:0,a:Math.PI/2+(j%3-1)*.52,
+  station:i,name:handles[(2*i+j)%handles.length],line:(2*i+j)%rumors.length
  }))
 }
+const seatPositions=[[-134,222],[-109,222],[-76,222],[78,222],[119,222],[-124,264],[-64,264],[55,264],[105,264],[131,264]];
+const passengerStories=[
+ 'There is a radio playing behind the back wall at Redline. Always the same frequency. 89.9.',
+ 'We used to count how many windows stayed lit between stops. My kid still does it.',
+ 'Three years on this shift and I still wake up just before my stop.',
+ 'The man on the screen says nobody is missing. My brother has been gone eleven nights.',
+ 'You hear that tune? My mother used to play it on our little kitchen radio.',
+ 'I repair the signs. The next time I climb up there I might change a few words.',
+ 'I take the long way home. This is the only place the Wardens leave us alone.',
+ 'The first thing I will do when they lift the curfew is take a walk.'
+];
+function coachRiders(carIndex=0){
+ const train=wrap(round((lineTime-ride.t)/interval)-rail.i,8);
+ const seed=train+carIndex*5+10;
+ return seatPositions.map(([x,y],j)=>{
+  const k=wrap(seed+j*5,handles.length);
+  return {x,y,look:k%8,walk:0,a:y<240?Math.PI/2:-Math.PI/2,
+   station:rail.i,name:handles[k],story:passengerStories[(k+3)%8],seat:true,prop:k%4}
+ })
+}
+// Alternate doorway sides. The passenger who boards stays in the same seat
+// through the tunnel and walks out at the next platform.
+function exchangingRiders(){
+ const riders=[];
+ for(const boarding of [false,true]){
+  const i=wrap(rail.i+(boarding?0:-1),8),side=i%2?-1:1;
+  const phase=clamp((ride.t-(boarding?3.12:.52))/2.54,0,1);
+  const progress=boarding?1-phase:phase;
+  const path=[[49,222],[21,222],[21,182],[46,176],[141,179],[223,165]];
+  const u=progress*5,j=min(4,floor(u)),a=path[j],b=path[j+1];
+  const x=side*(a[0]+(b[0]-a[0])*(u-j)),y=a[1]+(b[1]-a[1])*(u-j);
+  const heading=atan2(b[1]-a[1],side*(b[0]-a[0]));
+  const seat=progress===0;
+  riders.push({x,y,seat,walk:sin(phase*Math.PI)*.4+phase*38,
+   a:seat?Math.PI/2:heading+(boarding?Math.PI:0),look:(i+2)%8,
+   name:handles[i+8],station:rail.i,story:passengerStories[i],prop:i%3})
+ }
+ return riders
+}
 function nearbyRider(){
- if(rail&&!rail.aboard)return commuters(rail.i).find(n=>near(n,hero,28))
+ if(!rail||abs(hero.x)<26)return;
+ const candidates=rail.aboard?coachRiders().concat(exchangingRiders().filter(n=>n.seat)):commuters(rail.i);
+ let best,range=29;
+ for(const n of candidates)if(near(n,hero,range)){best=n;range=dist(n,hero)}
+ return best
+}
+function drawRider(p,offset,local){
+ const facing=local&&near(p,hero,29)?angle(p,hero):p.a+sin(T*1.72+p.x)*.075;
+ const x=p.x+offset,y=p.y;
+ pedSprite({...p,x,a:facing});
+ if(!p.seat)return;
+ c.save();c.translate(x,y);c.rotate(p.a);
+ for(const d of [-1,1]){
+  rect(4,d*4-2,7,5,ink);rect(6,d*4-1,4,3,'#454267')
+ }
+ if(p.prop===0){
+  rect(7,-3,6,6,ink);rect(8,-2,4,4,aqua);glow(9,0,12,aqua,.44)
+ }else if(p.prop===1){
+  rect(6,-6,6,12,'#632354');rect(7,-5,4,10,'#ffc386');rect(7,0,4,1,'#97566a')
+ }else if(p.prop===2){
+  for(const d of [-1,1]){rect(-3,d*6-2,6,4,ink);rect(-2,d*6-1,4,2,pink)}
+ }
+ c.restore()
 }
 function railAction(){
+ if(nearReceiver())return tuneReceiver();
  const n=nearbyRider();if(n)return talkTo(n);
  if(rail.aboard){
   if(ride.open){started=true;rail.aboard=false;hero.x=0;hero.y=169;deck.fx('tap');saveStop(rail.i)}
@@ -90,14 +152,19 @@ function stepTrain(dt){
   p.x=clamp(p.x+v*x,-134,134);
   const mid=abs(p.x)<23;
   p.y=clamp(p.y+v*y,mid&&ride.open?200:mid?226:237,mid?260:250);
-  if(p.y<222){rail.aboard=false;p.y=186;saveStop(rail.i)}
+  for(const n of coachRiders())slidePast(p,n);
+  for(const n of exchangingRiders())if(n.y>205)slidePast(p,n);
+  if(p.y<222&&mid&&ride.open){rail.aboard=false;p.y=186;saveStop(rail.i)}
   else if(y<0&&!mid&&abs(p.x)<40)p.x-=Math.sign(p.x)*v
  }else{
   p.x=clamp(p.x+v*x,p.y<143?-31:-109,p.y<143?31:109);
   if(y<0&&abs(p.x)>31&&p.y<=144)p.x-=Math.sign(p.x)*v;
   if(y>0&&abs(p.x)>21&&p.y>=185)p.x-=Math.sign(p.x)*v;
   p.y=clamp(p.y+y*v,abs(p.x)>31?143:48,ride.open&&abs(p.x)<22?229:187);
-  if(p.y>198){rail.aboard=true;rail.due=lineTime-ride.t;p.y=227;p.x=clamp(p.x,-21,21)}
+  for(const n of commuters(rail.i))slidePast(p,n);
+  if(ride.open)for(const n of exchangingRiders())if(n.y<=205)slidePast(p,n);
+  if(abs(p.x)>31)p.y=max(143,p.y);
+  if(p.y>198&&abs(p.x)<22&&ride.open&&y>0){rail.aboard=true;rail.due=lineTime-ride.t;p.y=227;p.x=clamp(p.x,-21,21)}
   else if(p.y<=51)toStreet(rail.i)
  }
  if(rail)stride(p,ox,oy,dt)
@@ -136,15 +203,22 @@ function drawRail(){
   if(abs(x)>edge+560)return;
   c.drawImage(n.bg,x-560,0);
   for(let i=0;i<3;i++){const a=120-((i*14+T*17)%42);poly([x-7,a+3,x,a-2,x+7,a+3,x+7,a,x,a-5,x-7,a],aqua)}
-  for(const p of commuters(n.i)){
-   const talking=n.i===rail.i&&!rail.aboard&&near(p,hero,28);
-   pedSprite({...p,x:x+p.x,a:talking?angle(p,hero):1.7})
+  for(const p of commuters(n.i))drawRider(p,x,n.i===rail.i&&!rail.aboard);
+  if(n.i===1&&onJob(1)){
+   const a=x+receiver.x,b=receiver.y;
+   bevel(a-9,b-7,18,14,aqua,ink);rect(a-6,b-4,10,3,aqua);plaque('FM',a,b-18,aqua)
   }
+  if(n.i===2&&onJob(2)){const q=commuters(2)[0];plaque(q.name,x+q.x,q.y-21,aqua)}
   if(n.i===rail.i&&r.open)glow(x,185,59,aqua,.16)
  };
  drawPlatform(s,pan);if(rail.aboard)drawPlatform(next,pan+spacing);
  const dx=rail.aboard?0:off;
- for(let i=-1;i<=1;i++)if(abs(dx+336*i)<edge+174)trainCar(s,dx+336*i,i?0:r.gap);
+ for(let i=-1;i<=1;i++)if(abs(dx+336*i)<edge+174){
+  const u=dx+336*i;
+  trainCar(s,u,i?0:r.gap);
+  for(const p of coachRiders(i))drawRider(p,u,i===0&&rail.aboard)
+ }
+ for(const p of exchangingRiders())drawRider(p,p.y>205?dx:pan,p.seat&&rail.aboard);
  if(rail.aboard&&off>400&&off<spacing-400){
   rect(-edge,0,edge*2,400,'#10082854');
   for(let j=0;j<4;j++)rect(wrap(315*j+pan,edge*2)-edge,51+j*35,57+j*14,1,'#ff227799');

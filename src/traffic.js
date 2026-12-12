@@ -50,7 +50,7 @@ function roadClear(v){
 function outsideDoor(v,avoidHero=false){
  for(const radius of [26,35,47])for(let n=0;n<16;n++){
   const a=v.a+Math.PI/2+n*TAU/16,x=v.x+cos(a)*radius,y=v.y+sin(a)*radius;
-  if(fits(x,y)&&!touchingAuto(x,y,7)&&clearLine(v,{x,y},7)&&(!avoidHero||!near(hero,{x,y},19)))return {x,y}
+  if(fits(x,y)&&!touchingAuto(x,y,7)&&!occupiedByActor(x,y)&&clearLine(v,{x,y},7)&&(!avoidHero||!near(hero,{x,y},19)))return {x,y}
  }
 }
 function evacuate(v){

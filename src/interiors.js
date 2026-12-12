@@ -70,6 +70,7 @@ function makeFloor(b,index){
  else if(plan===2)walls.push([m-32,k-4,63,9]);
  else props.push([b.secure?'server':'sofa',m-24,k-33,48,20]);
  return {z,b,id,index,hostile,style,x:0,y:0,w,h,rooms,props,rugs,signs,walls,up,down,cache,
+  passage:b===redline()&&!index?{x:m,y:21}:null,log:b===archive()&&index===1?{x:m,y:48}:null,
   people:[],enemies:[],bodies:[],drops:[],pools:[]}
 }
 function moveIn(f){
@@ -94,7 +95,7 @@ function moveIn(f){
    e.tenant=true
   }else if(!b.secure||free(f.z)){
    resident({...p,home:p,dest,walk:j,a:j*2,look:(f.id+j)%8,name:handles[(f.id+3*j)%handles.length],
-    story:stories[(f.id+j)%stories.length],line:j,wait:j*.5})
+    story:f.passage&&j===0?'The machines go quiet after curfew, but listen at the back wall. Follow the sound of 89.9. Walk right through.':stories[(f.id+j)%stories.length],line:j,wait:j*.5})
   }
  }
  f.populated=true
@@ -109,7 +110,7 @@ function restoreStreet(){
 }
 function loadFloor(b,index){
  if(!streetState)streetState=snapshotStreet();
- const f=b.levels[index]??=makeFloor(b,index);
+ const f=b.levels[index]??=(index===b.high?makeRefuge(b):makeFloor(b,index));
  floorNow=f;
  ({people,enemies,drops,bodies,pools}=f);
  blocks=[];spatial=new Map();terrain=new Uint8Array(cols*rows);
@@ -120,21 +121,31 @@ function loadFloor(b,index){
  if(f.hostile&&free(f.z)){
   enemies.length=0;f.populated=f.hostile=false
  }
- if(!f.populated)moveIn(f)
+ if(!f.populated){if(f.hideout)gatherCrew(f);else moveIn(f)}
 }
-function doorAt(p){
- if(floorNow||rail||car||activeSite)return null;
- return tileAt(p).structures.find(b=>b.door&&near(p,b.door,31)&&clearLine(p,b.door,6))
+// Only deliberate motion into a threshold can change spaces. Walking across
+// the sidewalk, drifting on a stick, or being shoved past a door cannot.
+function walkThrough(direction){
+ if(abs(direction)<.6||activeSite)return;
+ if(floorNow){
+  const {b,up,down,index,passage,hideout}=floorNow;
+  if(direction<0&&passage&&abs(hero.x-passage.x)<=16&&hero.y<=passage.y+4)useDoor(b,b.high,true);
+  if(direction>0&&abs(hero.x-down.x)<=22&&hero.y>=down.y-9)useDoor(b,hideout?0:index-1,false);
+  if(direction<0&&up&&abs(hero.x-up.x)<=22&&hero.y<=up.y+7)useDoor(b,index+1,true);
+  return
+ }
+ if(direction>0)return;
+ const z=tileAt(hero);
+ const aligned=(p,w)=>p&&abs(hero.x-p.x)<=w&&hero.y>=p.y-9&&hero.y<=p.y+1&&clearLine(hero,p,6);
+ for(const b of z.structures){
+  if(aligned(b.door,14)&&!touchingAuto(b.door.x,b.door.y,6))return useDoor(b,0,true)
+ }
+ if(aligned(z.shop,17))supplies(z)
 }
 function buildingAction(){
- if(!floorNow){
-  const b=doorAt(hero);
-  if(b)return {text:'ENTER '+b.title,act:()=>useDoor(b,0,true)};
-  return null
- }
- const {b,up,down,cache,index,id}=floorNow;
- if(near(hero,down,35))return {text:index?'DOWN TO '+index+'F':'EXIT TO STREET',act:()=>useDoor(b,index-1,false)};
- if(up&&near(hero,up,35))return {text:'UP TO '+(index+2)+'F',act:()=>useDoor(b,index+1,true)};
+ if(!floorNow)return null;
+ const job=resistanceAction();if(job)return job;
+ const {cache,id}=floorNow;
  if(cache&&near(hero,cache,34)&&!run.finds?.includes(id))return {text:'OPEN STASH',act:()=>{
   (run.finds??=[]).push(id);run.credits+=18;hero.hp=min(hero.maxHp,hero.hp+1);
   notify('STASH   /   +18 CR    +1 HP');deck.fx('swap');save()
@@ -142,15 +153,17 @@ function buildingAction(){
 }
 function useDoor(b,target,up){
  if(car||rail||doorMove)return;
- const from=floorNow?(up?floorNow.up:floorNow.down):b.door;
- doorMove={b,target,up,t:0,x:hero.x,y:hero.y,to:from};
- clearInput();hero.rush=hero.fire=hero.swing=hero.attack=0;
+ const from=floorNow?(up?(target===b.high?floorNow.passage:floorNow.up):floorNow.down):b.door;
+ const to={x:from.x,y:from.y+(up?-21:15)};
+ doorMove={b,target,up,leavingHQ:floorNow?.hideout,t:0,x:hero.x,y:hero.y,to};
+ // Preserve movement keys and the left stick, including any release mid-step.
+ clearAttacks();hero.rush=hero.fire=hero.swing=hero.attack=0;
  deck.fx('door')
 }
 function safeLanding(p){
- for(let dy=0;dy<=54;dy+=9)for(let dx of [0,-16,16,-32,32,-48,48]){
+ for(const dy of [0,12,-12,24,-24,36,-36,48,-48,60])for(const dx of [0,-19,19,-38,38,-57,57]){
   const x=p.x+dx,y=p.y+dy;
-  if(fits(x,y)&&!touchingAuto(x,y,7))return {x,y}
+  if(fits(x,y)&&!touchingAuto(x,y,7)&&!occupiedByActor(x,y)&&clearLine(p,{x,y},6))return {x,y}
  }
  return p
 }
@@ -161,23 +174,24 @@ function crossDoor(dt){
   a.entered=true;
   const {b,up,target}=a;
   if(target<0)restoreStreet();else loadFloor(b,target);
-  const p=floorNow?(up?floorNow.down:floorNow.up):safeLanding(b.door);
+  const p=floorNow?(up?floorNow.down:a.leavingHQ?floorNow.passage:floorNow.up):safeLanding(b.door);
   if(floorNow)clearDestination(b.door);
   a.x=p.x;a.y=p.y;
   a.to={x:p.x,y:p.y+(up?-48:32)};
   if(!fits(a.to.x,a.to.y)||!clearLine(p,a.to,7)||touchingAuto(a.to.x,a.to.y,7))a.to=p;
+  if(occupiedByActor(a.to.x,a.to.y))a.to=safeLanding(a.to);
   Object.assign(hero,{x:a.x,y:a.y,inv:max(1,hero.inv),bloody:0});
   shots=[];fx=[];floaters=[];trails=[];gps=[];focus=null;activeSite=null;
   bannerTime=noticeTime=shock=0;guidance=0;moveCamera(1);
   if(floorNow?.hostile)deck.fx('warn')
  }
  const n=clamp((a.t-(a.entered?.32:0))/.32,0,1);
- const u=a.entered?1-(1-n)**2:n*n;
+ const u=a.entered?1-(1-n)**2:n;
  const x=hero.x,y=hero.y;
  hero.x=a.x+(a.to.x-a.x)*u;hero.y=a.y+(a.to.y-a.y)*u;
  hero.a=a.up?-Math.PI/2:Math.PI/2;
  stride(hero,x,y,dt);moveCamera(dt);
- if(a.t>=.64){doorMove=null;clearInput();guidance=0}
+ if(a.t>=.64){doorMove=null;clearAttacks();guidance=0}
 }
 
 function drawEntrances(z){
@@ -207,18 +221,21 @@ function paintFloor(top){
  }
  if(top){
   c.drawImage(level.top,0,0);
-  plaque(f.index?'DOWN  '+f.index+'F':'STREET',f.down.x,f.h-6,'#ff986d');
+  plaque(f.hideout?'ARCADE':f.index?'DOWN  '+f.index+'F':'STREET',f.down.x,f.h-6,'#ff986d');
+  if(f.hideout)drawHideout(f);else drawPassage(f);
   for(const [x,y,,col] of level.lights)if(inView({x,y}))glow(x,y,27,col,.2+.04*cos(T*3+x));
   return
  }
  c.drawImage(level.bg,310,220,f.w,f.h,0,0,f.w,f.h);
  const tint=f.hostile?pink:aqua;
- for(const d of [-1,1]){
-  const x=f.w/2+d*52;
-  for(let n=0;n<8;n++)rect(x-1,f.h-140+n*14,2,7,n%3?tint+'63':tint);
-  glow(x,f.h-86,55,tint,.19)
+ if(!f.hideout){
+  for(const d of [-1,1]){
+   const x=f.w/2+d*52;
+   for(let n=0;n<8;n++)rect(x-1,f.h-140+n*14,2,7,n%3?tint+'63':tint);
+   glow(x,f.h-86,55,tint,.19)
+  }
+  label('0'+(f.index+1),f.w/2,f.h-121,3.8,'#faf1ff6f','center',.6);
  }
- label('0'+(f.index+1),f.w/2,f.h-121,3.8,'#faf1ff6f','center',.6);
  if(f.stains&&data.blood)c.drawImage(f.stains,0,0);
  const stairs=(p,up,sign)=>{
   const {x,y}=p,tint=up?aqua:'#ff986d';

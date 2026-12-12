@@ -35,9 +35,37 @@ function fits(x,y,r=7){
  if(a)for(const b of a)if(x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r)return false;
  return true
 }
+// Match the width of the coats, leaving enough reach for conversation and melee.
+const bodyGap=19;
+function occupiedByActor(x,y,except=null){
+ for(const group of [people,enemies])for(const q of group){
+  if(q!==except&&q.hp>0&&abs(q.x-x)<bodyGap&&abs(q.y-y)<bodyGap&&
+     (q.x-x)**2+(q.y-y)**2<bodyGap**2)return true
+ }
+ return false
+}
+function slidePast(p,q){
+ const x=p.x-q.x,y=p.y-q.y;
+ if(abs(x)>=bodyGap||abs(y)>=bodyGap||x*x+y*y>=bodyGap**2)return;
+ // Keep the tangential part of an oblique step instead of sticking to shoulders.
+ const d=hypot(x,y);
+ if(d>.0001){
+  p.x=q.x+x*(bodyGap+.001)/d;p.y=q.y+y*(bodyGap+.001)/d
+ }else p.x=q.x+bodyGap
+}
 function move(p,dx,dy,r=7){
+ const x=p.x,y=p.y;
  if(dx&&fits(p.x+dx,p.y,r)&&!touchingAuto(p.x+dx,p.y,r))p.x+=dx;
- if(dy&&fits(p.x,p.y+dy,r)&&!touchingAuto(p.x,p.y+dy,r))p.y+=dy
+ if(dy&&fits(p.x,p.y+dy,r)&&!touchingAuto(p.x,p.y+dy,r))p.y+=dy;
+ if(!p.hp||rail||car||(p.x===x&&p.y===y))return;
+ const u=p.x,v=p.y;
+ if(p===hero){
+  for(const group of [people,enemies])for(const q of group)if(q.hp>0)slidePast(p,q)
+ }else slidePast(p,hero);
+ if(p.x===u&&p.y===v)return;
+ if(!fits(p.x,p.y,r)||touchingAuto(p.x,p.y,r)||p===hero&&occupiedByActor(p.x,p.y)){
+  p.x=x;p.y=y
+ }
 }
 function walkHero(dx,dy){move(hero,dx,dy)}
 function clearLine(a,b,r=0){

@@ -14,7 +14,9 @@ function textLines(str,x,y,limit,s,col,lineH){
 function musicBar(x,y,w=259){
  slashbar(x,y,w,42,'#070419e9');
  eq(x+19,y+11,deck.active?aqua:lilac);
- label(data.mute?'MUTED':tracks[deck.id].name,x+57,y+14,1.71,white);
+ if(data.mute)line(x+18,y+31,x+47,y+11,pink,3);
+ const name=tracks[deck.id].name,scale=min(1.71,(w-92)/(6.6*name.length));
+ label(name,x+57,y+21-scale*3.5,scale,data.mute?lilac:white);
  label('>',x+w-18,y+14,1.66,aqua,'right');
  btn(x,y,w,43,()=>openPanel('radio'))
 }
@@ -56,7 +58,7 @@ function pages(){
    ['WASD','Move or steer a car'],['MOUSE','Aim   /   LMB fire   /   RMB slash'],['SPACE','Rush through Wardens or brake'],['E','Talk, help, drive, repair or swap'],['U1','Walk up to exit. Stay on to ride.'],['TAB  /  T','Map  /  toggle route'],['RELAY','Clear Wardens and press E at radio'],['Q  /  M','Next song  /  mute   F fullscreen']
   ];
   rows.forEach(([a,b],i)=>{label(a,x,276+i*41,2,aqua);label(b,x+151,276+i*41,1.84,white)});
-  label('CYAN DOORS  /  LOCALS     PINK  /  WARDENS     USE TO ENTER',x,608,1.55,gold);
+  label('WALK THROUGH DOORS     CYAN  /  LOCALS     PINK  /  WARDENS',x,608,1.55,gold);
   closeButton(x)
  }else if(mode==='settings'){
   const x=heading('SETTINGS','PREFERENCES  /  SAVED ON THIS DEVICE');
@@ -96,6 +98,15 @@ function pages(){
 }
 function mapOptions(z){
  let options=[{point:z.gate,text:z.m.title}];
+ if(run.cell){
+  if(!z.i)options.push({point:redline().door,text:'THE HOLLOW',hint:'Walk through the 89.9 sign at the back of Redline in Cinder.'});
+  for(let i=0;i<cellJobs.length;i++){
+   if(!onJob(i)&&!(run.cell.ready&1<<i))continue;
+   const dest=cellGoal(i);
+   if(dest.point===z.stop||!z.i&&(dest.point===redline().door||dest.point===archive().door))
+    options.push({...dest,text:cellJobs[i].title})
+  }
+ }
  if(z.stop)options.push({point:z.stop,text:'U1  /  '+z.name},{point:z.contact,text:'FIND '+z.contact.name},{point:z.shop,text:'NIGHT CLINIC'});
  if(z.tape&&!(run.tapes&1<<z.i))options.push({point:z.tape,text:'LOST TAPE'});
  for(const b of z.structures)if(b.door)options.push({point:b.door,text:b.title+'  '+b.high+'F'});
@@ -149,7 +160,7 @@ function cityMap(){
  label(z.i===8?'CORE  /  ROAD ONLY':'U1   /   '+pad(z.i+1),u,135,1.74,z.color);
  loud(z.name,u+3,174,min(4.2,sz2/71),white);
  label(free(z)?'FREE SIGNAL':'DIRECTORATE',u,224,1.73,free(z)?aqua:pink);
- textLines(run.won?'Voss is off the air. The streets are yours.':run.open===255?'Take the Ministry in Axiom. Send the final broadcast.':'Clear the Wardens at each relay. Broadcast to free the district.',u,266,small?21:30,small?1.46:1.66,lilac,20);
+ textLines(tip.hint||(run.won?'Voss is off the air. The streets are yours.':run.open===255?'Take the Ministry in Axiom. Send the final broadcast.':'Clear the Wardens at each relay. Broadcast to free the district.'),u,266,small?21:30,small?1.46:1.66,lilac,20);
  label('DESTINATION',u,369,1.55,aqua);
  rect(u,398,sz2,44,'#1c1b3d');
  label('<',u+8,411,2,aqua);label('>',u+sz2-13,411,2,aqua,'right');label(tip.text,u+sz2*.5,413,min(1.82,(sz2-49)/100),white,'center');
@@ -167,7 +178,7 @@ function overlay(){
   rect(0,0,W,H,'#05051c66');rect(x,y,width,458,'#070720f7');rect(x,y,width,4,coats[talk.p.look]);
   portrait(talk.p,x+18,y+15);
   loud(talk.p.name,x+122,y+31,3.35,white);
-  label(talk.p.i!=null?'RESISTANCE   /   '+zones[talk.p.i].name:talk.p.name.includes('MOSS')?'NIGHT CLINIC':'RESIDENT   /   '+(rail?zones[rail.i]:tileAt(hero)).name,x+121,y+69,1.47,coats[talk.p.look]);
+  label(talk.p.cell!=null?'THE HOLLOW   /   '+(talk.p.cell===3?'QUARTERMASTER':'RESISTANCE'):talk.p.i!=null?'RESISTANCE   /   '+zones[talk.p.i].name:talk.p.name.includes('MOSS')?'NIGHT CLINIC':'RESIDENT   /   '+(rail?zones[rail.i]:tileAt(hero)).name,x+121,y+69,1.47,coats[talk.p.look]);
   textLines(talk.msg,x+30,y+103,floor((width-58)/11.9),1.78,lilac,23);
   talk.options.forEach(([s],i)=>menuItem(x+26,448+i*52,min(width-78,532),i,s,select,true));
   return

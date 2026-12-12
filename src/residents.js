@@ -33,7 +33,7 @@ function incident(p){
 function hitResident(n,a,how){
  if(n.down||rail||mode!=='play')return;
  n.hp=max(0,n.hp-(how==='shot'||how==='car'?2:1));
- const call=n.i!=null;
+ const call=n.i!=null||n.cell!=null;
  n.flinch=.2;n.a=a+Math.PI;n.umbrella=false;n.reply=0;
  if(!call){
   for(let j=0;j<5;j++)move(n,cos(a)*2,sin(a)*2,6)
@@ -49,7 +49,9 @@ function hitResident(n,a,how){
  }
 }
 function helpResident(n,manual){
+ const crowded=n.down&&!rail&&!car&&near(n,hero,bodyGap);
  Object.assign(n,{down:0,hp:2,flinch:0,reply:0,shove:0,fear:0,wait:2,voice:0});
+ if(crowded){const {x,y}=safeLanding(n);hero.x=x;hero.y=y}
  if(manual){deck.fx('ok');speak(n,n.i!=null?'WE NEED TO TALK.':'EASY THERE.',1.28)}
  guidance=0
 }
@@ -75,6 +77,7 @@ function advanceResident(n,dt,distant){
   }
   for(const k of residentTimers)if(n[k]>0)n[k]=max(0,n[k]-dt);
   if(n.flinch>0||distant&&n.i!=null)return;
+  if(n.cell!=null){n.a=near(hero,n,52)?angle(n,hero):angle(n,{x:238,y:139});return}
   const anchored=n.i!=null;
   if(!distant&&n.reply>0&&!car&&near(n,hero,85)&&clearLine(n,hero,5)){
    n.a=angle(n,hero);
@@ -143,5 +146,5 @@ function drawResident(n){
  if(n.shove>0)line(n.x,n.y,n.x+cos(n.a)*19,n.y+sin(n.a)*19,gold,2);
  if(n.voice>0)floatingMark(n,n.word,n.reply?pink:gold);
  else if(n.fear>0&&n.i==null)label('!',n.x,n.y-21,1.15,gold,'center');
- else if(n.i==null&&!touchMode&&!car&&near(n,{x:ptr.x/2.5+cam.x,y:ptr.y/2.5+cam.y},12))floatingMark(n,n.name,white)
+ else if(n.i==null&&n.cell==null&&!touchMode&&!car&&near(n,{x:ptr.x/2.5+cam.x,y:ptr.y/2.5+cam.y},12))floatingMark(n,n.name,white)
 }

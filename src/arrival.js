@@ -1,7 +1,7 @@
 // Arrival is drawn into the same low-resolution canvas as the playable street.
 // Cache the skyline, then move the layers, cables and passing lights independently.
 let arrival=0,panorama=null;
-const arrivalLength=10.8;
+const arrivalLength=19.8;
 function arrive(){
  clearInput();arrival=0;mode='arrival';deck.dim(false);deck.play(0);deck.fx('trainOut')
 }
@@ -90,13 +90,7 @@ function express(x,y){
  poly([4,16,90,6,108,23,4,20],'#92f3ff26');glow(6,18,40,aqua,.72);rect(1,16,6,3,white);
  c.restore()
 }
-function arrivalFrame(dt){
- arrival+=dt;
- if(arrival>=arrivalLength){endArrival();world();return}
- const t=arrival,mid=vw/2,R=prng(612);
- const ease=n=>{n=clamp(n,0,1);return n*n*(3-2*n)};
- c=scene.getContext('2d');c.imageSmoothingEnabled=false;
- if(!panorama||panorama[0].width!==vw+250)panorama=backdrop();
+function nightTrain(t,mid,R,ease){
  const sky=c.createLinearGradient(0,0,0,201);
  for(const [k,col] of [[0,'#020117'],[.38,'#100d36'],[.58,'#552058'],[.81,'#ec2455'],[1,'#ff7b5e']])sky.addColorStop(k,col);
  rect(0,0,vw,288,sky);
@@ -150,6 +144,24 @@ function arrivalFrame(dt){
   const u=wrap(234*i-637*t,vw+280)-155;
   if(u+124<tunnel||u>vw-exit){rect(u,173,124,2,aqua);rect(u,176,115,3,'#1178ab');glow(u+65,175,84,aqua,.39)}
  }
+}
+function arrivalFrame(dt){
+ const before=arrival;
+ arrival+=dt;
+ if(before<10&&arrival>=10)deck.fx('address');
+ if(before<16&&arrival>=16)deck.fx('intercept');
+ if(arrival>=arrivalLength){endArrival();world();return}
+ const t=arrival,mid=vw/2,R=prng(612);
+ const ease=n=>{n=clamp(n,0,1);return n*n*(3-2*n)};
+ c=scene.getContext('2d');c.imageSmoothingEnabled=false;
+ if(!panorama||panorama[0].width!==vw+250)panorama=backdrop();
+ if(t<10||t>=19.15){
+  nightTrain(t,mid,R,ease)
+ }else{
+  cityBroadcast(t);
+  c.save();c.globalAlpha=1-ease((t-10)*5)+ease((t-18.77)/.38);
+  rect(0,0,vw,288,'#030418');c.restore()
+ }
  c=ctx;c.imageSmoothingEnabled=false;c.drawImage(scene,0,0,W,H);
  const vignette=c.createRadialGradient(W/2,360,127,W/2,360,W*.66);
  vignette.addColorStop(0,'#05031200');vignette.addColorStop(1,'#030112cc');rect(0,0,W,H,vignette);
@@ -164,11 +176,128 @@ function arrivalFrame(dt){
  label('THE CITY THAT NEVER SLEEPS',W/2,267,2.14,white,'center',.22,2.9);c.restore();
  scans();
  rect(0,0,W,74,'#02020c');rect(0,H-74,W,74,'#02020c');
- rect(38,30,6,13,pink);label('U1    /    NIGHT SERVICE',61,30,1.77,aqua);
+ const interruption=t>=10&&t<19.15,station=t<16?'STATE BROADCAST':'UNLICENSED SIGNAL';
+ rect(38,30,6,13,pink);label(interruption?station:'U1    /    NIGHT SERVICE',61,30,1.77,interruption&&t<16?'#ff6480':aqua);
  label('2089    /    03.17',W-38,30,1.77,lilac,'right');
- const sub=t<3.25?'THE DIRECTORATE HAS DECLARED A CURFEW.':t<7?'ONLY THE NIGHT LINE IS STILL RUNNING.':'NEXT STOP   /   '+maps[run.station].name;
- label(sub,38,H-45,1.88,t<7?white:aqua);
+ const sub=t<3.25?'THE DIRECTORATE HAS DECLARED A CURFEW.':
+  t<7?'ONLY THE NIGHT LINE IS STILL RUNNING.':
+  t<10||t>=19.15?'NEXT STOP   /   '+maps[run.station].name:
+  t<13.2?'AT MIDNIGHT YOU HEARD A LIST OF NAMES.':
+  t<16?'NO ONE IS MISSING IN VEYRA.':'THEN WHERE IS MY SISTER?';
+ label(sub,38,H-45,min(1.88,(W-260)/(7*sub.length)),t<7||interruption&&t<16?white:aqua);
  label(touchMode?'TAP TO SKIP':'ENTER  /  SKIP',W-38,H-45,1.64,lilac,'right');
  rect(0,H-2,W*t/arrivalLength,2,pink);
  btn(0,0,W,H,endArrival)
+}
+
+// The train's display cuts from the timetable to a compulsory city address.
+// Artwork uses the same swept hair, dark visor and cyan rim as the street screens.
+function directorPortrait(t){
+ const black='#060517',navy='#15102e',wine='#681137',red='#cb1645',hot='#ff3555',lit='#ff906c';
+ const chalk='#ffd3a0',slate='#344563',ice='#89e7ed';
+ c.save();c.translate(0,round(sin(t*1.95)));
+ // High collar, shoulder seams and the Directorate pin.
+ poly([-126,137,-117,95,-101,84,-58,68,-50,37,32,35,43,65,84,86,103,135],black);
+ poly([-119,105,-112,94,-57,72,-42,93,-84,88],slate);
+ poly([-120,110,-113,98,-71,83,-97,98],ice);
+ poly([-57,70,-51,38,-42,36,-50,64,-25,92,6,119,-26,100],slate);
+ poly([-50,39,35,36,29,79,10,106,-19,84],wine);
+ poly([-29,45,24,51,13,91,-22,73],navy);
+ poly([35,46,46,64,88,87,94,105,73,86,32,76,15,99],red);
+ poly([35,49,42,65,74,81,44,74,31,70],hot);
+ poly([-40,55,-4,88,17,99,36,67,61,83,27,118,-4,139,-51,76],navy);
+ poly([-52,62,-4,98,14,107,4,126,-58,78],black);
+ poly([18,105,63,80,54,93,26,108,11,123],wine);
+ for(let j=0;j<3;j++)poly([-97+j*10,112,-90+j*10,109,-94+j*10,118,-101+j*10,121],j===2?hot:slate);
+ seal(55,107,13,hot);
+ // Hard side lighting on the cheek, jaw and temple.
+ poly([-40,-46,-22,-71,22,-68,44,-49,48,-17,40,4,40,36,23,65,5,66,-28,43,-42,12,-49,-11],black);
+ poly([-31,-45,10,-61,40,-47,43,-14,36,8,36,37,21,59,3,58,-26,39,-36,3],wine);
+ poly([-16,-40,38,-49,40,-18,33,3,35,34,21,57,9,57,4,43,-9,36,-16,11],red);
+ poly([3,-45,35,-48,42,-30,37,-12,28,2,34,20,30,34,21,54,12,52,10,40,1,25],lit);
+ poly([7,-34,29,-43,36,-38,37,-25,21,-24],chalk);
+ poly([24,4,35,2,35,19,29,25],hot);
+ poly([-14,1,10,6,1,16,-12,20,-7,31,-20,17],hot);
+ poly([-23,13,-14,26,-9,43,-25,37],navy);
+ poly([13,1,19,1,22,17,28,21,23,25,11,23,16,19],wine);
+ poly([20,1,23,2,29,20,22,20],chalk);
+ poly([6,19,14,25,2,36],red);
+ poly([9,27,30,29,27,32,5,32],hot);
+ poly([7,40,27,40,21,44,9,44],wine);
+ const speaking=(t>.28&&t<2.74)||(t>3.32&&t<5.24);
+ const mouth=speaking?round(1.7+1.6*sin(t*24)*sin(t*12)):0;
+ poly([4,33,13,31,30,32,27,34+mouth,9,34+mouth],black);
+ if(mouth>1)rect(11,33,14,1,chalk);
+ rect(15,38,10,1,chalk);
+ // Silver quiff with a cold edge and one loose lock.
+ poly([-49,5,-58,-40,-49,-55,-53,-70,-30,-66,-13,-79,19,-83,46,-71,54,-58,43,-40,31,-39,18,-48,-8,-38,-24,-27,-29,9],black);
+ poly([-45,-8,-54,-41,-43,-52,-48,-64,-27,-59,-13,-73,20,-78,44,-67,50,-58,41,-45,25,-52,-12,-39,-31,-22,-31,1],slate);
+ poly([-48,-46,-40,-54,-31,-51,-7,-68,13,-72,34,-66,2,-64,-23,-47,-38,-40,-47,-18],ice);
+ poly([-16,-71,16,-80,36,-72,-3,-69,-24,-58],white);
+ poly([-43,-37,-20,-42,0,-55,19,-56,-16,-34,-32,-25,-33,-7,-42,-20],navy);
+ poly([10,-63,38,-64,48,-57,40,-48,42,-57],hot);
+ poly([-37,-36,-20,-36,-36,-28,-42,-10],aqua);
+ poly([-39,1,-46,-2,-47,10,-38,24,-28,19,-29,3],black);
+ poly([-40,2,-43,9,-38,18,-35,17,-37,9,-31,7],slate);
+ rect(-38,18,4,12,ice);rect(-37,25,2,7,aqua);
+ // The sweep is reflected in the glass, under the black frame.
+ poly([-41,-19,-10,-20,10,-15,46,-21,44,1,28,8,15,4,8,1,0,9,-21,8,-33,-3,-41,-4],black);
+ poly([-26,-13,4,-10,5,-1,-1,5,-18,4],slate);
+ poly([-22,-12,4,-9,0,-6,-17,-8],ice);
+ poly([15,-10,42,-16,40,-10,20,-7],aqua);
+ poly([-16,-9,-9,-8,-15,2,-20,0],aqua);
+ const glint=-24+wrap(t*17,82);
+ if(glint<4||glint>17&&glint<37)rect(glint,-9,2,9,white);
+ rect(-36,-16,6,2,hot);rect(29,-10,7,2,white);
+ glow(29,-9,24,aqua,.42);glow(-11,-9,30,aqua,.24);
+ c.restore()
+}
+function cityBroadcast(t){
+ const u=t-10,link=u>=6,accent=link?aqua:pink,mid=vw*.5;
+ const R=prng(273+floor(t*15)),signal=link?u-6:u;
+ const glitch=signal<.34||!link&&u>5.76;
+ c.save();
+ const bg=c.createLinearGradient(0,0,vw,0);
+ bg.addColorStop(0,link?'#07172a':'#410d2a');bg.addColorStop(.83,'#080519');
+ rect(0,0,vw,288,bg);
+ c.save();c.translate(mid,144);const scale=min(1,vw/432);c.scale(scale,scale);
+ if(!link){
+  c.translate(-105,0);
+  glow(0,-8,173,pink,.54);
+  for(let i=0;i<5;i++){
+   c.strokeStyle=i===3?'#fe305a':'#d11a4d76';c.lineWidth=i===3?3:1;
+   c.beginPath();c.arc(0,0,87+i*7,0,TAU);c.stroke()
+  }
+  for(let j=0;j<44;j++){
+   const k=j*TAU/44+u*.049;rect(108*cos(k),108*sin(k),2,2,'#ff8483')
+  }
+  c.save();c.translate(0,1);c.scale(.98+.016*u,.98+.016*u);directorPortrait(u);c.restore();
+  c.translate(123,0);
+  seal(10,-63,12,pink);label('DIRECTORATE',32,-69,1.66,pink,'left',.42,2.1);
+  rect(0,-42,177,1,'#963350');
+  label('DIRECTOR',2,-25,2.1,'#ff8395','left',.38,3);
+  label('VOSS',0,1,6.65,pink,'left',.97,1.9);label('VOSS',2,-1,6.65,white,'left',.97,1.9);
+  rect(2,58,173,1,pink);label('MINISTRY OF VOICE',3,69,1.26,'#ff90a4','left',.22,2);
+ }else{
+  const k=signal;
+  glow(0,0,160,'#0860cc',.43);
+  for(let j=-128;j<=128;j++){
+   const wind=(1+sin(j*.21+k*8)*cos(k*3+j*.06))*.5;
+   const h=1+wind*wind*(2+28*sin(j*.069-k*5)**2);
+   rect(j*2,-h,1,h*2,abs(j)<48?'#3ae8ff33':accent)
+  }
+  label('89.9',0,-24,6.1,aqua,'center',.87,1.82);
+  label('PIRATE RADIO',0,42,1.56,white,'center',.25,2.2);
+  label('NIX',0,-66,1.9,pink,'center',.5,2.8)
+ }
+ c.restore();
+ const band=wrap(t*64,267);
+ rect(0,band,vw,6,accent+'0c');
+ for(let i=0;i<68;i++)rect(R()*vw,R()*288,R()*21,1,'#e3efff1f');
+ if(glitch)for(let i=0;i<38;i++){
+  const y=30+R()*228;
+  rect(R()*vw*.5,y,R()*vw,R()*4+.6,i%2?accent+'51':'#050417ee')
+ }
+ for(let y=0;y<288;y+=3)rect(0,y,vw,1,'#03031040');
+ c.restore()
 }

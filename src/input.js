@@ -135,7 +135,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='play'){
   if(k==='Space'){keys.Space=true;dash()}
   else if(k==='KeyE')interact();
-  else if(k==='KeyG'&&!rail){const v=nearbyAuto();if(car)leaveCar();else if(v)takeAuto(v)}
+  else if(k==='KeyG'&&!rail&&!doorMove){const v=nearbyAuto();if(car)leaveCar();else if(v)takeAuto(v)}
   else if(k==='KeyT')toggleRoute();
   else if(k==='KeyQ'){listen((deck.id+1)%tracks.length,false);notify('89.9  /  '+tracks[deck.id].name)}
   else if(k==='KeyB')openPanel('radio');

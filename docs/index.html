@@ -172,6 +172,13 @@ const deck=(()=>{
   const v=(f,end,len,amp,osc='sine',delta=0)=>voice(fxBus,t+delta,osc,f,end,len,amp);
   const hiss=(f,d,a)=>air(fxBus,t,f,d,a,'bandpass',1);
   switch(type){
+   case 'address':
+    hiss(1600,.3,.14);v(196,98,1.26,.15,'triangle');
+    v(587,587,.35,.078,'sine',.04);v(392,392,.6,.072,'sine',.27);
+    air(fxBus,t+.22,650,.48,.12,'bandpass');break;
+   case 'intercept':
+    hiss(1850,.55,.23);v(637,135,.19,.075,'sawtooth');v(118,38,.51,.17);
+    v(880,880,.19,.042,'sine',.21);v(1320,1320,.39,.031,'sine',.38);break;
    case 'trainIn':
     v(90,31,.81,.19);v(460,147,.67,.041,'sine');hiss(290,.95,.27);
     v(880,880,.33,.079,'sine',.48);v(659,659,.47,.074,'sine',.65);
@@ -1141,9 +1148,37 @@ function fits(x,y,r=7){
  if(a)for(const b of a)if(x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r)return false;
  return true
 }
+// Match the width of the coats, leaving enough reach for conversation and melee.
+const bodyGap=19;
+function occupiedByActor(x,y,except=null){
+ for(const group of [people,enemies])for(const q of group){
+  if(q!==except&&q.hp>0&&abs(q.x-x)<bodyGap&&abs(q.y-y)<bodyGap&&
+     (q.x-x)**2+(q.y-y)**2<bodyGap**2)return true
+ }
+ return false
+}
+function slidePast(p,q){
+ const x=p.x-q.x,y=p.y-q.y;
+ if(abs(x)>=bodyGap||abs(y)>=bodyGap||x*x+y*y>=bodyGap**2)return;
+ // Keep the tangential part of an oblique step instead of sticking to shoulders.
+ const d=hypot(x,y);
+ if(d>.0001){
+  p.x=q.x+x*(bodyGap+.001)/d;p.y=q.y+y*(bodyGap+.001)/d
+ }else p.x=q.x+bodyGap
+}
 function move(p,dx,dy,r=7){
+ const x=p.x,y=p.y;
  if(dx&&fits(p.x+dx,p.y,r)&&!touchingAuto(p.x+dx,p.y,r))p.x+=dx;
- if(dy&&fits(p.x,p.y+dy,r)&&!touchingAuto(p.x,p.y+dy,r))p.y+=dy
+ if(dy&&fits(p.x,p.y+dy,r)&&!touchingAuto(p.x,p.y+dy,r))p.y+=dy;
+ if(!p.hp||rail||car||(p.x===x&&p.y===y))return;
+ const u=p.x,v=p.y;
+ if(p===hero){
+  for(const group of [people,enemies])for(const q of group)if(q.hp>0)slidePast(p,q)
+ }else slidePast(p,hero);
+ if(p.x===u&&p.y===v)return;
+ if(!fits(p.x,p.y,r)||touchingAuto(p.x,p.y,r)||p===hero&&occupiedByActor(p.x,p.y)){
+  p.x=x;p.y=y
+ }
 }
 function walkHero(dx,dy){move(hero,dx,dy)}
 function clearLine(a,b,r=0){
@@ -1312,7 +1347,7 @@ function onboard(){
 function spawn(aboard){
  restoreStreet();doorMove=null;
  const i=run.station;
- hero={x:0,y:0,a:-Math.PI/2,walk:0,gait:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:1,ammo:gear[1].max};
+ hero={x:0,y:0,a:-Math.PI/2,walk:0,gait:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:run.cell?.loadout||1,ammo:gear[run.cell?.loadout||1].max};
  hero.maxHp=hero.hp=5+run.bonus+(data.armor?4:0);
  mode='play';choice=0;fromPause=false;clearInput();car=activeSite=null;
  fx=[];shots=[];trails=[];floaters=[];heat=cooling=patrolTime=freeze=sting=shock=delay=meter=0;
@@ -1336,7 +1371,7 @@ function enterStation(s){
  }
  clearDestination(s);saveStop(s.i);rail={aboard:false,i:s.i};ride=timetable(s.i);
  Object.assign(hero,{x:0,y:79,a:Math.PI/2,rush:0,fire:0,swing:0});
- transition=.24;heat=0;fx=[];shots=[];trails=[];floaters=[];
+ transition=.24;heat=noticeTime=0;fx=[];shots=[];trails=[];floaters=[];
  clearInput();deck.fx('swap');if(!radioLock)deck.play(0)
 }
 function toStreet(i){
@@ -1350,15 +1385,77 @@ function toStreet(i){
 }
 function commuters(i){
  const s=stations[i];
- return s.riders??=[-1,1].map((d,j)=>({
-  x:d*(65+i*4),y:151+8*d,look:(i+(d>0?2:4))%8,walk:0,a:1.7,
-  station:i,name:handles[2*i+j],line:(2*i+j)%rumors.length
+ return s.riders??=[[-64,145],[70,151],[-103,151],[112,145],[-161,164],[167,152]].map(([x,y],j)=>({
+  x,y,look:(i+j*3+4)%8,walk:0,a:Math.PI/2+(j%3-1)*.52,
+  station:i,name:handles[(2*i+j)%handles.length],line:(2*i+j)%rumors.length
  }))
 }
+const seatPositions=[[-134,222],[-109,222],[-76,222],[78,222],[119,222],[-124,264],[-64,264],[55,264],[105,264],[131,264]];
+const passengerStories=[
+ 'There is a radio playing behind the back wall at Redline. Always the same frequency. 89.9.',
+ 'We used to count how many windows stayed lit between stops. My kid still does it.',
+ 'Three years on this shift and I still wake up just before my stop.',
+ 'The man on the screen says nobody is missing. My brother has been gone eleven nights.',
+ 'You hear that tune? My mother used to play it on our little kitchen radio.',
+ 'I repair the signs. The next time I climb up there I might change a few words.',
+ 'I take the long way home. This is the only place the Wardens leave us alone.',
+ 'The first thing I will do when they lift the curfew is take a walk.'
+];
+function coachRiders(carIndex=0){
+ const train=wrap(round((lineTime-ride.t)/interval)-rail.i,8);
+ const seed=train+carIndex*5+10;
+ return seatPositions.map(([x,y],j)=>{
+  const k=wrap(seed+j*5,handles.length);
+  return {x,y,look:k%8,walk:0,a:y<240?Math.PI/2:-Math.PI/2,
+   station:rail.i,name:handles[k],story:passengerStories[(k+3)%8],seat:true,prop:k%4}
+ })
+}
+// Alternate doorway sides. The passenger who boards stays in the same seat
+// through the tunnel and walks out at the next platform.
+function exchangingRiders(){
+ const riders=[];
+ for(const boarding of [false,true]){
+  const i=wrap(rail.i+(boarding?0:-1),8),side=i%2?-1:1;
+  const phase=clamp((ride.t-(boarding?3.12:.52))/2.54,0,1);
+  const progress=boarding?1-phase:phase;
+  const path=[[49,222],[21,222],[21,182],[46,176],[141,179],[223,165]];
+  const u=progress*5,j=min(4,floor(u)),a=path[j],b=path[j+1];
+  const x=side*(a[0]+(b[0]-a[0])*(u-j)),y=a[1]+(b[1]-a[1])*(u-j);
+  const heading=atan2(b[1]-a[1],side*(b[0]-a[0]));
+  const seat=progress===0;
+  riders.push({x,y,seat,walk:sin(phase*Math.PI)*.4+phase*38,
+   a:seat?Math.PI/2:heading+(boarding?Math.PI:0),look:(i+2)%8,
+   name:handles[i+8],station:rail.i,story:passengerStories[i],prop:i%3})
+ }
+ return riders
+}
 function nearbyRider(){
- if(rail&&!rail.aboard)return commuters(rail.i).find(n=>near(n,hero,28))
+ if(!rail||abs(hero.x)<26)return;
+ const candidates=rail.aboard?coachRiders().concat(exchangingRiders().filter(n=>n.seat)):commuters(rail.i);
+ let best,range=29;
+ for(const n of candidates)if(near(n,hero,range)){best=n;range=dist(n,hero)}
+ return best
+}
+function drawRider(p,offset,local){
+ const facing=local&&near(p,hero,29)?angle(p,hero):p.a+sin(T*1.72+p.x)*.075;
+ const x=p.x+offset,y=p.y;
+ pedSprite({...p,x,a:facing});
+ if(!p.seat)return;
+ c.save();c.translate(x,y);c.rotate(p.a);
+ for(const d of [-1,1]){
+  rect(4,d*4-2,7,5,ink);rect(6,d*4-1,4,3,'#454267')
+ }
+ if(p.prop===0){
+  rect(7,-3,6,6,ink);rect(8,-2,4,4,aqua);glow(9,0,12,aqua,.44)
+ }else if(p.prop===1){
+  rect(6,-6,6,12,'#632354');rect(7,-5,4,10,'#ffc386');rect(7,0,4,1,'#97566a')
+ }else if(p.prop===2){
+  for(const d of [-1,1]){rect(-3,d*6-2,6,4,ink);rect(-2,d*6-1,4,2,pink)}
+ }
+ c.restore()
 }
 function railAction(){
+ if(nearReceiver())return tuneReceiver();
  const n=nearbyRider();if(n)return talkTo(n);
  if(rail.aboard){
   if(ride.open){started=true;rail.aboard=false;hero.x=0;hero.y=169;deck.fx('tap');saveStop(rail.i)}
@@ -1379,14 +1476,19 @@ function stepTrain(dt){
   p.x=clamp(p.x+v*x,-134,134);
   const mid=abs(p.x)<23;
   p.y=clamp(p.y+v*y,mid&&ride.open?200:mid?226:237,mid?260:250);
-  if(p.y<222){rail.aboard=false;p.y=186;saveStop(rail.i)}
+  for(const n of coachRiders())slidePast(p,n);
+  for(const n of exchangingRiders())if(n.y>205)slidePast(p,n);
+  if(p.y<222&&mid&&ride.open){rail.aboard=false;p.y=186;saveStop(rail.i)}
   else if(y<0&&!mid&&abs(p.x)<40)p.x-=Math.sign(p.x)*v
  }else{
   p.x=clamp(p.x+v*x,p.y<143?-31:-109,p.y<143?31:109);
   if(y<0&&abs(p.x)>31&&p.y<=144)p.x-=Math.sign(p.x)*v;
   if(y>0&&abs(p.x)>21&&p.y>=185)p.x-=Math.sign(p.x)*v;
   p.y=clamp(p.y+y*v,abs(p.x)>31?143:48,ride.open&&abs(p.x)<22?229:187);
-  if(p.y>198){rail.aboard=true;rail.due=lineTime-ride.t;p.y=227;p.x=clamp(p.x,-21,21)}
+  for(const n of commuters(rail.i))slidePast(p,n);
+  if(ride.open)for(const n of exchangingRiders())if(n.y<=205)slidePast(p,n);
+  if(abs(p.x)>31)p.y=max(143,p.y);
+  if(p.y>198&&abs(p.x)<22&&ride.open&&y>0){rail.aboard=true;rail.due=lineTime-ride.t;p.y=227;p.x=clamp(p.x,-21,21)}
   else if(p.y<=51)toStreet(rail.i)
  }
  if(rail)stride(p,ox,oy,dt)
@@ -1425,15 +1527,22 @@ function drawRail(){
   if(abs(x)>edge+560)return;
   c.drawImage(n.bg,x-560,0);
   for(let i=0;i<3;i++){const a=120-((i*14+T*17)%42);poly([x-7,a+3,x,a-2,x+7,a+3,x+7,a,x,a-5,x-7,a],aqua)}
-  for(const p of commuters(n.i)){
-   const talking=n.i===rail.i&&!rail.aboard&&near(p,hero,28);
-   pedSprite({...p,x:x+p.x,a:talking?angle(p,hero):1.7})
+  for(const p of commuters(n.i))drawRider(p,x,n.i===rail.i&&!rail.aboard);
+  if(n.i===1&&onJob(1)){
+   const a=x+receiver.x,b=receiver.y;
+   bevel(a-9,b-7,18,14,aqua,ink);rect(a-6,b-4,10,3,aqua);plaque('FM',a,b-18,aqua)
   }
+  if(n.i===2&&onJob(2)){const q=commuters(2)[0];plaque(q.name,x+q.x,q.y-21,aqua)}
   if(n.i===rail.i&&r.open)glow(x,185,59,aqua,.16)
  };
  drawPlatform(s,pan);if(rail.aboard)drawPlatform(next,pan+spacing);
  const dx=rail.aboard?0:off;
- for(let i=-1;i<=1;i++)if(abs(dx+336*i)<edge+174)trainCar(s,dx+336*i,i?0:r.gap);
+ for(let i=-1;i<=1;i++)if(abs(dx+336*i)<edge+174){
+  const u=dx+336*i;
+  trainCar(s,u,i?0:r.gap);
+  for(const p of coachRiders(i))drawRider(p,u,i===0&&rail.aboard)
+ }
+ for(const p of exchangingRiders())drawRider(p,p.y>205?dx:pan,p.seat&&rail.aboard);
  if(rail.aboard&&off>400&&off<spacing-400){
   rect(-edge,0,edge*2,400,'#10082854');
   for(let j=0;j<4;j++)rect(wrap(315*j+pan,edge*2)-edge,51+j*35,57+j*14,1,'#ff227799');
@@ -1445,9 +1554,12 @@ function drawRail(){
 }
 
 // Simulation runs in steps of at most 1/120 s.
+function clearAttacks(){
+ ptr.l=ptr.r=keys.KeyJ=keys.KeyK=false;ptr.tap=ptr.cut=0;sticks.aim=null;
+}
 function clearInput(){
  for(let k in keys)keys[k]=false;
- ptr.l=ptr.r=false;ptr.tap=ptr.cut=0;sticks.move=sticks.aim=null;
+ sticks.move=null;clearAttacks()
 }
 function stainDot(x,y,r,color){
  const z=floorNow||tileAt({x,y});if(!z.stains)z.stains=surface(z.w||DX,z.h||DY);const g=z.stains.getContext('2d');x-=z.x;y-=z.y;g.fillStyle=color;
@@ -1573,16 +1685,18 @@ function player(dt){
   p.rush=max(0,p.rush-dt);
   trails.push({x:p.x,y:p.y,t:.15});
   walkHero(dt*548*cos(p.dir),dt*548*sin(p.dir));
-  for(const n of people)if(!n.down&&!p.hits.has(n)&&near(p,n,18)&&clearLine(p,n)){
+  for(const n of people)if(!n.down&&!p.hits.has(n)&&near(p,n,bodyGap+1)&&clearLine(p,n)){
    hitResident(n,p.dir,'RUSH');p.hits.add(n)
   }
-  for(let e of enemies)if(e.hp>0&&!p.hits.has(e)&&dist(p,e)<19&&clearLine(p,e)){
+  for(let e of enemies)if(e.hp>0&&!p.hits.has(e)&&dist(p,e)<bodyGap+1&&clearLine(p,e)){
    damage(e,p.dir,'RUSH');p.hits.add(e)
   }
  }else{
   const speed=activeSite||floorNow?132:162;
   const ox=p.x,oy=p.y;
   walkHero(x*speed*dt,y*speed*dt);stride(p,ox,oy,dt);
+  walkThrough(y);
+  if(doorMove||mode!=='play')return;
   if(x||y){
    p.step-=dt;
    if(data.blood===2&&pools.some(b=>dist(p,b)<b.r+4))p.bloody=1.55;
@@ -1678,7 +1792,7 @@ function animateFx(dt){
 
 // The last eight pirate broadcasters. Each has a story and an optional delivery.
 const contacts=[
- ['NIX','Voss cut the city feed at midnight. My sister was reading the names of the missing. Take Ember Bar east of here and put her back on air.','A spare microphone for Sol. He dropped his on the tracks.','I heard her laugh over the speakers. I forgot what that sounded like.'],
+ ['NIX','Voss cut the feed when my sister read the names. Take Ember Bar to put her back on air. Looking for our people? Listen for 89.9 at Redline.','A spare microphone for Sol. He dropped his on the tracks.','I heard her laugh over the speakers. I forgot what that sounded like.'],
  ['SOL','They call it the Ghost Depot. Half the missing people clocked in there that night. Their shift records are still on the transmitter.','These are the names from the night shift. Get them to Uma.','We read every name twice. People came out on the balconies to answer.'],
  ['UMA','Club Ion used to shake the apartment upstairs. Now they use the booth to loop speeches by Voss. Give us one song of our own.','Miro left me the only copy of his first record. Take it back to him.','We turned the speakers to the street. Nobody has gone home.'],
  ['MIRO','The Spire sends the curfew tone to every home in Veyra. Go east, then around to the south door. Let the morning crew sleep in.','I found a packet of seeds under the console. Eve will know what to do.','No siren. Just a hundred little alarm clocks going off at different times.'],
@@ -1717,8 +1831,13 @@ function populate(z,g){
 function talkTo(p){
  const z=p.station!=null?zones[p.station]:tileAt(p),i=p.i;
  const done=(msg,options=[])=>{mode='talk';choice=0;talk={p,msg,options:[...options,['LEAVE',()=>{}]]};clearInput();deck.dim(true);deck.fx('tap')};
+ if(p.cell!=null)return p.cell===3?quartermaster(done):briefCell(p.cell,done);
  if(p.station!=null){
-  return done(rumors[p.line],[
+  if(onJob(2)&&p===commuters(2)[0]){
+   return done('I saw them load the radio crew onto the midnight train. They were still alive. I recorded everything. Will you take this to Sena?',
+    [['TAKE RECORDING',()=>reportReady(2)]])
+  }
+  return done(p.story||rumors[p.line],[
    ['FIND '+z.contact.name,()=>track({point:z.contact,text:'FIND '+z.contact.name})],
    ['MARK '+z.m.title,()=>track({point:z.gate,text:z.m.title})]
   ])
@@ -1801,7 +1920,6 @@ function actions(){
  if(!floorNow&&z.stop){
   if(near(p,z.contact,41)&&clearLine(p,z.contact))return residentAction(z.contact);
   if(abs(p.x-z.stop.x)<59&&p.y-z.stop.y>=-51&&p.y-z.stop.y<=20)return use('U1  /  PLATFORM',()=>enterStation(z.stop));
-  if(near(p,z.shop,36))return use('NIGHT CLINIC',()=>supplies(z));
   if(!(run.tapes&1<<z.i)&&near(p,z.tape,37))return use('RECOVER TAPE',()=>{
    run.tapes|=1<<z.i;run.credits+=40;deck.play(z.i+1);announce(tracks[z.i+1].name+'   /   +40 CR');save();clearDestination(z.tape)
   })
@@ -1867,7 +1985,7 @@ function moveCamera(dt){
  if(floorNow){
   const center=(v,w,b)=>b+56<w?(b-w)*.5:clamp(v-w/2,-28,b-w+28);
   cam.x+=(center(hero.x+u*.48,vw,floorNow.w)-cam.x)*k;
-  cam.y+=(center(hero.y+v*.48,vh,floorNow.h)-cam.y)*k;return
+  cam.y+=((floorNow.hideout?(floorNow.h-vh)*.5:center(hero.y+v*.48,vh,floorNow.h))-cam.y)*k;return
  }
  cam.x+=(clamp(hero.x+u-vw/2,-22,WX-vw+22)-cam.x)*k;
  cam.y+=(clamp(hero.y+v-vh/2,-22,WY-vh+22)-cam.y)*k
@@ -1883,7 +2001,7 @@ function update(dt){
  if(freeze>0){freeze-=dt;return}
  meter=max(0,meter-dt);guidance-=dt;animateFx(dt);
  if(car){drive(dt);hero.inv=max(0,hero.inv-dt)}else player(dt);
- if(mode!=='play')return;
+ if(mode!=='play'||doorMove)return;
  const z=tileAt(hero),site=place(hero);
  if(z.i!==lastZone){
   lastZone=z.i;if(z.stop)saveStop(z.i);
@@ -1987,7 +2105,7 @@ function incident(p){
 function hitResident(n,a,how){
  if(n.down||rail||mode!=='play')return;
  n.hp=max(0,n.hp-(how==='shot'||how==='car'?2:1));
- const call=n.i!=null;
+ const call=n.i!=null||n.cell!=null;
  n.flinch=.2;n.a=a+Math.PI;n.umbrella=false;n.reply=0;
  if(!call){
   for(let j=0;j<5;j++)move(n,cos(a)*2,sin(a)*2,6)
@@ -2003,7 +2121,9 @@ function hitResident(n,a,how){
  }
 }
 function helpResident(n,manual){
+ const crowded=n.down&&!rail&&!car&&near(n,hero,bodyGap);
  Object.assign(n,{down:0,hp:2,flinch:0,reply:0,shove:0,fear:0,wait:2,voice:0});
+ if(crowded){const {x,y}=safeLanding(n);hero.x=x;hero.y=y}
  if(manual){deck.fx('ok');speak(n,n.i!=null?'WE NEED TO TALK.':'EASY THERE.',1.28)}
  guidance=0
 }
@@ -2029,6 +2149,7 @@ function advanceResident(n,dt,distant){
   }
   for(const k of residentTimers)if(n[k]>0)n[k]=max(0,n[k]-dt);
   if(n.flinch>0||distant&&n.i!=null)return;
+  if(n.cell!=null){n.a=near(hero,n,52)?angle(n,hero):angle(n,{x:238,y:139});return}
   const anchored=n.i!=null;
   if(!distant&&n.reply>0&&!car&&near(n,hero,85)&&clearLine(n,hero,5)){
    n.a=angle(n,hero);
@@ -2097,7 +2218,7 @@ function drawResident(n){
  if(n.shove>0)line(n.x,n.y,n.x+cos(n.a)*19,n.y+sin(n.a)*19,gold,2);
  if(n.voice>0)floatingMark(n,n.word,n.reply?pink:gold);
  else if(n.fear>0&&n.i==null)label('!',n.x,n.y-21,1.15,gold,'center');
- else if(n.i==null&&!touchMode&&!car&&near(n,{x:ptr.x/2.5+cam.x,y:ptr.y/2.5+cam.y},12))floatingMark(n,n.name,white)
+ else if(n.i==null&&n.cell==null&&!touchMode&&!car&&near(n,{x:ptr.x/2.5+cam.x,y:ptr.y/2.5+cam.y},12))floatingMark(n,n.name,white)
 }
 
 // All cars share the same body, including traffic stopped at a junction.
@@ -2152,7 +2273,7 @@ function roadClear(v){
 function outsideDoor(v,avoidHero=false){
  for(const radius of [26,35,47])for(let n=0;n<16;n++){
   const a=v.a+Math.PI/2+n*TAU/16,x=v.x+cos(a)*radius,y=v.y+sin(a)*radius;
-  if(fits(x,y)&&!touchingAuto(x,y,7)&&clearLine(v,{x,y},7)&&(!avoidHero||!near(hero,{x,y},19)))return {x,y}
+  if(fits(x,y)&&!touchingAuto(x,y,7)&&!occupiedByActor(x,y)&&clearLine(v,{x,y},7)&&(!avoidHero||!near(hero,{x,y},19)))return {x,y}
  }
 }
 function evacuate(v){
@@ -2527,6 +2648,7 @@ function makeFloor(b,index){
  else if(plan===2)walls.push([m-32,k-4,63,9]);
  else props.push([b.secure?'server':'sofa',m-24,k-33,48,20]);
  return {z,b,id,index,hostile,style,x:0,y:0,w,h,rooms,props,rugs,signs,walls,up,down,cache,
+  passage:b===redline()&&!index?{x:m,y:21}:null,log:b===archive()&&index===1?{x:m,y:48}:null,
   people:[],enemies:[],bodies:[],drops:[],pools:[]}
 }
 function moveIn(f){
@@ -2551,7 +2673,7 @@ function moveIn(f){
    e.tenant=true
   }else if(!b.secure||free(f.z)){
    resident({...p,home:p,dest,walk:j,a:j*2,look:(f.id+j)%8,name:handles[(f.id+3*j)%handles.length],
-    story:stories[(f.id+j)%stories.length],line:j,wait:j*.5})
+    story:f.passage&&j===0?'The machines go quiet after curfew, but listen at the back wall. Follow the sound of 89.9. Walk right through.':stories[(f.id+j)%stories.length],line:j,wait:j*.5})
   }
  }
  f.populated=true
@@ -2566,7 +2688,7 @@ function restoreStreet(){
 }
 function loadFloor(b,index){
  if(!streetState)streetState=snapshotStreet();
- const f=b.levels[index]??=makeFloor(b,index);
+ const f=b.levels[index]??=(index===b.high?makeRefuge(b):makeFloor(b,index));
  floorNow=f;
  ({people,enemies,drops,bodies,pools}=f);
  blocks=[];spatial=new Map();terrain=new Uint8Array(cols*rows);
@@ -2577,21 +2699,31 @@ function loadFloor(b,index){
  if(f.hostile&&free(f.z)){
   enemies.length=0;f.populated=f.hostile=false
  }
- if(!f.populated)moveIn(f)
+ if(!f.populated){if(f.hideout)gatherCrew(f);else moveIn(f)}
 }
-function doorAt(p){
- if(floorNow||rail||car||activeSite)return null;
- return tileAt(p).structures.find(b=>b.door&&near(p,b.door,31)&&clearLine(p,b.door,6))
+// Only deliberate motion into a threshold can change spaces. Walking across
+// the sidewalk, drifting on a stick, or being shoved past a door cannot.
+function walkThrough(direction){
+ if(abs(direction)<.6||activeSite)return;
+ if(floorNow){
+  const {b,up,down,index,passage,hideout}=floorNow;
+  if(direction<0&&passage&&abs(hero.x-passage.x)<=16&&hero.y<=passage.y+4)useDoor(b,b.high,true);
+  if(direction>0&&abs(hero.x-down.x)<=22&&hero.y>=down.y-9)useDoor(b,hideout?0:index-1,false);
+  if(direction<0&&up&&abs(hero.x-up.x)<=22&&hero.y<=up.y+7)useDoor(b,index+1,true);
+  return
+ }
+ if(direction>0)return;
+ const z=tileAt(hero);
+ const aligned=(p,w)=>p&&abs(hero.x-p.x)<=w&&hero.y>=p.y-9&&hero.y<=p.y+1&&clearLine(hero,p,6);
+ for(const b of z.structures){
+  if(aligned(b.door,14)&&!touchingAuto(b.door.x,b.door.y,6))return useDoor(b,0,true)
+ }
+ if(aligned(z.shop,17))supplies(z)
 }
 function buildingAction(){
- if(!floorNow){
-  const b=doorAt(hero);
-  if(b)return {text:'ENTER '+b.title,act:()=>useDoor(b,0,true)};
-  return null
- }
- const {b,up,down,cache,index,id}=floorNow;
- if(near(hero,down,35))return {text:index?'DOWN TO '+index+'F':'EXIT TO STREET',act:()=>useDoor(b,index-1,false)};
- if(up&&near(hero,up,35))return {text:'UP TO '+(index+2)+'F',act:()=>useDoor(b,index+1,true)};
+ if(!floorNow)return null;
+ const job=resistanceAction();if(job)return job;
+ const {cache,id}=floorNow;
  if(cache&&near(hero,cache,34)&&!run.finds?.includes(id))return {text:'OPEN STASH',act:()=>{
   (run.finds??=[]).push(id);run.credits+=18;hero.hp=min(hero.maxHp,hero.hp+1);
   notify('STASH   /   +18 CR    +1 HP');deck.fx('swap');save()
@@ -2599,15 +2731,17 @@ function buildingAction(){
 }
 function useDoor(b,target,up){
  if(car||rail||doorMove)return;
- const from=floorNow?(up?floorNow.up:floorNow.down):b.door;
- doorMove={b,target,up,t:0,x:hero.x,y:hero.y,to:from};
- clearInput();hero.rush=hero.fire=hero.swing=hero.attack=0;
+ const from=floorNow?(up?(target===b.high?floorNow.passage:floorNow.up):floorNow.down):b.door;
+ const to={x:from.x,y:from.y+(up?-21:15)};
+ doorMove={b,target,up,leavingHQ:floorNow?.hideout,t:0,x:hero.x,y:hero.y,to};
+ // Preserve movement keys and the left stick, including any release mid-step.
+ clearAttacks();hero.rush=hero.fire=hero.swing=hero.attack=0;
  deck.fx('door')
 }
 function safeLanding(p){
- for(let dy=0;dy<=54;dy+=9)for(let dx of [0,-16,16,-32,32,-48,48]){
+ for(const dy of [0,12,-12,24,-24,36,-36,48,-48,60])for(const dx of [0,-19,19,-38,38,-57,57]){
   const x=p.x+dx,y=p.y+dy;
-  if(fits(x,y)&&!touchingAuto(x,y,7))return {x,y}
+  if(fits(x,y)&&!touchingAuto(x,y,7)&&!occupiedByActor(x,y)&&clearLine(p,{x,y},6))return {x,y}
  }
  return p
 }
@@ -2618,23 +2752,24 @@ function crossDoor(dt){
   a.entered=true;
   const {b,up,target}=a;
   if(target<0)restoreStreet();else loadFloor(b,target);
-  const p=floorNow?(up?floorNow.down:floorNow.up):safeLanding(b.door);
+  const p=floorNow?(up?floorNow.down:a.leavingHQ?floorNow.passage:floorNow.up):safeLanding(b.door);
   if(floorNow)clearDestination(b.door);
   a.x=p.x;a.y=p.y;
   a.to={x:p.x,y:p.y+(up?-48:32)};
   if(!fits(a.to.x,a.to.y)||!clearLine(p,a.to,7)||touchingAuto(a.to.x,a.to.y,7))a.to=p;
+  if(occupiedByActor(a.to.x,a.to.y))a.to=safeLanding(a.to);
   Object.assign(hero,{x:a.x,y:a.y,inv:max(1,hero.inv),bloody:0});
   shots=[];fx=[];floaters=[];trails=[];gps=[];focus=null;activeSite=null;
   bannerTime=noticeTime=shock=0;guidance=0;moveCamera(1);
   if(floorNow?.hostile)deck.fx('warn')
  }
  const n=clamp((a.t-(a.entered?.32:0))/.32,0,1);
- const u=a.entered?1-(1-n)**2:n*n;
+ const u=a.entered?1-(1-n)**2:n;
  const x=hero.x,y=hero.y;
  hero.x=a.x+(a.to.x-a.x)*u;hero.y=a.y+(a.to.y-a.y)*u;
  hero.a=a.up?-Math.PI/2:Math.PI/2;
  stride(hero,x,y,dt);moveCamera(dt);
- if(a.t>=.64){doorMove=null;clearInput();guidance=0}
+ if(a.t>=.64){doorMove=null;clearAttacks();guidance=0}
 }
 
 function drawEntrances(z){
@@ -2664,18 +2799,21 @@ function paintFloor(top){
  }
  if(top){
   c.drawImage(level.top,0,0);
-  plaque(f.index?'DOWN  '+f.index+'F':'STREET',f.down.x,f.h-6,'#ff986d');
+  plaque(f.hideout?'ARCADE':f.index?'DOWN  '+f.index+'F':'STREET',f.down.x,f.h-6,'#ff986d');
+  if(f.hideout)drawHideout(f);else drawPassage(f);
   for(const [x,y,,col] of level.lights)if(inView({x,y}))glow(x,y,27,col,.2+.04*cos(T*3+x));
   return
  }
  c.drawImage(level.bg,310,220,f.w,f.h,0,0,f.w,f.h);
  const tint=f.hostile?pink:aqua;
- for(const d of [-1,1]){
-  const x=f.w/2+d*52;
-  for(let n=0;n<8;n++)rect(x-1,f.h-140+n*14,2,7,n%3?tint+'63':tint);
-  glow(x,f.h-86,55,tint,.19)
+ if(!f.hideout){
+  for(const d of [-1,1]){
+   const x=f.w/2+d*52;
+   for(let n=0;n<8;n++)rect(x-1,f.h-140+n*14,2,7,n%3?tint+'63':tint);
+   glow(x,f.h-86,55,tint,.19)
+  }
+  label('0'+(f.index+1),f.w/2,f.h-121,3.8,'#faf1ff6f','center',.6);
  }
- label('0'+(f.index+1),f.w/2,f.h-121,3.8,'#faf1ff6f','center',.6);
  if(f.stains&&data.blood)c.drawImage(f.stains,0,0);
  const stairs=(p,up,sign)=>{
   const {x,y}=p,tint=up?aqua:'#ff986d';
@@ -2731,6 +2869,170 @@ function doorFrame(ox,oy){
   if(w>1&&t<.96){glow(x,H/2,125,col,.18);rect(x-1,H*.33,2,H*.34,col+'9a')}
  }
  rect(0,0,w,H,'#050519');rect(W-w,0,w,H,'#050519')
+}
+
+// The Hollow sits behind an unlisted passage in the Redline arcade.
+// All job state is optional so old browser saves can walk straight in.
+const cellJobs=[
+ {name:'ROOK',look:1,title:'PAPER TRAIL',reward:75,goal:'ATLAS 2F',hint:'Cinder. Copy the detention log at the north terminal on 2F of the Atlas tower.',
+  brief:'Voss says no one disappeared. The Atlas shift log says otherwise.',result:'There are forty names here. The last entry is a radio operator. I will tell Nix.'},
+ {name:'VALE',look:4,title:'OPEN CIRCUIT',reward:50,goal:'SWITCHYARD U1',hint:'Retune the receiver on the right of the Switchyard platform to 89.9 FM.',
+  brief:'The night shift can only hear state radio. I can put our voices on the U1.',result:'Listen. That is the sound of people calling in from every carriage.'},
+ {name:'SENA',look:3,title:'LAST WITNESS',reward:60,goal:'PRISM U1',hint:'Find Rue left of the stairs on the Prism platform. Ask about the midnight train.',
+  brief:'One passenger saw what happened that night. She is ready to talk.',result:'Rue saw the radio crew taken to Axiom. Now we know where to look.'}
+];
+const redline=()=>zones[0].structures.find(b=>b.kind==='market');
+const archive=()=>zones[0].structures.find(b=>b.kind==='shaft');
+const onJob=i=>!!((run.cell?.taken&1<<i)&&!(run.cell.ready&1<<i)&&!(run.cell.paid&1<<i));
+const receiver={x:38,y:148};
+function cellGoal(i){
+ const job=cellJobs[i];
+ if(run.cell.ready&1<<i)return {point:redline().door,text:'THE HOLLOW',hint:'Return to '+job.name+' behind the 89.9 sign at Redline in Cinder.'};
+ return {point:i===0?archive().door:stations[i],text:job.goal,hint:job.hint}
+}
+function reportReady(i){
+ if(!onJob(i))return;
+ clearDestination(cellGoal(i).point);run.cell.ready|=1<<i;save();
+ deck.fx('ok');notify('REPORT TO '+cellJobs[i].name+'   /   THE HOLLOW',4)
+}
+function briefCell(i,done){
+ const job=cellJobs[i],cell=run.cell,b=1<<i;
+ if(cell.paid&b)return done(job.result+' The locker is yours. Check it after each job.');
+ if(cell.ready&b)return done(job.result,[['REPORT IN   +'+job.reward+' CR',()=>{
+  if(cell.paid&b)return;
+  run.credits+=job.reward;cell.paid|=b;cell.ready&=~b;
+  deck.fx('clear');notify('+'+job.reward+' CR   /   SUPPLIES RESTOCKED',4);save()
+ }]]);
+ const joined=cell.taken&b;
+ const accept=follow=>{
+  cell.taken|=b;
+  if(follow)track(cellGoal(i));else notify('ACCEPTED   /   '+job.title);
+  save()
+ };
+ return done(job.title+'  /  '+job.reward+' CR. '+job.brief+' '+job.hint,
+  joined?[[pin?.point===cellGoal(i).point?'HIDE ROUTE':'TRACK JOB',()=>pin?.point===cellGoal(i).point?toggleRoute():accept(true)]]:
+  [['ACCEPT AND TRACK',()=>accept(true)],['ACCEPT ONLY',()=>accept(false)]])
+}
+function quartermaster(done){
+ const store=run.cell;
+ const buy=w=>{
+  const price=[0,8,22,32][w],item=gear[w],owned=store.stock&1<<w;
+  return [(owned?'EQUIP ':'BUY ')+item.name+(owned?'':'   '+price+' CR'),()=>{
+   if(!owned&&run.credits<price){notify('NOT ENOUGH CREDITS');return}
+   if(!owned){store.stock|=1<<w;run.credits-=price}
+   hero.weapon=store.loadout=w;hero.ammo=item.max;hero.attack=.1;
+   deck.fx('swap');notify(item.name+' EQUIPPED   /   '+run.credits+' CR LEFT');save()
+  }]
+ };
+ done('You have '+run.credits+' credits. Buy once, then come back to switch or refill for free. Your last choice here is what you carry when you wake up.',[buy(1),buy(2),buy(3)])
+}
+function makeRefuge(b){
+ const w=476,h=282;
+ return {z:zones[0],b,id:999,index:b.high,hideout:true,style:'RESISTANCE',x:0,y:0,w,h,
+  walls:[[0,0,w,10],[0,h-10,w,10],[0,0,10,h],[w-10,0,10,h],[109,0,8,88],[109,177,8,104],
+   [356,0,8,88],[356,177,8,104],[10,177,56,8],[410,177,65,8]],
+  rooms:[[0,0,w,h,'teal'],[117,0,239,h,'oak'],[364,0,111,h,'violet']],
+  rugs:[[150,81,176,112,1],[373,74,89,85,0]],signs:[[62,126,'89.9 FM',aqua]],
+  props:[['server',23,30,70,21],['speaker',19,64,16,41],['booth',43,65,46,22],
+   ['sofa',24,226,66,21],['plant',78,192,21,21],['rack',128,16,48,20],['server',292,16,47,19],
+   ['plant',127,239,20,20],['plant',329,239,20,20],['table',190,110,96,59],
+   ['rack',380,32,72,20],['crate',421,144,24,24],['crate',396,144,24,24],['rack',429,200,22,49]],
+  down:{x:238,y:258},locker:{x:398,y:221},people:[],enemies:[],bodies:[],drops:[],pools:[]}
+}
+function gatherCrew(f){
+ if(!run.cell){run.cell={taken:0,ready:0,paid:0,stock:0,opened:0};save()}
+ const crew=[...cellJobs,{name:'PATCH',look:5}];
+ [[167,136],[238,86],[309,136],[409,90]].forEach(([x,y],j)=>{
+  resident({x,y,home:{x,y},dest:{x,y},cell:j,look:crew[j].look,name:crew[j].name,a:0,walk:0,wait:0})
+ });
+ f.populated=true
+}
+function resistanceAction(){
+ const f=floorNow;
+ if(f.hideout&&near(hero,f.locker,29)){
+  const cell=run.cell,available=1+count(cell.paid)-cell.opened;
+  return {text:available?'LOOT LOCKER':'CHECK LOCKER',act:()=>{
+   if(available<=0)return notify('RESTOCKS AFTER EACH JOB');
+   const credits=[14,22,28,40][cell.opened++];
+   run.credits+=credits;hero.hp=hero.maxHp;hero.ammo=gear[hero.weapon].max;
+   deck.fx('ok');notify('+'+credits+' CR   /   HEALTH AND AMMO FULL');save()
+  }}
+ }
+ if(f.log&&onJob(0)&&near(hero,f.log,34))return {text:'COPY DETENTION LOG',act:()=>reportReady(0)}
+}
+function tuneReceiver(){
+ mode='talk';choice=0;clearInput();deck.dim(true);
+ talk={p:{name:'U1 RECEIVER',look:4},msg:'Switchyard platform. The dial is set to the Ministry broadcast. Select a frequency.',
+  options:[['82.1 FM',()=>notify('STATIC')],['89.9 FM',()=>reportReady(1)],['91.7 FM',()=>notify('STATE RADIO')],['LEAVE',()=>{}]]}
+}
+function nearReceiver(){
+ return rail&&!rail.aboard&&rail.i===1&&onJob(1)&&near(hero,receiver,25)
+}
+function drawPassage(f){
+ const p=f.passage;
+ if(p){
+  const gap=clamp(1-dist(hero,p)/49,0,1);
+  rect(p.x-25,0,50,12,ink);
+  for(let i=0;i<6;i++)rect(p.x-21,2+i*2,42,1,'#362246');
+  for(const d of [-1,1])rect(p.x+d*21,2,2,9,aqua);
+  glow(p.x,12,29,aqua,.16+gap*.56);
+  plaque('89.9',p.x,14,sin(T*4)>.96?lilac:aqua);
+  if(gap>.2)label('↑',p.x,p.y+4,1.3,aqua,'center')
+ }
+ if(f.log&&onJob(0)){
+  const {x,y}=f.log;
+  bevel(x-16,y-9,32,18,aqua,ink);
+  for(let i=0;i<4;i++)rect(x-12,y-6+i*3,9+10*abs(sin(T+i)),1,aqua);
+  plaque('LOG',x,y-21,aqua)
+ }
+}
+const meeting=[
+ [0,'Which line still runs after curfew?'],[1,'The U1. I can reach every car from Switchyard.'],
+ [2,'Wait. Rue is still out there.'],[0,'Get her account before we go on air.'],
+ [1,'And the names? We need proof.'],[0,'The shift log at Atlas. Second floor.'],
+ [2,'I will get the families to their radios.'],[1,'Then we read every name. Together.']
+];
+function meetingLine(){
+ if(run.cell.paid===7)return [[0,'We have the log and a witness.'],[1,'Every carriage is listening.'],[2,'Go live. Let them hear the names.']][floor(elapsed/3)%3];
+ const turn=floor(elapsed/3)%meeting.length;
+ if(turn===1&&run.cell.paid&2)return [1,'Switchyard is back. We own the airwaves.'];
+ if(turn===3&&run.cell.paid&4)return [2,'I have her statement on tape.'];
+ if(turn===5&&run.cell.paid&1)return [0,'I have the shift log. Forty names.'];
+ return meeting[turn]
+}
+function drawHideout(f){
+ const {locker:p}=f,available=run.cell.opened<=count(run.cell.paid);
+ // A live diagram of the eight districts on a glass planning table.
+ bevel(189,109,98,61,aqua,'#051128');
+ for(let i=0;i<9;i++)rect(192+i*11,113,1,53,'#10505e');
+ for(let i=0;i<6;i++)rect(192,115+i*10,92,1,'#10505e');
+ for(let i=0;i<8;i++){
+  const [col,row]=positions[i],x=204+34*col,y=121+18*row;
+  const [u,v]=positions[(i+1)%8];
+  line(x,y,204+34*u,121+18*v,'#258add',2);circ(x,y,3,free(zones[i])?aqua:pink);
+  if(i===floor(elapsed)%8)glow(x,y,14,white,.6)
+ }
+ seal(238,139,8,pink);glow(238,139,73,aqua,.23);
+ rect(194,115+wrap(T*15,49),88,1,'#bdfbff90');
+ for(let j=0;j<20;j++)rect(40+j*3,108,2,-4-10*abs(sin(T*4+j)*cos(T*6+j*.4)),j%3?aqua:pink);
+ for(let j=0;j<3;j++)drawDrop({x:390+j*24,y:45,w:j+1});
+ bevel(p.x-15,p.y-11,30,22,available?gold:lilac,ink);rect(p.x-10,p.y-3,20,6,available?gold:'#463758');
+ plaque(available?'SUPPLIES':'EMPTY',p.x,p.y-23,available?gold:lilac);
+ const [speaker]=meetingLine();
+ for(const n of people)if(!n.down){
+  const color=n.cell===3?gold:n.cell===speaker?white:coats[n.look];
+  if(n.cell===speaker)glow(n.x,n.y,24,coats[n.look],.47);
+  plaque(n.cell===3?'PATCH / GEAR':n.name,n.x,n.y-23,color)
+ }
+}
+function meetingHUD(){
+ const [j,msg]=meetingLine();
+ if(people[j]?.down||noticeTime>0&&W<1020)return;
+ const name=cellJobs[j].name,scale=min(1.62,(W-70)/((msg.length+name.length+5)*6.8));
+ const w=(msg.length+name.length+5)*6.6*scale+34;
+ const y=W<1020?144:90;
+ slashbar(W/2-w/2,y,w,35,'#050417f2');
+ label(name+'  /  '+msg,W/2,y+12,scale,coats[cellJobs[j].look],'center')
 }
 
 // Static street tiles are drawn once, as the camera approaches a district.
@@ -3396,17 +3698,17 @@ function radar(){
 }
 function controls(){
  const rider=nearbyRider();
- let act=rider?'TALK TO '+rider.name:rail?(rail.aboard?ride.open?'EXIT TRAIN':'':hero.y<143?'STREET':ride.open?'BOARD':''):actions()?.text;
+ let act=nearReceiver()?'TUNE RECEIVER':rider?'TALK TO '+rider.name:rail?(rail.aboard?ride.open?'EXIT TRAIN':'':hero.y<143?'STREET':ride.open?'BOARD':''):actions()?.text;
  if(act){
   const txt=(touchMode?'':'E  /  ')+act,w=txt.length*12+46;
-  const x=W/2-w/2,y=W<890&&!rail?H-152:touchMode?H-92:H-80;
+  const x=W/2-w/2,y=W<890?H-186:touchMode?H-92:H-80;
   slashbar(x,y,w,42,'#040519f5');rect(x+15,y+40,w-30,2,aqua);label(txt,W/2,y+14,1.86,aqua,'center');
   btn(x,y-8,w,60,interact)
  }
  if(touchMode){
   for(const [k,u] of [['move',108],['aim',W-108]]){
    if((rail||car)&&k==='aim')continue;
-   const st=sticks[k],x=st?st.x:u,y=st?st.y:H-171;
+   const st=sticks[k],x=st?st.x:u,y=st?st.y:H-(k==='move'&&!rail?207:171);
    circ(x,y,62,'#0d0a3161');c.strokeStyle='#ffffff61';c.lineWidth=2;c.stroke();
    circ(x+(st?st.dx*36:0),y+(st?st.dy*36:0),20,'#ffffff51');
    if(!st)label(k,x,y-6,1.7,white,'center')
@@ -3438,19 +3740,24 @@ function hud(){
   label(title,W/2,y+10,1.95,gold,'center',.31);label(sub,W/2,y+34,1.5,white,'center');
   if(rail.aboard&&ride.open)rect(W/2-156,y+54,300*ride.eta/waitAtStop,3,aqua);
   if(pin){const d=tileAt(pin.point);const count=wrap(d.i-rail.i,8);const clue=d.i===8?'AXIOM  /  BY ROAD':count?d.name+'  /  '+count+(count===1?' STOP':' STOPS'):moving?d.name+'  /  NEXT LOOP':'EXIT HERE  /  '+d.name;slashbar(W/2-171,y+65,342,36,ink);label(clue,W/2,y+77,1.76,aqua,'center')}
+  if(noticeTime>0){
+   const width=min(W-56,notice.length*10.6+54),ny=y+(pin?110:68);
+   slashbar(W/2-width/2,ny,width,34,ink);label(notice,W/2,ny+11,min(1.6,(width-38)/(notice.length*6.6)),gold,'center')
+  }
   if(!touchMode)label('WASD  MOVE      E  USE      TAB  MAP      Q  RADIO',W/2,H-25,1.45,aqua,'center');
-  if(W>970)musicBar(17,H-68)
+  musicBar(17,H-68,W>970?259:222)
  }else{
   label(z.name,40,28,2.22,white);label((free(z)?'FREE':'OCCUPIED')+'  /  '+count(run.open)+' OF 8',40,53,1.53,col);
-  const task=floorNow?{text:floorNow.b.title+'  /  '+(floorNow.index+1)+'F'}:activeSite&&!free(z)?{text:ready(z)?'RELAY READY':'WARDENS  /  '+z.guards.filter(e=>e.hp>0).length}:focus;
+  const task=floorNow?.hideout?{text:'THE HOLLOW'}:floorNow?{text:floorNow.b.title+'  /  '+(floorNow.index+1)+'F'}:activeSite&&!free(z)?{text:ready(z)?'RELAY READY':'WARDENS  /  '+z.guards.filter(e=>e.hp>0).length}:focus;
   if(task){
    const y=W<989?83:18;
    slashbar(W/2-156,y,312,55,'#050417ed');
    label(task.text,W/2,y+11,1.85,gold,'center',.31);
-   const detail=floorNow?floorNow.style+'   /   '+(floorNow.hostile?'WARDENS '+enemies.filter(e=>e.hp>0).length:(floorNow.index+1)+' OF '+floorNow.b.high):activeSite&&!free(z)?(z.i===8&&run.open!==255?'LINK ALL 8 DISTRICTS':ready(z)?'USE THE RELAY':'FREE THE SIGNAL'):round(dist(hero,task.point)*.12)+' M  /  '+(touchMode?'WAYPOINT':'T HIDE');
+   const detail=floorNow?.hideout?'RESISTANCE   /   '+count(run.cell.paid)+' OF 3':floorNow?floorNow.style+'   /   '+(floorNow.hostile?'WARDENS '+enemies.filter(e=>e.hp>0).length:(floorNow.index+1)+' OF '+floorNow.b.high):activeSite&&!free(z)?(z.i===8&&run.open!==255?'LINK ALL 8 DISTRICTS':ready(z)?'USE THE RELAY':'FREE THE SIGNAL'):round(dist(hero,task.point)*.12)+' M  /  '+(touchMode?'WAYPOINT':'T HIDE');
    label(detail,W/2,y+34,1.42,white,'center')
   }
-  if(floorNow)floorRadar();else radar();
+  if(floorNow?.hideout)meetingHUD();else if(floorNow)floorRadar();else radar();
+  musicBar(13,H-130,279);
   slashbar(13,H-82,279,63,'#050417eb');
   const gun=hero.ammo?hero.weapon:0;
   loud(car?'DRIVE':gear[gun].name,39,H-70,2.52,white);
@@ -3472,7 +3779,7 @@ function hud(){
    const scale=min(1.63,(W-92)/(notice.length*6.6));
    const span=notice.length*scale*6.6+36;
    slashbar(W/2-span/2,151,span,34,ink);label(notice,W/2,162,scale,gold,'center')
-  }else if(!touchMode&&W>1020){
+  }else if(!touchMode&&W>1020&&!floorNow?.hideout){
    label('E USE   SPACE RUSH   TAB MAP   T ROUTE   Q RADIO',W/2,H-26,1.41,white,'center')
   }
  }
@@ -3497,7 +3804,9 @@ function textLines(str,x,y,limit,s,col,lineH){
 function musicBar(x,y,w=259){
  slashbar(x,y,w,42,'#070419e9');
  eq(x+19,y+11,deck.active?aqua:lilac);
- label(data.mute?'MUTED':tracks[deck.id].name,x+57,y+14,1.71,white);
+ if(data.mute)line(x+18,y+31,x+47,y+11,pink,3);
+ const name=tracks[deck.id].name,scale=min(1.71,(w-92)/(6.6*name.length));
+ label(name,x+57,y+21-scale*3.5,scale,data.mute?lilac:white);
  label('>',x+w-18,y+14,1.66,aqua,'right');
  btn(x,y,w,43,()=>openPanel('radio'))
 }
@@ -3539,7 +3848,7 @@ function pages(){
    ['WASD','Move or steer a car'],['MOUSE','Aim   /   LMB fire   /   RMB slash'],['SPACE','Rush through Wardens or brake'],['E','Talk, help, drive, repair or swap'],['U1','Walk up to exit. Stay on to ride.'],['TAB  /  T','Map  /  toggle route'],['RELAY','Clear Wardens and press E at radio'],['Q  /  M','Next song  /  mute   F fullscreen']
   ];
   rows.forEach(([a,b],i)=>{label(a,x,276+i*41,2,aqua);label(b,x+151,276+i*41,1.84,white)});
-  label('CYAN DOORS  /  LOCALS     PINK  /  WARDENS     USE TO ENTER',x,608,1.55,gold);
+  label('WALK THROUGH DOORS     CYAN  /  LOCALS     PINK  /  WARDENS',x,608,1.55,gold);
   closeButton(x)
  }else if(mode==='settings'){
   const x=heading('SETTINGS','PREFERENCES  /  SAVED ON THIS DEVICE');
@@ -3579,6 +3888,15 @@ function pages(){
 }
 function mapOptions(z){
  let options=[{point:z.gate,text:z.m.title}];
+ if(run.cell){
+  if(!z.i)options.push({point:redline().door,text:'THE HOLLOW',hint:'Walk through the 89.9 sign at the back of Redline in Cinder.'});
+  for(let i=0;i<cellJobs.length;i++){
+   if(!onJob(i)&&!(run.cell.ready&1<<i))continue;
+   const dest=cellGoal(i);
+   if(dest.point===z.stop||!z.i&&(dest.point===redline().door||dest.point===archive().door))
+    options.push({...dest,text:cellJobs[i].title})
+  }
+ }
  if(z.stop)options.push({point:z.stop,text:'U1  /  '+z.name},{point:z.contact,text:'FIND '+z.contact.name},{point:z.shop,text:'NIGHT CLINIC'});
  if(z.tape&&!(run.tapes&1<<z.i))options.push({point:z.tape,text:'LOST TAPE'});
  for(const b of z.structures)if(b.door)options.push({point:b.door,text:b.title+'  '+b.high+'F'});
@@ -3632,7 +3950,7 @@ function cityMap(){
  label(z.i===8?'CORE  /  ROAD ONLY':'U1   /   '+pad(z.i+1),u,135,1.74,z.color);
  loud(z.name,u+3,174,min(4.2,sz2/71),white);
  label(free(z)?'FREE SIGNAL':'DIRECTORATE',u,224,1.73,free(z)?aqua:pink);
- textLines(run.won?'Voss is off the air. The streets are yours.':run.open===255?'Take the Ministry in Axiom. Send the final broadcast.':'Clear the Wardens at each relay. Broadcast to free the district.',u,266,small?21:30,small?1.46:1.66,lilac,20);
+ textLines(tip.hint||(run.won?'Voss is off the air. The streets are yours.':run.open===255?'Take the Ministry in Axiom. Send the final broadcast.':'Clear the Wardens at each relay. Broadcast to free the district.'),u,266,small?21:30,small?1.46:1.66,lilac,20);
  label('DESTINATION',u,369,1.55,aqua);
  rect(u,398,sz2,44,'#1c1b3d');
  label('<',u+8,411,2,aqua);label('>',u+sz2-13,411,2,aqua,'right');label(tip.text,u+sz2*.5,413,min(1.82,(sz2-49)/100),white,'center');
@@ -3650,7 +3968,7 @@ function overlay(){
   rect(0,0,W,H,'#05051c66');rect(x,y,width,458,'#070720f7');rect(x,y,width,4,coats[talk.p.look]);
   portrait(talk.p,x+18,y+15);
   loud(talk.p.name,x+122,y+31,3.35,white);
-  label(talk.p.i!=null?'RESISTANCE   /   '+zones[talk.p.i].name:talk.p.name.includes('MOSS')?'NIGHT CLINIC':'RESIDENT   /   '+(rail?zones[rail.i]:tileAt(hero)).name,x+121,y+69,1.47,coats[talk.p.look]);
+  label(talk.p.cell!=null?'THE HOLLOW   /   '+(talk.p.cell===3?'QUARTERMASTER':'RESISTANCE'):talk.p.i!=null?'RESISTANCE   /   '+zones[talk.p.i].name:talk.p.name.includes('MOSS')?'NIGHT CLINIC':'RESIDENT   /   '+(rail?zones[rail.i]:tileAt(hero)).name,x+121,y+69,1.47,coats[talk.p.look]);
   textLines(talk.msg,x+30,y+103,floor((width-58)/11.9),1.78,lilac,23);
   talk.options.forEach(([s],i)=>menuItem(x+26,448+i*52,min(width-78,532),i,s,select,true));
   return
@@ -3708,7 +4026,7 @@ function portrait(p,x,y){
 // Arrival is drawn into the same low-resolution canvas as the playable street.
 // Cache the skyline, then move the layers, cables and passing lights independently.
 let arrival=0,panorama=null;
-const arrivalLength=10.8;
+const arrivalLength=19.8;
 function arrive(){
  clearInput();arrival=0;mode='arrival';deck.dim(false);deck.play(0);deck.fx('trainOut')
 }
@@ -3797,13 +4115,7 @@ function express(x,y){
  poly([4,16,90,6,108,23,4,20],'#92f3ff26');glow(6,18,40,aqua,.72);rect(1,16,6,3,white);
  c.restore()
 }
-function arrivalFrame(dt){
- arrival+=dt;
- if(arrival>=arrivalLength){endArrival();world();return}
- const t=arrival,mid=vw/2,R=prng(612);
- const ease=n=>{n=clamp(n,0,1);return n*n*(3-2*n)};
- c=scene.getContext('2d');c.imageSmoothingEnabled=false;
- if(!panorama||panorama[0].width!==vw+250)panorama=backdrop();
+function nightTrain(t,mid,R,ease){
  const sky=c.createLinearGradient(0,0,0,201);
  for(const [k,col] of [[0,'#020117'],[.38,'#100d36'],[.58,'#552058'],[.81,'#ec2455'],[1,'#ff7b5e']])sky.addColorStop(k,col);
  rect(0,0,vw,288,sky);
@@ -3857,6 +4169,24 @@ function arrivalFrame(dt){
   const u=wrap(234*i-637*t,vw+280)-155;
   if(u+124<tunnel||u>vw-exit){rect(u,173,124,2,aqua);rect(u,176,115,3,'#1178ab');glow(u+65,175,84,aqua,.39)}
  }
+}
+function arrivalFrame(dt){
+ const before=arrival;
+ arrival+=dt;
+ if(before<10&&arrival>=10)deck.fx('address');
+ if(before<16&&arrival>=16)deck.fx('intercept');
+ if(arrival>=arrivalLength){endArrival();world();return}
+ const t=arrival,mid=vw/2,R=prng(612);
+ const ease=n=>{n=clamp(n,0,1);return n*n*(3-2*n)};
+ c=scene.getContext('2d');c.imageSmoothingEnabled=false;
+ if(!panorama||panorama[0].width!==vw+250)panorama=backdrop();
+ if(t<10||t>=19.15){
+  nightTrain(t,mid,R,ease)
+ }else{
+  cityBroadcast(t);
+  c.save();c.globalAlpha=1-ease((t-10)*5)+ease((t-18.77)/.38);
+  rect(0,0,vw,288,'#030418');c.restore()
+ }
  c=ctx;c.imageSmoothingEnabled=false;c.drawImage(scene,0,0,W,H);
  const vignette=c.createRadialGradient(W/2,360,127,W/2,360,W*.66);
  vignette.addColorStop(0,'#05031200');vignette.addColorStop(1,'#030112cc');rect(0,0,W,H,vignette);
@@ -3871,13 +4201,130 @@ function arrivalFrame(dt){
  label('THE CITY THAT NEVER SLEEPS',W/2,267,2.14,white,'center',.22,2.9);c.restore();
  scans();
  rect(0,0,W,74,'#02020c');rect(0,H-74,W,74,'#02020c');
- rect(38,30,6,13,pink);label('U1    /    NIGHT SERVICE',61,30,1.77,aqua);
+ const interruption=t>=10&&t<19.15,station=t<16?'STATE BROADCAST':'UNLICENSED SIGNAL';
+ rect(38,30,6,13,pink);label(interruption?station:'U1    /    NIGHT SERVICE',61,30,1.77,interruption&&t<16?'#ff6480':aqua);
  label('2089    /    03.17',W-38,30,1.77,lilac,'right');
- const sub=t<3.25?'THE DIRECTORATE HAS DECLARED A CURFEW.':t<7?'ONLY THE NIGHT LINE IS STILL RUNNING.':'NEXT STOP   /   '+maps[run.station].name;
- label(sub,38,H-45,1.88,t<7?white:aqua);
+ const sub=t<3.25?'THE DIRECTORATE HAS DECLARED A CURFEW.':
+  t<7?'ONLY THE NIGHT LINE IS STILL RUNNING.':
+  t<10||t>=19.15?'NEXT STOP   /   '+maps[run.station].name:
+  t<13.2?'AT MIDNIGHT YOU HEARD A LIST OF NAMES.':
+  t<16?'NO ONE IS MISSING IN VEYRA.':'THEN WHERE IS MY SISTER?';
+ label(sub,38,H-45,min(1.88,(W-260)/(7*sub.length)),t<7||interruption&&t<16?white:aqua);
  label(touchMode?'TAP TO SKIP':'ENTER  /  SKIP',W-38,H-45,1.64,lilac,'right');
  rect(0,H-2,W*t/arrivalLength,2,pink);
  btn(0,0,W,H,endArrival)
+}
+
+// The train's display cuts from the timetable to a compulsory city address.
+// Artwork uses the same swept hair, dark visor and cyan rim as the street screens.
+function directorPortrait(t){
+ const black='#060517',navy='#15102e',wine='#681137',red='#cb1645',hot='#ff3555',lit='#ff906c';
+ const chalk='#ffd3a0',slate='#344563',ice='#89e7ed';
+ c.save();c.translate(0,round(sin(t*1.95)));
+ // High collar, shoulder seams and the Directorate pin.
+ poly([-126,137,-117,95,-101,84,-58,68,-50,37,32,35,43,65,84,86,103,135],black);
+ poly([-119,105,-112,94,-57,72,-42,93,-84,88],slate);
+ poly([-120,110,-113,98,-71,83,-97,98],ice);
+ poly([-57,70,-51,38,-42,36,-50,64,-25,92,6,119,-26,100],slate);
+ poly([-50,39,35,36,29,79,10,106,-19,84],wine);
+ poly([-29,45,24,51,13,91,-22,73],navy);
+ poly([35,46,46,64,88,87,94,105,73,86,32,76,15,99],red);
+ poly([35,49,42,65,74,81,44,74,31,70],hot);
+ poly([-40,55,-4,88,17,99,36,67,61,83,27,118,-4,139,-51,76],navy);
+ poly([-52,62,-4,98,14,107,4,126,-58,78],black);
+ poly([18,105,63,80,54,93,26,108,11,123],wine);
+ for(let j=0;j<3;j++)poly([-97+j*10,112,-90+j*10,109,-94+j*10,118,-101+j*10,121],j===2?hot:slate);
+ seal(55,107,13,hot);
+ // Hard side lighting on the cheek, jaw and temple.
+ poly([-40,-46,-22,-71,22,-68,44,-49,48,-17,40,4,40,36,23,65,5,66,-28,43,-42,12,-49,-11],black);
+ poly([-31,-45,10,-61,40,-47,43,-14,36,8,36,37,21,59,3,58,-26,39,-36,3],wine);
+ poly([-16,-40,38,-49,40,-18,33,3,35,34,21,57,9,57,4,43,-9,36,-16,11],red);
+ poly([3,-45,35,-48,42,-30,37,-12,28,2,34,20,30,34,21,54,12,52,10,40,1,25],lit);
+ poly([7,-34,29,-43,36,-38,37,-25,21,-24],chalk);
+ poly([24,4,35,2,35,19,29,25],hot);
+ poly([-14,1,10,6,1,16,-12,20,-7,31,-20,17],hot);
+ poly([-23,13,-14,26,-9,43,-25,37],navy);
+ poly([13,1,19,1,22,17,28,21,23,25,11,23,16,19],wine);
+ poly([20,1,23,2,29,20,22,20],chalk);
+ poly([6,19,14,25,2,36],red);
+ poly([9,27,30,29,27,32,5,32],hot);
+ poly([7,40,27,40,21,44,9,44],wine);
+ const speaking=(t>.28&&t<2.74)||(t>3.32&&t<5.24);
+ const mouth=speaking?round(1.7+1.6*sin(t*24)*sin(t*12)):0;
+ poly([4,33,13,31,30,32,27,34+mouth,9,34+mouth],black);
+ if(mouth>1)rect(11,33,14,1,chalk);
+ rect(15,38,10,1,chalk);
+ // Silver quiff with a cold edge and one loose lock.
+ poly([-49,5,-58,-40,-49,-55,-53,-70,-30,-66,-13,-79,19,-83,46,-71,54,-58,43,-40,31,-39,18,-48,-8,-38,-24,-27,-29,9],black);
+ poly([-45,-8,-54,-41,-43,-52,-48,-64,-27,-59,-13,-73,20,-78,44,-67,50,-58,41,-45,25,-52,-12,-39,-31,-22,-31,1],slate);
+ poly([-48,-46,-40,-54,-31,-51,-7,-68,13,-72,34,-66,2,-64,-23,-47,-38,-40,-47,-18],ice);
+ poly([-16,-71,16,-80,36,-72,-3,-69,-24,-58],white);
+ poly([-43,-37,-20,-42,0,-55,19,-56,-16,-34,-32,-25,-33,-7,-42,-20],navy);
+ poly([10,-63,38,-64,48,-57,40,-48,42,-57],hot);
+ poly([-37,-36,-20,-36,-36,-28,-42,-10],aqua);
+ poly([-39,1,-46,-2,-47,10,-38,24,-28,19,-29,3],black);
+ poly([-40,2,-43,9,-38,18,-35,17,-37,9,-31,7],slate);
+ rect(-38,18,4,12,ice);rect(-37,25,2,7,aqua);
+ // The sweep is reflected in the glass, under the black frame.
+ poly([-41,-19,-10,-20,10,-15,46,-21,44,1,28,8,15,4,8,1,0,9,-21,8,-33,-3,-41,-4],black);
+ poly([-26,-13,4,-10,5,-1,-1,5,-18,4],slate);
+ poly([-22,-12,4,-9,0,-6,-17,-8],ice);
+ poly([15,-10,42,-16,40,-10,20,-7],aqua);
+ poly([-16,-9,-9,-8,-15,2,-20,0],aqua);
+ const glint=-24+wrap(t*17,82);
+ if(glint<4||glint>17&&glint<37)rect(glint,-9,2,9,white);
+ rect(-36,-16,6,2,hot);rect(29,-10,7,2,white);
+ glow(29,-9,24,aqua,.42);glow(-11,-9,30,aqua,.24);
+ c.restore()
+}
+function cityBroadcast(t){
+ const u=t-10,link=u>=6,accent=link?aqua:pink,mid=vw*.5;
+ const R=prng(273+floor(t*15)),signal=link?u-6:u;
+ const glitch=signal<.34||!link&&u>5.76;
+ c.save();
+ const bg=c.createLinearGradient(0,0,vw,0);
+ bg.addColorStop(0,link?'#07172a':'#410d2a');bg.addColorStop(.83,'#080519');
+ rect(0,0,vw,288,bg);
+ c.save();c.translate(mid,144);const scale=min(1,vw/432);c.scale(scale,scale);
+ if(!link){
+  c.translate(-105,0);
+  glow(0,-8,173,pink,.54);
+  for(let i=0;i<5;i++){
+   c.strokeStyle=i===3?'#fe305a':'#d11a4d76';c.lineWidth=i===3?3:1;
+   c.beginPath();c.arc(0,0,87+i*7,0,TAU);c.stroke()
+  }
+  for(let j=0;j<44;j++){
+   const k=j*TAU/44+u*.049;rect(108*cos(k),108*sin(k),2,2,'#ff8483')
+  }
+  c.save();c.translate(0,1);c.scale(.98+.016*u,.98+.016*u);directorPortrait(u);c.restore();
+  c.translate(123,0);
+  seal(10,-63,12,pink);label('DIRECTORATE',32,-69,1.66,pink,'left',.42,2.1);
+  rect(0,-42,177,1,'#963350');
+  label('DIRECTOR',2,-25,2.1,'#ff8395','left',.38,3);
+  label('VOSS',0,1,6.65,pink,'left',.97,1.9);label('VOSS',2,-1,6.65,white,'left',.97,1.9);
+  rect(2,58,173,1,pink);label('MINISTRY OF VOICE',3,69,1.26,'#ff90a4','left',.22,2);
+ }else{
+  const k=signal;
+  glow(0,0,160,'#0860cc',.43);
+  for(let j=-128;j<=128;j++){
+   const wind=(1+sin(j*.21+k*8)*cos(k*3+j*.06))*.5;
+   const h=1+wind*wind*(2+28*sin(j*.069-k*5)**2);
+   rect(j*2,-h,1,h*2,abs(j)<48?'#3ae8ff33':accent)
+  }
+  label('89.9',0,-24,6.1,aqua,'center',.87,1.82);
+  label('PIRATE RADIO',0,42,1.56,white,'center',.25,2.2);
+  label('NIX',0,-66,1.9,pink,'center',.5,2.8)
+ }
+ c.restore();
+ const band=wrap(t*64,267);
+ rect(0,band,vw,6,accent+'0c');
+ for(let i=0;i<68;i++)rect(R()*vw,R()*288,R()*21,1,'#e3efff1f');
+ if(glitch)for(let i=0;i<38;i++){
+  const y=30+R()*228;
+  rect(R()*vw*.5,y,R()*vw,R()*4+.6,i%2?accent+'51':'#050417ee')
+ }
+ for(let y=0;y<288;y+=3)rect(0,y,vw,1,'#03031040');
+ c.restore()
 }
 
 // Pointer, twin-stick and keyboard controls use the same commands.
@@ -4017,7 +4464,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='play'){
   if(k==='Space'){keys.Space=true;dash()}
   else if(k==='KeyE')interact();
-  else if(k==='KeyG'&&!rail){const v=nearbyAuto();if(car)leaveCar();else if(v)takeAuto(v)}
+  else if(k==='KeyG'&&!rail&&!doorMove){const v=nearbyAuto();if(car)leaveCar();else if(v)takeAuto(v)}
   else if(k==='KeyT')toggleRoute();
   else if(k==='KeyQ'){listen((deck.id+1)%tracks.length,false);notify('89.9  /  '+tracks[deck.id].name)}
   else if(k==='KeyB')openPanel('radio');
