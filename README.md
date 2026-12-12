@@ -8,11 +8,13 @@ Veyra, 2089. Director Voss has taken over every broadcast in the city. Step off 
 
 ## Playing offline
 
-Open `dist/Void-Rush.html` in a desktop browser. This file includes the artwork and all 27 recordings. Enter or click to begin. The game also supports touch controls in landscape and rotates its canvas on portrait screens.
+Open `dist/Void-Rush.html` in a desktop browser. This file includes the artwork and all 27 recordings. Enter or click to begin. New players arrive on the night train. Press I at the title screen to replay the intro with an existing save. Enter or a tap skips the scene. The game also supports touch controls in landscape and rotates its canvas on portrait screens.
 
 - Walk up through an open train door and continue up the stairs. Walk down the marked steps to return. U1 has four trains on a clockwise loop and stops for about seven seconds per station.
-- Follow the gold dots or set your own waypoint on the map. Choose a district, then a venue, platform, contact, clinic or hidden tape. You can cross the city without boarding a train.
-- Talk to local residents, run courier jobs, find recordings and spend credits at a clinic. Patrols respond to trouble. The underground gives you a place to wait out a pursuit.
+- Set a route by choosing a map destination, accepting a delivery or asking a resident for directions. Tracking starts off. Press T to hide or resume the route without dropping a job. Navigation dots disappear inside buildings and while clearing a venue.
+- Explore 76 buildings with 221 floors. Cyan entrances lead to civilian spaces and pink ones to Warden territory. Use E by the glowing doors or stairways. Look for stashes on the top floor. Redline, opposite the Cinder U1 exit, has three floors.
+- Residents can talk, flee, fight back or call attention to an incident. Use E to calm or help them. Hurt contacts recover so their jobs stay available. Vipers and Bastions patrol occupied districts and respond as heat rises. The U1 is a safe place to talk to commuters and escape a pursuit.
+- All 108 cars can be driven. Traffic queues at lights and yields to pedestrians. Taking a car with a driver raises heat. Brake before a tight turn to avoid a spin. Crashes can disable the engine. Use E to repair it.
 - Clear each occupied venue and use its radio to put the resistance on air. Revisit liberated areas to see residents return. Once all eight signals are live, reach the Ministry in Axiom by road and make the last broadcast. You can keep roaming afterward.
 
 | Input | Action |
@@ -21,8 +23,10 @@ Open `dist/Void-Rush.html` in a desktop browser. This file includes the artwork 
 | Mouse | Aim |
 | Left or right click | Fire or slash |
 | Space | Rush on foot or brake while driving |
-| E | Talk, use a relay, enter or leave a car, use the U1 or pick up gear |
+| E | Talk, help, enter, use stairs, repair, board, drive or use nearby objects |
+| G | Use the nearest car or get out, even when another prompt is visible |
 | Tab | City map and waypoint planner |
+| T | Hide or resume the route, or open the map to choose one |
 | B | Pirate radio |
 | Q | Next recording |
 | M or F | Mute or toggle fullscreen |
@@ -33,7 +37,7 @@ Open `dist/Void-Rush.html` in a desktop browser. This file includes the artwork 
 
 Leerfahrt is the main theme. City Mix follows the journey. Radio selection locks a song on repeat until you choose City Mix or skip with Q. Switch tapes using the left and right arrows to browse Nachtschicht, Night Edition and Blackout.
 
-The game saves in this browser under `voidrush.veyra.1`. Continue starts on the train at the last saved station. Districts, defeated venue guards, contacts, deliveries, credits, jacket upgrades and tapes persist. Street traffic, loose items, the current car and temporary effects reset on a fresh page load. Clearing browser data or changing the browser or file location can affect local saves.
+The game saves in this browser under `voidrush.veyra.1`. Continue starts on the train at the last saved station. Districts, defeated venue guards, secured floors, collected stashes, contacts, deliveries, credits, jacket upgrades and tapes persist. Street traffic, loose items, the current car and temporary effects reset on a fresh page load. Clearing browser data or changing the browser or file location can affect local saves.
 
 ## Local development
 

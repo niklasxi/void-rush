@@ -135,6 +135,21 @@ function furniture(kind,x,y,w,h,R){
  function box(m,col){rect(m,m,w-m*2,h-m*2,col)}
  box(0,'#09061b');box(1,'#393354');box(2,'#131630');
  switch(kind){
+ case 'arcade':
+  for(let i=0;i<3;i++){
+   const col=[pink,aqua,gold][i],u=i*25;
+   rect(u+1,1,23,20,ink);rect(u+3,2,19,3,col);
+   rect(u+4,6,17,8,'#373559');rect(u+7,9,10,2,col);
+   rect(u+2,15,21,5,'#615487');circ(u+7,17,2,ink);rect(u+13,16,2,2,pink);rect(u+17,16,2,2,aqua);
+   glow(u+12,7,17,col,.43)
+  }break;
+ case 'bed':
+  box(2,'#763c64');box(4,'#e1cde3');rect(5,5,w-38,h-10,'#4e518f');
+  for(let i=7;i<w-36;i+=6)rect(i,5,2,h-10,'#7173a5');
+  for(let i of [6,h/2+1]){
+   rect(w-25,i,17,13,'#b598bb');rect(w-25,i,16,11,'#ffecdb')
+  }
+  rect(w-35,5,4,h-10,'#aba8d0');break;
  case 'plant':
   circ(w/2,h/2,7,'#683c49');
   for(let j=0;j<19;j++){
@@ -196,13 +211,30 @@ const suits=[
  ['#7864a0','#eee5d9','#ffffff','#261435','#ff2a62'],
  ['#501468','#9636c4','#e05cfb','#1c0c33','#ff4536']
 ];
+const rankColors={
+ viper:['#b72838','#fe532f','#ffbc78','#351331','#fff2c0'],
+ bastion:['#274b94','#477ae4','#a3e6ff','#0c123a','#81eeff']
+};
+// Shoulder, elbow and glove swing opposite the foot on the same side.
+function freeArm(p,m,shade,base,light){
+ const swing=-m*sin(p.walk)*p.gait,breath=sin(T*2.7)*.55*(1-p.gait);
+ const elbow=round(-1+swing*5),hand=round(4+swing*7+breath);
+ const y=m*(9+round(1-abs(swing)+breath)),end=m*(10-round(swing*2));
+ line(-2,m*8,elbow,y,ink,9);line(elbow,y,hand,end,ink,7);
+ line(elbow,y,hand,end,shade,5);
+ rect(hand-3,end-3,6,6,ink);rect(hand-2,end-2,4,4,'#423251');
+ rect(hand,end-1,2,2,light);
+ rect(elbow-3,y-3,6,6,shade);rect(elbow-2,y-2,4,4,base);
+ rect(-6,m*8-4,9,8,ink);rect(-5,m*8-3,7,6,base);
+ rect(-4,m*8-3,4,2,light);rect(-4,m*8+2,5,1,shade);rect(0,m*8-2,1,4,ink)
+}
 function sprite(p,fallen=false){
- const me=p.kind<0,pal=suits[p.kind+1],[shade,base,light,dark,eye]=pal;
- const relaxed=me&&(rail||(!activeSite&&!heat&&p.attack<=0));
+ const me=p.kind<0,pal=rankColors[p.role]||suits[p.kind+1],[shade,base,light,dark,eye]=pal;
+ const relaxed=me&&!fallen&&p.swing<=0&&(rail||doorMove||!p.ammo||(!activeSite&&!floorNow?.hostile&&!heat&&p.attack<=0));
  let shot=!fallen&&(me?!relaxed&&p.ammo>0&&p.swing<=0:p.kind===1);
  c.save();c.translate(round(p.x),round(p.y));c.rotate(p.a);
  if(!fallen){circ(-1,2,11,'#06042186');circ(-4,1,10,'#03031da6')}
- if(p.kind===2)c.scale(1.13,1.13);
+ if(p.kind===2||p.role==='bastion')c.scale(1.13,1.13);
  if(fallen){
   for(let m of [-1,1]){
    c.save();c.translate(-3,m*4);c.rotate(-m*.46);
@@ -215,17 +247,18 @@ function sprite(p,fallen=false){
   c.translate(10,p.bend*2)
  }else{
   for(let m of [-1,1]){
-   let stride=sin(p.walk)*4*m;
+   let stride=sin(p.walk)*4*m*(me?p.gait:1);
    rect(stride-7,m*5-3,11,6,ink);rect(stride,m*5-3,4,5,'#53476a');
    rect(stride+3,m*5-2,1,3,light)
   }
   rect(-7,-9,12,18,ink);rect(-6,-8,9,16,shade);
   for(let m of [-1,1]){
+   if(relaxed){freeArm(p,m,shade,base,light);continue}
    c.save();c.translate(0,m*8);
    if(m===1&&p.swing>0)c.rotate(-2+p.swing*12);
-   else c.rotate(m*(relaxed?.32:shot?-.42:-.25));
+   else c.rotate(m*(shot?-.42:-.25));
    rect(-5,-4,16,8,ink);rect(-4,-3,11,6,shade);rect(-4,-3,8,5,base);rect(-3,-3,5,1,light);
-   if(me||p.kind===2){rect(0,-3,2,6,dark);rect(-3,-3,1,6,dark)}
+   if(me||p.kind===2||p.role){rect(0,-3,2,6,dark);rect(-3,-3,1,6,dark)}
    rect(8,-2,4,4,'#272038');rect(10,-2,2,3,me?gold:'#f6a185');
    if(!shot&&!relaxed&&m===1){rect(11,-12,4,14,ink);rect(12,-11,2,10,me?aqua:'#ff4259');rect(12,-11,1,8,white)}
    c.restore()
@@ -246,7 +279,8 @@ function sprite(p,fallen=false){
  rect(-5,-4,2,5,me?'#395d82':'#402447');rect(-4,-4,3,1,me?'#93b7d4':shade);
  rect(3,-5,2,10,eye);rect(5,-4,1,8,eye);rect(4,-3,1,4,white);
  if(me){rect(-7,-3,1,5,pink);rect(-5,4,4,1,'#a52153')}
- if(p.kind===1){rect(-2,-5,2,10,'#f72159');rect(-4,-4,1,8,'#ff7789')}
+ if(p.role){rect(-5,-4,3,8,shade);rect(-4,-3,1,6,light);if(p.role==='bastion')rect(-1,-5,2,10,base)}
+ else if(p.kind===1){rect(-2,-5,2,10,'#f72159');rect(-4,-4,1,8,'#ff7789')}
  if(p.kind===2){rect(-4,-3,4,7,'#68369e');rect(-3,-2,1,5,'#ff659c')}
  c.restore()
 }

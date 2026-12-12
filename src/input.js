@@ -100,12 +100,12 @@ function pageCount(){
  return {menu:menuList().length,paused:pauseList.length,how:1,settings:7,talk:talk?.options.length,map:9,confirm:2,victory:1}[mode]||1
 }
 function select(i){
- if(mode==='menu'){if(!i){deck.fx('ok');start()}else openPanel(['','radio','how','settings','confirm'][i]);return}
+ if(mode==='menu'){if(!i){if(run.played)start();else arrive()}else openPanel(['','radio','how','settings','confirm'][i]);return}
  if(mode==='paused'){
   if(!i)resume();else if(i===5)toMenu();else openPanel(['','map','radio','how','settings'][i]);return
  }
  if(mode==='map'){
-  const opts=mapOptions(zones[i]);pin=opts[wrap(mapType,opts.length)];guidance=0;
+  const opts=mapOptions(zones[i]);track(opts[wrap(mapType,opts.length)]);
   if(rail)notify('WAYPOINT   /   '+pin.text);deck.fx('ok');resume();return
  }
  if(mode==='confirm'&&i){data.run=fresh();save();location.reload();return}
@@ -124,6 +124,10 @@ window.addEventListener('keydown',e=>{
  if(['Space','Enter','Escape','Tab','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return;
  unlock();touchMode=false;
+ if(mode==='menu'&&k==='KeyI')return arrive();
+ if(mode==='arrival'&&['Enter','KeyE','Space','Escape','KeyW','ArrowUp'].includes(k)){
+  endArrival();if(k==='KeyW'||k==='ArrowUp')keys[k]=true;return
+ }
  if(k==='KeyF')return fullscreen();
  if(k==='KeyM')return mute();
  if(k==='Escape'||k==='KeyP'&&(mode==='play'||mode==='paused'))return back();
@@ -131,11 +135,14 @@ window.addEventListener('keydown',e=>{
  if(mode==='play'){
   if(k==='Space'){keys.Space=true;dash()}
   else if(k==='KeyE')interact();
+  else if(k==='KeyG'&&!rail){const v=nearbyAuto();if(car)leaveCar();else if(v)takeAuto(v)}
+  else if(k==='KeyT')toggleRoute();
   else if(k==='KeyQ'){listen((deck.id+1)%tracks.length,false);notify('89.9  /  '+tracks[deck.id].name)}
   else if(k==='KeyB')openPanel('radio');
   else if(['KeyW','KeyS','KeyA','KeyD','KeyJ','KeyK','ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(k))keys[k]=true;
   return
  }
+ if(mode==='map'&&k==='KeyT'&&(pin||lastPin)){toggleRoute();resume();return}
  if(mode==='dead'){if(['KeyR','Space','Enter'].includes(k))retry();return}
  if(['ArrowUp','KeyW','ArrowDown','KeyS'].includes(k)){
   choice=wrap(choice+(k==='KeyW'||k==='ArrowUp'?-1:1),pageCount());mapType=0;deck.fx('tap')
@@ -160,6 +167,7 @@ function frame(now){
  else ctx.setTransform(px,0,0,px,0,0);
  buttons.length=0;
  if(mode==='menu')title();
+ else if(mode==='arrival')arrivalFrame(dt);
  else if(['play','paused','dead','victory','talk','map'].includes(mode)){
   world();if(mode!=='play')overlay()
  }else pages();

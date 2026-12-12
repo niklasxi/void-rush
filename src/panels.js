@@ -29,7 +29,12 @@ function title(){
  label('VEYRA  //  2089',sx+43+span,sy,1.98,aqua,'left',.4,2.35);
  rect(sx+271+span,sy+6,span,2,aqua);
  menuList().forEach((txt,i)=>menuItem(x-2,369+i*52,337,i,txt,select));
- footer(x);iconButton(W-99,44,'sound');iconButton(W-48,44,'full');musicBar(W-292,652);scans()
+ footer(x);
+ if(W>935||touchMode){
+  const u=x+(touchMode?191:360);
+  label(touchMode?'INTRO':'I   INTRO',u,669,1.66,aqua);btn(u-8,650,112,48,arrive)
+ }
+ iconButton(W-99,44,'sound');iconButton(W-48,44,'full');musicBar(W-292,652);scans()
 }
 function heading(name,sub){
  sky();
@@ -46,12 +51,12 @@ function pages(){
   const x=heading('FIELD GUIDE','THE DIRECTORATE HAS CUT THE CITY FEED.');
   textLines('Free all eight district radios in any order. Take the Ministry in Axiom and broadcast the names Voss buried.',x,181,54,1.76,white,23);
   let rows=touchMode?[
-   ['LEFT STICK','Move or drive'],['RIGHT STICK','Aim and fire'],['RUSH','Dash through Wardens'],['USE','Talk, board, drive or swap'],['U1','Walk up to leave the train'],['MAP','Pin a street destination'],['RELAY','Clear Wardens and tap Use'],['RADIO','Pick your music from Pause']
+   ['LEFT STICK','Move or drive'],['RIGHT STICK','Aim and fire'],['RUSH','Dash through Wardens'],['USE','Talk, help, drive or repair'],['U1','Walk up to leave the train'],['MAP','Pin a street destination'],['RELAY','Clear Wardens and tap Use'],['RADIO','Pick your music from Pause']
   ]:[
-   ['WASD','Move or steer a car'],['MOUSE','Aim   /   LMB fire   /   RMB slash'],['SPACE','Rush through Wardens or brake'],['E','Talk, board, use, drive or swap'],['U1','Walk up to exit. Stay on to ride.'],['TAB','City map and waypoints'],['RELAY','Clear Wardens and press E at radio'],['Q  /  M','Next song  /  mute   F fullscreen']
+   ['WASD','Move or steer a car'],['MOUSE','Aim   /   LMB fire   /   RMB slash'],['SPACE','Rush through Wardens or brake'],['E','Talk, help, drive, repair or swap'],['U1','Walk up to exit. Stay on to ride.'],['TAB  /  T','Map  /  toggle route'],['RELAY','Clear Wardens and press E at radio'],['Q  /  M','Next song  /  mute   F fullscreen']
   ];
   rows.forEach(([a,b],i)=>{label(a,x,276+i*41,2,aqua);label(b,x+151,276+i*41,1.84,white)});
-  label('YOUR PROGRESS SAVES LOCALLY AT EACH STOP.',x,608,1.55,gold);
+  label('CYAN DOORS  /  LOCALS     PINK  /  WARDENS     USE TO ENTER',x,608,1.55,gold);
   closeButton(x)
  }else if(mode==='settings'){
   const x=heading('SETTINGS','PREFERENCES  /  SAVED ON THIS DEVICE');
@@ -93,6 +98,7 @@ function mapOptions(z){
  let options=[{point:z.gate,text:z.m.title}];
  if(z.stop)options.push({point:z.stop,text:'U1  /  '+z.name},{point:z.contact,text:'FIND '+z.contact.name},{point:z.shop,text:'NIGHT CLINIC'});
  if(z.tape&&!(run.tapes&1<<z.i))options.push({point:z.tape,text:'LOST TAPE'});
+ for(const b of z.structures)if(b.door)options.push({point:b.door,text:b.title+'  '+b.high+'F'});
  return options
 }
 function cityMap(){
@@ -101,7 +107,7 @@ function cityMap(){
  loud('VEYRA',x+6,48,5.9,white);label('U1    /    ORBITAL LINE',x+245,65,1.77,aqua);
  label(count(run.open)+' / 8 ON AIR',x+w,65,1.83,gold,'right');
  rect(x,101,w,2,'#36374e');
- const q=p=>[x+p.x*k,top+p.y*k],player=rail?stations[rail.i]:hero;
+ const q=p=>[x+p.x*k,top+p.y*k],player=rail?stations[rail.i]:floorNow?floorNow.b.door:hero;
  for(let z of zones){
   const [a,b]=q(z),xx=DX*k,yy=DY*k,selected=z.i===choice,col=free(z)?aqua:z.color;
   rect(a,b,xx-2,yy-2,selected?'#39254c':'#10122b');
@@ -149,8 +155,8 @@ function cityMap(){
  label('<',u+8,411,2,aqua);label('>',u+sz2-13,411,2,aqua,'right');label(tip.text,u+sz2*.5,413,min(1.82,(sz2-49)/100),white,'center');
  btn(u,398,sz2/2,44,()=>mapType--);btn(u+sz2/2,398,sz2/2,44,()=>mapType++);
  slashbar(u,457,sz2,45,gold);label('SET WAYPOINT',u+sz2/2,472,2.1,ink,'center',.5);btn(u,453,sz2,53,()=>select(choice));
- label(pin?'CLEAR WAYPOINT':'AUTO GUIDANCE',u,523,1.65,pin?gold:lilac);
- btn(u,510,sz2,37,()=>{pin=null;guidance=0;resume()});
+ label(pin?'HIDE ROUTE':lastPin?'RESUME ROUTE':'ROUTE OFF',u,523,1.65,pin||lastPin?gold:lilac);
+ if(pin||lastPin)btn(u,510,sz2,37,()=>{toggleRoute();resume()});
  label('COURIER  '+count(run.sent)+'/8',u,577,1.69,white);label('TAPES    '+count(run.tapes)+'/8',u,603,1.69,white);
  label(touchMode?'TAP A DISTRICT':'↑ ↓  DISTRICT    < >  TARGET    ENTER  PIN',x,675,W>890?1.62:1.4,aqua);closeButton(u,652);
 }
@@ -161,7 +167,7 @@ function overlay(){
   rect(0,0,W,H,'#05051c66');rect(x,y,width,458,'#070720f7');rect(x,y,width,4,coats[talk.p.look]);
   portrait(talk.p,x+18,y+15);
   loud(talk.p.name,x+122,y+31,3.35,white);
-  label(talk.p.i!=null?'RESISTANCE   /   '+zones[talk.p.i].name:talk.p.name.includes('MOSS')?'NIGHT CLINIC':'RESIDENT   /   '+tileAt(hero).name,x+121,y+69,1.47,coats[talk.p.look]);
+  label(talk.p.i!=null?'RESISTANCE   /   '+zones[talk.p.i].name:talk.p.name.includes('MOSS')?'NIGHT CLINIC':'RESIDENT   /   '+(rail?zones[rail.i]:tileAt(hero)).name,x+121,y+69,1.47,coats[talk.p.look]);
   textLines(talk.msg,x+30,y+103,floor((width-58)/11.9),1.78,lilac,23);
   talk.options.forEach(([s],i)=>menuItem(x+26,448+i*52,min(width-78,532),i,s,select,true));
   return

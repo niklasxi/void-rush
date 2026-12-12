@@ -152,17 +152,18 @@ function radar(){
    else circ(r,t,3.8,obj===z.goal&&!free(z)?pink:aqua)
   }
  }
- for(const v of vehicles)if(v!==car&&v.hull!==0){const [x,y]=pt(v);rect(x-2,y-2,5,5,lilac)}
+ for(const v of fleet)if(v!==car&&near(v,hero,660)){const [x,y]=pt(v);rect(x-2,y-2,5,5,v.cruise?'#8a99d1':v.hull?lilac:'#65577a')}
  let from=hero;
- for(let p of gps){line(...pt(from),...pt(p),gold,1.6);from=p}
- for(let e of enemies)if(e.hp>0){const [x,y]=pt(e);rect(x-2,y-2,5,5,e.patrol&&!heat?'#ce7895':pink)}
+ if(pin&&!activeSite)for(let p of gps){line(...pt(from),...pt(p),gold,1.6);from=p}
+ for(let e of enemies)if(e.hp>0){const [x,y]=pt(e);if(e.role)poly([x,y-4,x+4,y,x,y+4,x-4,y],units[e.role].accent);else rect(x-2,y-2,5,5,e.patrol&&!heat?'#ce7895':pink)}
  const [a,b]=pt(hero);c.translate(a,b);c.rotate(hero.a);
  poly([9,0,-6,6,-3,0,-6,-6],gold);c.restore();
  rect(u,v+h-2,w,2,aqua);
  btn(u-6,v-6,w+12,h+12,()=>openPanel('map'))
 }
 function controls(){
- let act=rail?(rail.aboard?ride.open?'EXIT TRAIN':'':hero.y<143?'STREET':ride.open?'BOARD':''):actions()?.text;
+ const rider=nearbyRider();
+ let act=rider?'TALK TO '+rider.name:rail?(rail.aboard?ride.open?'EXIT TRAIN':'':hero.y<143?'STREET':ride.open?'BOARD':''):actions()?.text;
  if(act){
   const txt=(touchMode?'':'E  /  ')+act,w=txt.length*12+46;
   const x=W/2-w/2,y=W<890&&!rail?H-152:touchMode?H-92:H-80;
@@ -208,14 +209,15 @@ function hud(){
   if(W>970)musicBar(17,H-68)
  }else{
   label(z.name,40,28,2.22,white);label((free(z)?'FREE':'OCCUPIED')+'  /  '+count(run.open)+' OF 8',40,53,1.53,col);
-  if(focus){
+  const task=floorNow?{text:floorNow.b.title+'  /  '+(floorNow.index+1)+'F'}:activeSite&&!free(z)?{text:ready(z)?'RELAY READY':'WARDENS  /  '+z.guards.filter(e=>e.hp>0).length}:focus;
+  if(task){
    const y=W<989?83:18;
    slashbar(W/2-156,y,312,55,'#050417ed');
-   label(focus.text,W/2,y+11,1.85,gold,'center',.31);
-   const detail=activeSite&&!free(z)?(z.i===8&&run.open!==255?'LINK ALL 8 DISTRICTS':ready(z)?'USE THE RELAY':'FREE THE SIGNAL'):round(dist(hero,focus.point)*.12)+' M  /  '+(pin?'WAYPOINT':'CITY FEED');
+   label(task.text,W/2,y+11,1.85,gold,'center',.31);
+   const detail=floorNow?floorNow.style+'   /   '+(floorNow.hostile?'WARDENS '+enemies.filter(e=>e.hp>0).length:(floorNow.index+1)+' OF '+floorNow.b.high):activeSite&&!free(z)?(z.i===8&&run.open!==255?'LINK ALL 8 DISTRICTS':ready(z)?'USE THE RELAY':'FREE THE SIGNAL'):round(dist(hero,task.point)*.12)+' M  /  '+(touchMode?'WAYPOINT':'T HIDE');
    label(detail,W/2,y+34,1.42,white,'center')
   }
-  radar();
+  if(floorNow)floorRadar();else radar();
   slashbar(13,H-82,279,63,'#050417eb');
   const gun=hero.ammo?hero.weapon:0;
   loud(car?'DRIVE':gear[gun].name,39,H-70,2.52,white);
@@ -238,7 +240,7 @@ function hud(){
    const span=notice.length*scale*6.6+36;
    slashbar(W/2-span/2,151,span,34,ink);label(notice,W/2,162,scale,gold,'center')
   }else if(!touchMode&&W>1020){
-   label('E USE   SPACE RUSH   TAB MAP   Q RADIO',W/2,H-26,1.41,white,'center')
+   label('E USE   SPACE RUSH   TAB MAP   T ROUTE   Q RADIO',W/2,H-26,1.41,white,'center')
   }
  }
  iconButton(W-40,44,'pause');

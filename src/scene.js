@@ -47,7 +47,7 @@ function detail(z){
   const n=z.contact;
   if(inView(n,185)){
    n.a=near(hero,n,77)?angle(n,hero):2.5;
-   glow(n.x,n.y,25,aqua,.28);pedSprite(n);floatingMark(n,n.name,run.picked&1<<((z.i+7)%8)?gold:aqua);
+   glow(n.x,n.y,25,aqua,.28);drawResident(n);if(!n.voice)floatingMark(n,n.down?'HELP '+n.name:n.name,run.picked&1<<((z.i+7)%8)?gold:aqua);
    for(let j=0;j<3;j++){
     const a=20+wrap(T*16+j*11,33);
     poly([s.x-6,s.y+a,s.x,s.y+a+4,s.x+6,s.y+a,s.x+6,s.y+a+3,s.x,s.y+a+7,s.x-6,s.y+a+3],aqua)
@@ -75,23 +75,31 @@ function detail(z){
  }
 }
 function drawRoads(){
- const visible=zones.filter(z=>cam.x<z.x+DX&&cam.y<z.y+DY&&cam.x+vw>z.x&&cam.y+vh>z.y);
+ if(floorNow)paintFloor(false);
+ const visible=floorNow?[]:zones.filter(z=>cam.x<z.x+DX&&cam.y<z.y+DY&&cam.x+vw>z.x&&cam.y+vh>z.y);
  for(let z of visible){
   if(!z.pavement)districtTile(z);
   c.drawImage(z.pavement,z.x,z.y);drawVenue(z,false);
-  if(z.stains&&data.blood)c.drawImage(z.stains,z.x,z.y)
+  if(z.stains&&data.blood)c.drawImage(z.stains,z.x,z.y);
+  const x=z.x+480,y=z.y+700;
+  if(inView({x,y},85))for(let j=0;j<4;j++){
+   const col=redLight(x,y,j%2===1)?pink:aqua;
+   c.save();c.translate(x,y);c.rotate(j*Math.PI/2);
+   rect(56,56,11,12,ink);rect(58,57,7,5,col);glow(61,59,19,col,.62);c.restore()
+  }
  }
  for(let b of bodies)if(inView(b))sprite(b,true);
  for(let d of drops)if(inView(d))drawDrop(d);
- for(const p of people)if(inView(p))pedSprite(p);
- for(const v of traffic)if(inView(v,93))autoSprite(v);
- for(const v of vehicles)if(v!==car&&inView(v,80)){
-  autoSprite(v);
-  if(!car&&v.hull!==0&&near(v,hero,112))floatingMark(v,'CAR',gold)
+ if(!floorNow)for(const p of skids)if(inView(p)){
+  c.globalAlpha=min(1,p.t);line(p.x,p.y,p.u,p.w,'#030310ce',3);c.globalAlpha=1
  }
- for(const z of visible)detail(z);
+ if(!floorNow)for(const v of fleet)if(v!==car&&inView(v,93))autoSprite(v);
+ for(const p of people)if(p.i==null&&inView(p))drawResident(p);
+ const available=nearbyAuto();
+ if(available)floatingMark(available,available.hull===0?'REPAIR':available.cruise?(touchMode?'TAKE':'G TAKE'):(touchMode?'CAR':'G CAR'),gold);
+ for(const z of visible){detail(z);drawEntrances(z)}
  let from=hero;
- for(let i=0;i<min(gps.length,4);i++){
+ if(pin&&!activeSite&&!floorNow)for(let i=0;i<min(gps.length,4);i++){
   const q=gps[i],a=angle(from,q),d=dist(from,q);
   for(let j=(T*18)%13+(i===0?19:0);j<min(139,d);j+=13){
    const x=from.x+cos(a)*j,y=from.y+sin(a)*j;
@@ -112,9 +120,12 @@ function drawRoads(){
  }
  for(let e of enemies)if(e.hp>0&&inView(e)){
   if(e.wind>0&&e.kind===1){
-   let r=0;
-   while(r<218&&fits(e.x+r*cos(e.lock),e.y+r*sin(e.lock),1))r+=3;
-   line(e.x,e.y,e.x+r*cos(e.lock),e.y+r*sin(e.lock),'#ff264f9e',1)
+   for(const offset of e.role==='bastion'?[-.172,0,.172]:[0]){
+    const a=e.lock+offset;
+    let r=0;
+    while(r<218&&fits(e.x+r*cos(a),e.y+r*sin(a),1))r+=3;
+    line(e.x,e.y,e.x+r*cos(a),e.y+r*sin(a),(units[e.role]?.accent||pink)+'a9',1)
+   }
   }
   if(e.director){
    glow(e.x,e.y,38,pink,.57);
@@ -122,6 +133,13 @@ function drawRoads(){
    rect(-15,-8,3,16,'#94214c');c.restore()
   }
   sprite(e);
+  if(e.role&&(e.alert>0||e.hp<units[e.role].hp)){
+   const u=units[e.role];
+   for(let j=0;j<u.hp;j++){
+    const x=e.x+j*7-u.hp*3.5;
+    rect(x,e.y-18,8,4,ink);rect(x+1,e.y-17,5,2,j<e.hp?u.accent:'#41243e')
+   }
+  }
   if(e.director){
    seal(e.x,e.y,6,gold);plaque('VOSS',e.x,e.y-40,gold);
    rect(e.x-19,e.y-29,38,5,ink);rect(e.x-18,e.y-28,e.hp*4,3,pink)
@@ -144,7 +162,8 @@ function drawRoads(){
  }
  for(let e of fx)rect(e.x,e.y,e.size,e.size,e.col);
  for(let z of visible)drawVenue(z,true);
- if(data.rain&&(!activeSite||['square','river','market'].includes(activeSite.m.city))){
+ if(floorNow)paintFloor(true);
+ if(!floorNow&&data.rain&&(!activeSite||['square','river','market'].includes(activeSite.m.city))){
   for(let i=0;i<135;i++){
    const x=cam.x+wrap(i*638-100*T,vw),y=cam.y+wrap(i*127+T*210,vh);
    line(x,y,x-2,y+5,i%6?'#799be353':'#71cbff83',.6)
@@ -161,7 +180,9 @@ function world(){
  c=scene.getContext('2d');c.imageSmoothingEnabled=false;
  c.save();rect(0,0,vw,vh,ink);
  if(rail)drawRail();else{c.translate(-ox,-oy);drawRoads()}
- c.restore();c=ctx;c.imageSmoothingEnabled=false;c.drawImage(scene,0,0,W,H);
+ c.restore();c=ctx;c.imageSmoothingEnabled=false;
+ if(doorMove){doorFrame(ox,oy);return}
+ c.drawImage(scene,0,0,W,H);
  const edge=c.createRadialGradient(W/2,H/2,125,W/2,H/2,W*.61);edge.addColorStop(0,'#09032100');edge.addColorStop(1,sting>0?'#9605268c':'#06021b91');rect(0,0,W,H,edge);
  if(transition>0){c.globalAlpha=transition*3;rect(0,0,W,H,ink);c.globalAlpha=1}
  if(!rail)for(let p of floaters){

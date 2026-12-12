@@ -91,6 +91,8 @@ const deck=(()=>{
    case 'fire':case 'blast':case 'foe':
     v(type==='foe'?360:200,35,.23,.7,'triangle');hiss(type==='foe'?1100:2250,.22,.93);hiss(480,.29,.88);
     if(type==='blast'){hiss(850,.44,1.5);v(132,28,.46,.74)}break;
+   case 'door':v(70,32,.43,.13,'triangle');hiss(580,.41,.19);v(126,52,.21,.08,'sine',.34);air(fxBus,t+.32,970,.38,.14,'bandpass');break;
+   case 'crash':v(136,23,.39,.45,'triangle');hiss(260,.31,.8);hiss(2600,.17,.31);break;
    case 'rush':hiss(900,.34,.62);v(175,960,.25,.24,'triangle');break;
    case 'cut':hiss(1720,.15,.65);v(280,70,.15,.32,'triangle');break;
    case 'hit':hiss(275,.3,1.28);v(110,40,.2,.61);for(let i=0;i<5;i++)v(rand(300,820),85,.076,.17,'triangle',.021*i);break;
@@ -114,10 +116,10 @@ const deck=(()=>{
   const t=ac.currentTime,live=mode==='play';
   const speed=live&&rail?.aboard?sin(Math.PI*clamp((ride.t-waitAtStop)/travel,0,1)):0;
   const driving=live&&car?car.speed/415:0;
-  const air=live&&!rail&&data.rain&&(!activeSite||['market','river','square'].includes(activeSite.m.city));
+  const air=live&&!rail&&!floorNow&&data.rain&&(!activeSite||['market','river','square'].includes(activeSite.m.city));
   const set=(param,v)=>param.setTargetAtTime(v,t,.13);
-  set(bed.weather.gain,air ? .022 : 0);
-  set(bed.rumble.gain,live ? (rail?.aboard ? .072+.29*speed : .053) : 0);
+  set(bed.weather.gain,mode==='arrival'&&data.rain?.041:air ? .022 : 0);
+  set(bed.rumble.gain,mode==='arrival'?.18+.08*sin(arrival*.52):live ? (rail?.aboard ? .072+.29*speed : .053) : 0);
   set(bed.engine.gain,live&&car ? .021+.012*driving : .014*speed);
   const pitch=live&&car?41+driving*53:66+155*speed;
   set(bed.motor.frequency,pitch);set(bed.motor2.frequency,pitch*2.013);

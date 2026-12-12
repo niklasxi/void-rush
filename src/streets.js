@@ -82,7 +82,7 @@ function rooftop(b,z,R){
  tube(x+1,y+h-4,w-2,3,col);
  reflection(x+2,y+h,w-8,55,col,R);
  const mx=x+w/2,my=y+h-47;
- const txt=kind==='market'?shops[z.i]:kind==='ministry'?'VOSS':(['SODA','ECHO','LYRA','NIGHT OWL','OZONE','AXIS','GHOST','ATLAS','TANGRAM','MOTEL','CABLE','TAIKO','SLEEP','VELVET','LIFT'][b.seed%15]);
+ const txt=b.title||addresses[b.seed%addresses.length];
  if(w>75){
   const size=kind==='market'?1.65:1;
   stationSign(mx,my,min(w-10,max(58,txt.length*6*size+19)),'#110e2a','');
@@ -199,8 +199,9 @@ function autoSprite(v){
  c.save();c.translate(round(v.x),round(v.y));c.rotate(v.a);
  for(let d of [-1,1]){
   const y=8*d;
+  if(!v.hull)continue;
   poly([19,y-2,77,y-13,77,y+13,19,y+2],'#8ce9fc19');
-  glow(30,y,35,aqua,.17);glow(-19,y,19,pink,.39)
+  glow(30,y,35,aqua,.17);glow(-19,y,v.braking?30:19,pink,v.braking?.89:.28)
  }
  rect(-21,-10,44,23,'#04031aad');rect(-21,-10,42,20,ink);
  for(let d of [-1,1])for(let x of [-16,9])rect(x,d*11-2,8,4,ink);
@@ -210,9 +211,25 @@ function autoSprite(v){
  rect(-7,-7,13,14,col);rect(-6,-6,11,2,'#fffada88');
  rect(-18,-7,4,14,'#180b23');rect(-17,-6,1,12,col);
  for(let i=0;i<3;i++)rect(13+i*2,-6,1,11,ink+'65');
- for(let s of [-1,1]){rect(-21,s*7-3,3,6,pink);rect(19,s*7-3,2,5,white);rect(3,s*10-1,4,3,col)}
+ for(let s of [-1,1]){rect(-21,s*7-3,3,6,v.braking?'#fff5b5':v.hull?pink:ink);rect(19,s*7-3,2,5,v.hull?white:ink);rect(3,s*10-1,4,3,col)}
  if(car===v){glow(0,0,29,gold,.17);rect(-3,-6,3,12,ink)}
- c.restore()
+ if(v.braking)rect(-19,-4,2,8,'#ff334d');
+ if(v.hull<6){
+  const x=round(cos(v.damage)*16),y=round(sin(v.damage)*8);
+  for(let j=v.hull;j<6;j++){
+   const dx=x+(j*5%7)-3,dy=y+(j*7%5)-2;
+   rect(dx-2,dy-1,4,3,'#20162e');rect(dx-1,dy,2,1,'#8497ab')
+  }
+  if(v.hull<4){line(9,-6,11,0,white);line(11,0,8,4,aqua);line(11,0,15,2,ink)}
+ }
+ c.restore();
+ if(v.hull<3){
+  for(let j=0;j<5;j++){
+   const f=wrap(T*1.03+j/5,1),x=v.x+15*cos(v.a)+sin(7*f+j)*3-6*f,y=v.y+15*sin(v.a)-25*f;
+   c.globalAlpha=(1-f)*.67;circ(x,y,2+6*f,v.hull?'#9ea0bc':'#403d5a')
+  }
+  c.globalAlpha=1
+ }
 }
 // District-specific shopfronts and the public addresses at the crossings.
 function frontage(z){

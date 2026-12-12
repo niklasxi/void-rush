@@ -27,31 +27,40 @@ function populate(z,g){
   p.home={x:p.x,y:p.y};
   p.dest={x:p.x+span*dx*(j%3===0?-1:1),y:p.y+span*(1-dx)};
   if(!clearLine(p,p.dest,8))p.dest={x:p.x-30,y:p.y};
-  people.push(p)
+  resident(p)
  }
  for(let k=0;k<4;k++){
   const v=(k%2?1:-1);
-  traffic.push({x:x+R()*DX,y:y+700+v*22,a:v>0?0:Math.PI,vx:v*(70+R()*33),vy:0,color:coats[(i+k)%8]});
-  traffic.push({x:x+480-v*22,y:y+R()*DY,a:v*Math.PI/2,vy:v*(74+R()*35),vx:0,color:coats[(i+k+4)%8]})
+  traffic.push({x:x+[144,324,930,1325][k],y:y+700+v*22,a:v>0?0:Math.PI,vx:v*(70+R()*33),vy:0,color:coats[(i+k)%8]});
+  traffic.push({x:x+480-v*22,y:y+[170,344,921,1105][k],a:v*Math.PI/2,vy:v*(74+R()*35),vx:0,color:coats[(i+k+4)%8]})
  }
- if(!free(z)){
-  const a=agent(x+562,y+607,1,x+960,y+616,1,true),b=agent(x+410,y+914,0,x+410,y+770,1,true);
-  a.area=b.area=z
- }
+ if(!free(z))staffDistrict(z)
 }
 function talkTo(p){
- const z=tileAt(p),i=p.i;
+ const z=p.station!=null?zones[p.station]:tileAt(p),i=p.i;
  const done=(msg,options=[])=>{mode='talk';choice=0;talk={p,msg,options:[...options,['LEAVE',()=>{}]]};clearInput();deck.dim(true);deck.fx('tap')};
- if(i==null)return done(localVoices(p,z));
+ if(p.station!=null){
+  return done(rumors[p.line],[
+   ['FIND '+z.contact.name,()=>track({point:z.contact,text:'FIND '+z.contact.name})],
+   ['MARK '+z.m.title,()=>track({point:z.gate,text:z.m.title})]
+  ])
+ }
+ if(i==null){
+  const area=z.stop?z:zones[nearestStop(floorNow?.b.door||p).i];
+  return done(localVoices(p,z),[
+   ['DIRECTIONS TO U1',()=>track({point:area.stop,text:'U1  /  '+area.name})],
+   ['FIND A CLINIC',()=>track({point:area.shop,text:'NIGHT CLINIC'})]
+  ])
+ }
  const prev=(i+7)%8,b=1<<i,dest=zones[(i+1)%8];
  const actions=[];
  const accepted=!!(run.picked&b);
  if(run.picked&1<<prev)actions.push(['DELIVER  +60 CR',()=>{
-  run.picked&=~(1<<prev);run.sent|=1<<prev;run.credits+=60;pin=null;announce('DELIVERED   /   +60 CR');deck.fx('clear')
+  run.picked&=~(1<<prev);run.sent|=1<<prev;run.credits+=60;clearDestination(p);announce('DELIVERED   /   +60 CR');deck.fx('clear')
  }]);
- if(!free(z))actions.push(['MARK '+z.m.title,()=>{pin={point:z.gate,text:z.m.title};notify('VENUE MARKED   /   FOLLOW GOLD')}]);
+ if(!free(z))actions.push(['MARK '+z.m.title,()=>{track({point:z.gate,text:z.m.title})}]);
  if(!(run.sent&b))actions.push([(accepted?'TRACK ':'COURIER TO ')+dest.name,()=>{
-  run.picked|=b;pin={point:dest.contact,text:'FIND '+dest.contact.name};notify('DELIVER TO '+dest.contact.name+' IN '+dest.name)
+  run.picked|=b;track({point:dest.contact,text:'FIND '+dest.contact.name});notify('DELIVER TO '+dest.contact.name+' IN '+dest.name)
  }]);
  run.met|=b;save();
  done((run.picked&1<<prev?'You made it. I was beginning to worry. ':free(z)?contacts[i][3]:contacts[i][1])+(run.sent&b?'':' Courier job. '+contacts[i][2]),actions)
@@ -69,22 +78,25 @@ function transmit(z){
  if(!ready(z))return notify('WARDENS STILL HOLD '+z.m.title);
  if(z.i===8){
   if(run.open!==255)return notify('LINK ALL EIGHT DISTRICTS FIRST');
-  run.won=true;pin=null;radioLock=false;deck.play(0);mode='victory';choice=0;clearInput()
+  run.won=true;pin=lastPin=focus=null;gps=[];radioLock=false;deck.play(0);mode='victory';choice=0;clearInput()
  }else{
   run.open|=1<<z.i;run.credits+=100;hero.hp=hero.maxHp;saveStop(z.i);
-  pin={point:z.stop,text:'U1  /  '+z.name,auto:true};announce(z.name+' IS FREE   /   +100 CR',4);
+  announce(z.name+' IS FREE   /   +100 CR',4);
   if(!radioLock)deck.play(run.open===255?0:9);
-  if(run.open===255){pin={point:zones[8].gate,text:'THE MINISTRY'};notify('THE MINISTRY IS EXPOSED   /   REACH AXIOM',6)}
+  if(run.open===255){notify('THE MINISTRY IS EXPOSED   /   REACH AXIOM',6)}
  }
  for(const e of enemies)if(e.patrol&&(e.area===z||run.won))e.hp=0;
  reclaim(z);heat=0;shots=[];guidance=0;deck.fx('clear');save()
 }
 function defeated(e){
  alarm(hero,1);run.credits+=e.patrol?2:5;
+ if(floorNow&&e.tenant&&!enemies.some(o=>o.hp>0)){
+  (run.secured??=[]).push(floorNow.id);notify('FLOOR CLEAR')
+ }
  if(e.zone){
   if(e.director){announce('VOSS HAS FALLEN');deck.fx('clear')}
   run.defeated.push(e.id);
-  if(ready(e.zone)){deck.fx('ok');pin={point:e.zone.goal,text:'BROADCAST'};notify('RELAY EXPOSED   /   E TO BROADCAST');guidance=0}
+  if(ready(e.zone)){deck.fx('ok');notify('RELAY EXPOSED   /   E TO BROADCAST');guidance=0}
  }
  save()
 }
@@ -94,35 +106,8 @@ function alarm(p,n){
  cooling=8
 }
 function hurt(a,type){
- if(car&&car.hull>0){car.hull--;shock=3;hero.inv=.6;if(!car.hull){leaveCar();notify('ENGINE DOWN')}return}
+ if(car){carHit(car,90,{x:car.x-cos(a)*17,y:car.y-sin(a)*17});return}
  damage(hero,a,type)
-}
-function drive(dt){
- const v=car,{x,y}=vec();
- if(x||y){
-  const turn=atan2(y,x)-v.a;
-  v.a+=clamp(atan2(sin(turn),cos(turn)),-6*dt,6*dt);
-  v.speed=min(415,v.speed+dt*362)
- }else v.speed=max(0,v.speed-dt*295);
- if(keys.Space)v.speed=max(0,v.speed-dt*1080);
- let px=v.x,py=v.y;
- const dx=cos(v.a)*v.speed*dt,dy=sin(v.a)*v.speed*dt;
- if(fits(px+dx,py,22)&&!place({x:px+dx,y:py}))v.x+=dx;
- if(fits(v.x,py+dy,22)&&!place({x:v.x,y:py+dy}))v.y+=dy;
- if(v.speed>130&&hypot(v.x-px,v.y-py)<v.speed*dt*.3){v.speed*=.19;shock=3;sparks(v);deck.fx('hit')}
- Object.assign(hero,{x:v.x,y:v.y,a:v.a});
- for(const e of enemies)if(e.hp>0&&near(v,e,24)&&v.speed>135&&e.stun<=0&&clearLine(v,e)){
-  damage(e,v.a,'RUSH');v.speed*=.73
- }
-}
-function leaveCar(){
- for(let n=0;n<16;n++){
-  let a=car.a+Math.PI/2+n*TAU/16,x=car.x+cos(a)*32,y=car.y+sin(a)*32;
-  if(fits(x,y)&&clearLine(car,{x,y},7)){
-   Object.assign(hero,{x,y,inv:1});car.speed=0;car=null;deck.fx('swap');guidance=0;return
-  }
- }
- notify('MOVE INTO OPEN SPACE')
 }
 function enterCar(v){
  car=v;v.hull??=6;v.speed=0;Object.assign(hero,{x:v.x,y:v.y,rush:0});
@@ -133,45 +118,51 @@ function actions(){
  if(car)return {text:'EXIT CAR',act:leaveCar};
  const z=tileAt(hero),p=hero;
  const use=(text,act)=>({text,act});
- if(!free(z)&&near(p,z.goal,32)&&clearLine(p,z.goal))return use('BROADCAST',()=>transmit(z));
- if(z.stop){
-  if(near(p,z.contact,41))return use('TALK TO '+z.contact.name,()=>talkTo(z.contact));
+ const access=buildingAction();if(access)return access;
+ if(!floorNow&&!free(z)&&near(p,z.goal,32)&&clearLine(p,z.goal))return use('BROADCAST',()=>transmit(z));
+ if(!floorNow&&z.stop){
+  if(near(p,z.contact,41)&&clearLine(p,z.contact))return residentAction(z.contact);
   if(abs(p.x-z.stop.x)<59&&p.y-z.stop.y>=-51&&p.y-z.stop.y<=20)return use('U1  /  PLATFORM',()=>enterStation(z.stop));
   if(near(p,z.shop,36))return use('NIGHT CLINIC',()=>supplies(z));
   if(!(run.tapes&1<<z.i)&&near(p,z.tape,37))return use('RECOVER TAPE',()=>{
-   run.tapes|=1<<z.i;run.credits+=40;deck.play(z.i+1);announce(tracks[z.i+1].name+'   /   +40 CR');save();pin=null
+   run.tapes|=1<<z.i;run.credits+=40;deck.play(z.i+1);announce(tracks[z.i+1].name+'   /   +40 CR');save();clearDestination(z.tape)
   })
  }
  const d=getDrop();
  if(d)return use('SWAP  /  '+gear[d.w].name+' '+d.n,swap);
- const v=vehicles.find(q=>q.hull!==0&&near(q,p,40)&&clearLine(p,q));
- if(v)return use('DRIVE',()=>enterCar(v));
- const n=people.find(q=>near(q,p,27)&&clearLine(p,q));
- if(n)return use('TALK TO '+n.name,()=>talkTo(n));
+ const v=nearbyAuto();
+ if(v)return autoAction(v);
+ let best=null,dd=30;
+ for(const n of people)if(n.i==null&&near(n,p,dd)&&clearLine(p,n)){dd=dist(n,p);best=n}
+ if(best)return residentAction(best);
  return null
 }
 function interact(){
- if(mode!=='play')return;
+ if(mode!=='play'||doorMove)return;
  if(rail)return railAction();
  const a=actions();
  if(a)a.act();else notify('MOVE CLOSER TO INTERACT',1.25)
 }
+let lastPin=null;
+function clearDestination(p){
+ if(pin?.point===p){pin=focus=null;gps=[];guidance=0}
+ if(lastPin?.point===p)lastPin=null
+}
+function track(destination){
+ lastPin=pin=destination;guidance=0;deck.fx('tap');
+ notify('TRACKING  /  '+pin.text,1.8)
+}
+function toggleRoute(){
+ if(pin){lastPin=pin;pin=null;guidance=0;focus=null;gps=[];notify('ROUTE HIDDEN',1.8)}
+ else if(lastPin)track(lastPin);
+ else openPanel('map')
+}
 function updateGPS(){
- guidance=.32;if(rail)return;
+ guidance=.32;if(rail||floorNow){focus=null;gps=[];return}
  const z=tileAt(hero);
- if(pin?.auto&&tileAt(pin.point)!==z)pin=null;
- if(pin&&near(hero,pin.point,22)&&pin.point!==z.stop&&pin.point!==z.goal&&pin.point!==z.gate)pin=null;
- focus=pin;
- if(!focus){
-  if(activeSite&&!free(z)){
-   const left=z.guards.filter(e=>e.hp>0).sort((a,b)=>dist(hero,a)-dist(hero,b));
-   focus={text:left.length?'WARDENS  /  '+left.length:'BROADCAST',point:left[0]||z.goal}
-  }else if(activeSite)focus={point:z.gate,text:'EXIT TO STREET'};
-  else if(run.open===255&&!run.won)focus={point:zones[8].gate,text:'THE MINISTRY'};
-  else if(!z.stop&&!run.won)focus={point:z.gate,text:'THE MINISTRY'};
-  else if(!free(z)&&z.stop)focus=run.met&1<<z.i?{point:z.gate,text:z.m.title}:{point:z.contact,text:'TALK TO '+z.contact.name};
-  else if(!run.won)focus={point:nearestStop(hero),text:'U1  /  NEXT DISTRICT'}
- }
+ if(pin&&near(hero,pin.point,23)){pin=null;lastPin=null}
+ // Navigation is opt-in. The radar and objective header take over indoors.
+ focus=activeSite?null:pin;
  gps=[];
  if(focus){
   const dest=tileAt(focus.point);
@@ -187,41 +178,19 @@ function updateGPS(){
  }
  if(focus&&!gps.length)gps=[focus.point]
 }
-function patrol(dt){
- cooling-=dt;patrolTime-=dt;
- if(cooling<0&&heat){cooling=3;heat--}
- if(!heat||patrolTime>0||activeSite||run.won||free(tileAt(hero)))return;
- patrolTime=5;
- if(enemies.filter(e=>e.patrol&&e.hp&&near(e,hero,320)).length>=heat+1)return;
- for(let j=0;j<16;j++){
-  const a=rand(0,TAU),p={x:hero.x+cos(a)*267,y:hero.y+sin(a)*267};
-  if(!fits(p.x,p.y,11)||place(p)||free(tileAt(p)))continue;
-  const e=agent(p.x,p.y,heat>2?1:0,null,null,1,true);
-  e.area=tileAt(p);e.alert=5;e.target={x:hero.x,y:hero.y};e.reinforcement=true;break
- }
-}
 function streetLife(dt){
- for(const v of traffic){
-  v.x=wrap(v.x+v.vx*dt,WX);v.y=wrap(v.y+v.vy*dt,WY);
-  if(car&&near(v,hero,31)&&!hero.inv){shock=2;car.speed*=.63;hero.inv=.45}
- }
- if(rail)return;
- for(const n of people){
-  if(!near(n,hero,545))continue;
-  const panic=(heat>0||car)&&near(n,hero,110);
-  if(!panic&&(n.wait>0||near(n,hero,23))){n.wait-=dt;if(near(n,hero,23))n.a=angle(n,hero);continue}
-  if(!panic&&dist(n,n.dest)<3){[n.home,n.dest]=[n.dest,n.home];n.wait=rand(.3,4);continue}
-  n.a=panic?angle(hero,n):angle(n,n.dest);
-  const step=dt*(panic?88:21);
-  const x=n.x,y=n.y;move(n,cos(n.a)*step,sin(n.a)*step,6);
-  if(x===n.x&&y===n.y&&!panic){n.dest={x:n.x+rand(-54,54),y:n.y+rand(-42,42)};n.wait=1}
-  n.walk+=step*.2
- }
+ if(!floorNow)trafficStep(dt);
+ tickResidents(dt)
 }
 function moveCamera(dt){
  let u=car?cos(hero.a)*65:touchMode?cos(hero.a)*24:clamp((ptr.x-W/2)*.103,-61,61);
  let v=car?sin(hero.a)*37:touchMode?sin(hero.a)*18:clamp((ptr.y-H/2)*.1,-34,34);
  const k=1-Math.exp(-dt*(car?14:11));
+ if(floorNow){
+  const center=(v,w,b)=>b+56<w?(b-w)*.5:clamp(v-w/2,-28,b-w+28);
+  cam.x+=(center(hero.x+u*.48,vw,floorNow.w)-cam.x)*k;
+  cam.y+=(center(hero.y+v*.48,vh,floorNow.h)-cam.y)*k;return
+ }
  cam.x+=(clamp(hero.x+u-vw/2,-22,WX-vw+22)-cam.x)*k;
  cam.y+=(clamp(hero.y+v-vh/2,-22,WY-vh+22)-cam.y)*k
 }
@@ -230,6 +199,7 @@ function update(dt){
  if(mode==='dead'){animateFx(dt);return}
  if(mode!=='play')return;
  lineTime+=dt;elapsed+=dt;transition=max(0,transition-dt);bannerTime-=dt;noticeTime-=dt;
+ if(doorMove){crossDoor(dt);return}
  streetLife(dt);
  if(rail){stepTrain(dt);return}
  if(freeze>0){freeze-=dt;return}
@@ -245,32 +215,34 @@ function update(dt){
  if(site!==activeSite){
   activeSite=site;guidance=0;
   if(site){
-   if(pin?.point===z.gate)pin=null;
+   gps=[];focus=null;
+   clearDestination(z.gate);
+   if(notice.startsWith('TRACKING'))noticeTime=0;
    announce(z.m.title,1.7);
    if(z.i===8)notify(run.open!==255?'MINISTRY LOCK   /   FREE ALL EIGHT SIGNALS':'END THE DIRECTORATE   /   FIND VOSS',4);
    if(!radioLock&&!free(z))deck.play(z.i===8?4:z.i+1);
    hero.inv=max(.8,hero.inv)
   }
  }
- moveCamera(dt);patrol(dt);
+ moveCamera(dt);
+ if(!floorNow)patrol(dt);else if((cooling-=dt)<0&&heat){cooling=3;heat--}
  if(guidance<=0)updateGPS();
- if(!car&&z.stop&&abs(hero.x-z.stop.x)<40&&hero.y>z.stop.y+8&&hero.y<z.stop.y+17&&vec().y>.6){
+ if(!car&&!floorNow&&z.stop&&abs(hero.x-z.stop.x)<40&&hero.y>z.stop.y+8&&hero.y<z.stop.y+17&&vec().y>.6){
   enterStation(z.stop);return
  }
- for(const e of enemies)if(e.hp>0&&near(e,hero,465)&&mode==='play'){
+ for(const e of enemies)if(e.hp>0&&mode==='play'){
+  if(!near(e,hero,465)){if(e.patrol&&!e.reinforcement)offDuty(e,dt);continue}
   if(e.zone&&e.zone!==activeSite&&!e.alert)continue;
   guard(e,dt)
  }
  for(let b of shots){
   b.t-=dt;b.x+=dt*b.vx;b.y+=dt*b.vy;
   if(!fits(b.x,b.y,.6)){sparks(b,4);b.t=0;continue}
-  if(b.enemy){
-   if(hero.rush<=0&&dist(hero,b)<(car?16:7)){hurt(b.a,'shot');b.t=0}
-  }else for(let p of enemies)if(p.hp>0&&near(p,b,10)){damage(p,b.a,'shot');b.t=0;break}
+  if(hitTarget(b))b.t=0;
  }
  shots=shots.filter(b=>b.t>0);
  if(pools.length>130)pools.splice(0,20);
- if(enemies.length>190)enemies=enemies.filter(e=>!e.reinforcement||e.hp>0&&near(hero,e,660))
+
 }
 
 
@@ -282,10 +254,11 @@ function reclaim(z){
   if(j%2||j>=15)return;
   const [a,b]=z.m.foes[j],p={x:a+z.site.x,y:b+z.site.y};
   const shift=[{x:p.x+38,y:p.y},{x:p.x,y:p.y+30},{x:p.x-30,y:p.y},{x:p.x,y:p.y-30}].find(q=>clearLine(p,q,8));
-  people.push({...p,home:p,dest:shift||p,look:(j+z.i)%8,name:handles[(j+z.i)%16],walk:j,a:j*1.27,wait:2,line:j%8,local:z})
+  resident({...p,home:p,dest:shift||p,look:(j+z.i)%8,name:handles[(j+z.i)%16],walk:j,a:j*1.27,wait:2,line:j%8,local:z})
  });
 }
 function localVoices(n,z){
+ if(n.story)return n.story;
  if(n.local)return [
   'Nix has the night show now. She takes requests until sunrise.',
   'Every seat on this old train has a name again.',

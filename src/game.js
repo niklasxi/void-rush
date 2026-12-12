@@ -4,7 +4,7 @@ function clearInput(){
  ptr.l=ptr.r=false;ptr.tap=ptr.cut=0;sticks.move=sticks.aim=null;
 }
 function stainDot(x,y,r,color){
- const z=tileAt({x,y});if(!z.stains)z.stains=surface(DX,DY);const g=z.stains.getContext('2d');x-=z.x;y-=z.y;g.fillStyle=color;
+ const z=floorNow||tileAt({x,y});if(!z.stains)z.stains=surface(z.w||DX,z.h||DY);const g=z.stains.getContext('2d');x-=z.x;y-=z.y;g.fillStyle=color;
  for(let i=-r;i<=r;i++){
   const w=round(sqrt(r*r-i*i));g.fillRect(round(x)-w,round(y)+i,2*w+1,1)
  }
@@ -37,19 +37,20 @@ function note(p,str,col=white){floaters.push({x:p.x,y:p.y-14,t:.68,str,col})}
 function damage(p,a,how){
  if(p.inv>0||p.hp<=0||rail||mode!=='play')return;
  p.hp--;const me=p===hero;
+ if(p.patrol){alarm(hero,1);p.target={x:hero.x,y:hero.y}}
  splatter(p,a,p.hp<=0);
  shock=max(shock,me?6:3);freeze=max(freeze,me?.056:.034);
  deck.fx('hit');
  if(p.hp>0){
   if(me){p.inv=1.25;sting=.5}
-  else {p.stun=p.director ? .145 : .38;p.wind=0;p.alert=2;note(p,p.director?'VOSS':'BREAK',gold);sparks(p)}
+  else {p.stun=p.director?.145:p.role?.22:.38;p.wind=p.burst=0;p.alert=3;note(p,p.director?'VOSS':units[p.role]?.name||'BREAK',gold);sparks(p)}
   return
  }
- if(bodies.length>160)bodies.shift();bodies.push({x:p.x,y:p.y,a:a+rand(-.45,.45),kind:p.kind,bend:random()>.5?1:-1,slide:how==='RUSH'?188:112,dir:a,spin:rand(-2,2)});
+ if(bodies.length>160)bodies.shift();bodies.push({x:p.x,y:p.y,a:a+rand(-.45,.45),kind:p.kind,role:p.role,bend:random()>.5?1:-1,slide:how==='RUSH'?188:112,dir:a,spin:rand(-2,2)});
  if(me){
   mode='dead';delay=.31;sting=.8;deck.fx('down');clearInput();return
  }
- let w=p.kind===0?0:p.kind===1?1:3;
+ let w=p.role==='viper'?3:p.role==='bastion'?2:p.kind===0?0:p.kind===1?1:3;
  if(w)drops.push({x:p.x,y:p.y,w,n:gear[w].max});
  combo=meter>0?combo+1:1;bestCombo=max(bestCombo,combo);meter=3.4;
  const bonus=how==='RUSH'?500:how==='CUT'?400:250,pts=bonus*min(8,combo);
@@ -58,21 +59,24 @@ function damage(p,a,how){
  defeated(p);
 }
 function scatter(p,a,enemy){
- let n=(!enemy&&p.weapon===2)?6:1;
+ let n=enemy?(p.role==='bastion'?3:1):p.weapon===2?6:1;
  for(let j=0;j<n;j++){
-  let ang=a+(n===6?(j-2.5)*.084:(!enemy&&p.weapon===3?rand(-.048,.048):0));
-  const speed=enemy?155+(p.pace||0)*9:508;
+  let ang=a+(n===3?(j-1)*.172:n===6?(j-2.5)*.084:(!enemy&&p.weapon===3?rand(-.048,.048):0));
+  const speed=enemy?(p.role?209:155+(p.pace||0)*9):508;
   shots.push({x:p.x,y:p.y,a:ang,vx:cos(ang)*speed,vy:sin(ang)*speed,enemy,t:n===6?.47:1.6})
  }
  p.fire=.09;
  if(!enemy){
-  alarm(p,1);p.ammo--;p.attack=gear[p.weapon].rate;shock=max(shock,p.weapon===2?2.7:1.25);
+  alarm(p,1);scareStreet(p,140);p.ammo--;p.attack=gear[p.weapon].rate;shock=max(shock,p.weapon===2?2.7:1.25);
   for(let e of enemies)if(e.hp>0&&dist(e,p)<(p.weapon===2?135:96)&&!e.alert){e.target={x:p.x,y:p.y};e.alert=1.6}
  }
  deck.fx(enemy?'foe':n===6?'blast':'fire')
 }
 function strike(){
  hero.swing=.17;hero.attack=.235;deck.fx('cut');
+ for(const n of people)if(!n.down&&near(n,hero,36)&&cos(angle(hero,n)-hero.a)>-.08&&clearLine(hero,n))hitResident(n,hero.a,'CUT');
+ const v=nearbyAuto();
+ if(v&&cos(angle(hero,v)-hero.a)>.05){carHit(v,65,hero);incident(v)}
  for(let p of enemies)if(p.hp>0&&dist(p,hero)<36&&cos(angle(hero,p)-hero.a)>-.08&&clearLine(hero,p))damage(p,hero.a,'CUT')
 }
 function getDrop(){
@@ -96,7 +100,7 @@ function vec(){
  let m=hypot(x,y)||1;return {x:x/m,y:y/m}
 }
 function dash(){
- const p=hero;if(p.cd>0||mode!=='play'||rail||car)return;
+ const p=hero;if(p.cd>0||mode!=='play'||rail||car||doorMove)return;
  aim(p);
  let {x,y}=vec();p.dir=x||y?atan2(y,x):p.a;
  p.cd=1.25;p.rush=.145;p.inv=max(p.inv,.215);p.attack=0;
@@ -109,6 +113,11 @@ function aim(p){
  else if(sticks.aim)p.a=atan2(sticks.aim.dy,sticks.aim.dx);
  else if(x||y)p.a=atan2(y,x);
 }
+function stride(p,x,y,dt){
+ const moved=hypot(p.x-x,p.y-y);
+ p.gait+=((moved>.01?1:0)-p.gait)*(1-Math.exp(-dt*17));
+ p.walk+=moved*.108
+}
 function player(dt){
  let p=hero,{x,y}=vec();
  aim(p);
@@ -118,14 +127,18 @@ function player(dt){
   p.rush=max(0,p.rush-dt);
   trails.push({x:p.x,y:p.y,t:.15});
   walkHero(dt*548*cos(p.dir),dt*548*sin(p.dir));
+  for(const n of people)if(!n.down&&!p.hits.has(n)&&near(p,n,18)&&clearLine(p,n)){
+   hitResident(n,p.dir,'RUSH');p.hits.add(n)
+  }
   for(let e of enemies)if(e.hp>0&&!p.hits.has(e)&&dist(p,e)<19&&clearLine(p,e)){
    damage(e,p.dir,'RUSH');p.hits.add(e)
   }
  }else{
-  const speed=activeSite?132:162;
-  walkHero(x*speed*dt,y*speed*dt);
+  const speed=activeSite||floorNow?132:162;
+  const ox=p.x,oy=p.y;
+  walkHero(x*speed*dt,y*speed*dt);stride(p,ox,oy,dt);
   if(x||y){
-   p.walk+=dt*17;p.step-=dt;
+   p.step-=dt;
    if(data.blood===2&&pools.some(b=>dist(p,b)<b.r+4))p.bloody=1.55;
    if(p.step<=0&&p.bloody>0){
     p.step=.126;let o=sin(p.walk)>0?3:-3;stainDot(p.x-o*y,p.y+o*x,2,'#aa0327b5')
@@ -138,25 +151,36 @@ function player(dt){
  }
 }
 function guard(e,dt){
- if(e.patrol&&(!heat||free(tileAt(hero)))){e.alert=e.wind=0;e.target=null}
+ const idle=e.patrol&&(!heat||free(tileAt(hero))||activeSite);
+ if(idle){e.alert=e.wind=e.burst=0;e.target=null}
  for(let k of ['attack','fire','notify','stun','swing','cd'])e[k]=max(0,e[k]-dt);
  if(e.stun>0)return;
- const d=dist(e,hero),a=angle(e,hero),ranged=e.kind===1;
- const visible=(!e.patrol||heat>0&&!free(tileAt(hero)))&&d<(e.alert?224:ranged?169:125)&&clearLine(e,hero);
+ if(idle){walkBeat(e,dt);return}
+ const d=dist(e,hero),a=angle(e,hero),ranged=e.kind===1,unit=units[e.role];
+ const visible=d<(e.alert?224:unit?unit.reach:ranged?169:125)&&clearLine(e,hero);
+ if(e.burst>0){
+  e.follow-=dt;
+  if(e.follow<=0){scatter(e,e.lock,true);e.burst--;e.follow=.114}
+  return
+ }
  if(visible){
   if(!e.alert){e.notify=.48;e.cd=max(.26,e.cd)}
   e.alert=2.2;e.target={x:hero.x,y:hero.y};e.a=a
  }else e.alert=max(0,e.alert-dt);
+ if(e.patrol){
+  if(e.alert)e.chasing=true;
+  else if(!e.wind){walkBeat(e,dt);return}
+ }
  if(e.wind>0){
   e.wind-=dt;
   if(e.wind<=0){
-   if(ranged){scatter(e,e.lock,true);e.attack=1.07-(e.pace||0)*.08}
+   if(ranged)discharge(e);
    else {e.swing=.17;e.attack=.57;if(d<26&&visible)hurt(a,'CUT')}
   }
   return
  }
  if(visible&&e.cd<=0&&e.attack<=0&&(ranged||d<21)){
-  e.wind=ranged?.50-(e.pace||0)*.04:.138;e.lock=a;
+  e.wind=unit?unit.charge:ranged?.50-(e.pace||0)*.04:.138;e.lock=a;
   if(ranged)deck.fx('warn');return
  }
  let target=e.alert?e.target:e.dest;
@@ -170,9 +194,9 @@ function guard(e,dt){
   e.route=.135;e.next=shortPath(e,target);
  }
  const dir=angle(e,e.next);if(!visible)e.a=dir;
- const sp=(e.alert?(e.kind===0?64+(e.pace||0)*5:e.director?99:e.kind===2?55:39):21)*dt;
+ const sp=(e.alert?(unit?unit.speed:e.kind===0?64+(e.pace||0)*5:e.director?99:e.kind===2?55:e.patrol?61:39):21)*dt;
  let dx=cos(dir)*sp,dy=sin(dir)*sp;
- for(let o of enemies)if(o!==e&&o.hp>0&&dist(o,e)<16){
+ for(let o of enemies)if(o!==e&&o.hp>0&&near(o,e,16)){
   let away=angle(o,e);dx+=cos(away)*dt*27;dy+=sin(away)*dt*27
  }
  move(e,dx,dy);e.walk+=sp*.16;

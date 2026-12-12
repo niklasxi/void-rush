@@ -4,15 +4,17 @@ const DX=1680,DY=1280,WX=3*DX,WY=3*DY;
 const positions=[[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[0,2],[0,1],[1,1]];
 const hues=['#ff3475','#ff8a30','#b262ff','#15e8e4','#ff64ad','#40b7ff','#f4bd44','#00eda8','#ef264f'];
 const shops=['REDLINE','COIL WORKS','HALO MOTEL','VECTOR LAB','SOFT PINK','LOW TIDE','CINDER CO','AFTERLIFE','MINISTRY'];
-const stations=[],zones=[],roofs=[],blocks=[],spatial=new Map(),vehicles=[],traffic=[],people=[],caches=[];
-const grid=10,cols=WX/grid,rows=WY/grid,terrain=new Uint8Array(cols*rows),motorGrid=new Uint8Array(cols*rows);
+const stations=[],zones=[],roofs=[],vehicles=[],traffic=[],caches=[];
+let people=[],blocks=[],spatial=new Map();
+const grid=10,cols=WX/grid,rows=WY/grid,motorGrid=new Uint8Array(cols*rows);
+let terrain=new Uint8Array(cols*rows);
 const near=(a,b,d)=>abs(a.x-b.x)<d&&abs(a.y-b.y)<d&&dist(a,b)<d;
 const inside=(p,b,m=0)=>p.x>b.x-m&&p.y>b.y-m&&p.x<b.x+b.w+m&&p.y<b.y+b.h+m;
-const tileAt=p=>zones[[0,1,2,7,8,3,6,5,4][clamp(floor(p.y/DY),0,2)*3+clamp(floor(p.x/DX),0,2)]];
+const tileAt=p=>floorNow?.z||zones[[0,1,2,7,8,3,6,5,4][clamp(floor(p.y/DY),0,2)*3+clamp(floor(p.x/DX),0,2)]];
 const free=z=>z.i===8?run.won:!!(run.open&1<<z.i);
 const count=n=>n.toString(2).split('1').length-1;
 const ready=z=>!z.guards.some(e=>e.hp>0);
-const place=p=>{const z=tileAt(p);return inside(p,z.site)?z:null};
+const place=p=>{if(floorNow)return null;const z=tileAt(p);return inside(p,z.site)?z:null};
 let activeSite=null,car=null,rail=null,heat=0,cooling=0,patrolTime=0,pin=null,focus=null,gps=[],guidance=0;
 function obstruct(gridMap,x,y,w,h,r){
  const l=max(0,Math.ceil((x-5-r)/grid)),end=min(cols-1,floor((x+w+r-5)/grid));
@@ -25,7 +27,7 @@ function solid(x,y,w,h){
   for(let j=floor((y-26)/96);j<=floor((y+h+26)/96);j++){
    const k=i+j*100;if(!spatial.has(k))spatial.set(k,[]);spatial.get(k).push(b)
   }
- obstruct(terrain,x,y,w,h,7);obstruct(motorGrid,x,y,w,h,22)
+ obstruct(terrain,x,y,w,h,7);if(!floorNow)obstruct(motorGrid,x,y,w,h,22)
 }
 function fits(x,y,r=7){
  if(x<r||x>WX-r||y<r||y>WY-r)return false;
@@ -34,8 +36,8 @@ function fits(x,y,r=7){
  return true
 }
 function move(p,dx,dy,r=7){
- if(fits(p.x+dx,p.y,r))p.x+=dx;
- if(fits(p.x,p.y+dy,r))p.y+=dy
+ if(dx&&fits(p.x+dx,p.y,r)&&!touchingAuto(p.x+dx,p.y,r))p.x+=dx;
+ if(dy&&fits(p.x,p.y+dy,r)&&!touchingAuto(p.x,p.y+dy,r))p.y+=dy
 }
 function walkHero(dx,dy){move(hero,dx,dy)}
 function clearLine(a,b,r=0){
@@ -113,7 +115,7 @@ function buildCity(){
   if(i<8){
    z.stop={x:x+240,y:y+gY+38,i,line:'U1',name:z.name,dest:maps[(i+1)%8].name,color:z.color};
    stations.push(z.stop);
-   z.contact={x:x+313,y:y+gY-7,i,name:contacts[i][0],a:2.4,walk:0,look:i};
+   z.contact=resident({x:x+313,y:y+gY-7,i,name:contacts[i][0],a:2.4,walk:0,look:i});
    z.shop={x:x+133,y:y+gY-40,i};
    z.tape={x:x+[1355,836,804,1183,361,1400,260,815][i],y:y+[998,916,1170,963,994,1036,972,1088][i],i};
    caches.push(z.tape);
@@ -153,15 +155,21 @@ function buildCity(){
   obstruct(motorGrid,sx,sy,w,h,1);
   z.blocks=[...z.walls,...m.props.map(p=>p.slice(1))].map(([x,y,w,h])=>({x,y,w,h}));
   for(let b of z.blocks)solid(sx+b.x,sy+b.y,b.w,b.h);
+  // Keep the original save IDs. The deeper rooms get the specialists.
+  let ranks=0;
   m.foes.forEach(([a,b,k,u,v],j)=>{
    const e=agent(sx+a,sy+b,k,u&&sx+u,v&&sy+v,m.pace??i);
    e.id=i*100+j;e.zone=z;
    if(i===8&&j===19){e.director=true;e.kind=2;e.hp=9;e.pace=4;z.director=e}
+   if(e.kind===1&&dist(e,gate)>270&&ranks<(i===8?4:i<2?1:2)){
+    specialize(e,(ranks++ + (i===1?1:0))%2?'bastion':'viper')
+   }
    if(free(z)||run.defeated.includes(e.id))e.hp=0;z.guards.push(e)
   });
   for(const [a,b,w] of m.loot)drops.push({x:sx+a,y:sy+b,w,n:gear[w].max});
   populate(z,gY);if(free(z))reclaim(z)
  }
+ initFleet();openBlocks()
 }
 function bakeSite(z){
  if(z.pic)return;

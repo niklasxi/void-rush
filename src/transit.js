@@ -21,8 +21,9 @@ function onboard(){
  return service(rail.i,t)
 }
 function spawn(aboard){
+ restoreStreet();doorMove=null;
  const i=run.station;
- hero={x:0,y:0,a:-Math.PI/2,walk:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:1,ammo:gear[1].max};
+ hero={x:0,y:0,a:-Math.PI/2,walk:0,gait:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:1,ammo:gear[1].max};
  hero.maxHp=hero.hp=5+run.bonus+(data.armor?4:0);
  mode='play';choice=0;fromPause=false;clearInput();car=activeSite=null;
  fx=[];shots=[];trails=[];floaters=[];heat=cooling=patrolTime=freeze=sting=shock=delay=meter=0;
@@ -44,7 +45,7 @@ function enterStation(s){
   z.stains=null;bodies=bodies.filter(b=>!inside(b,z.site));
   pools=pools.filter(p=>!inside(p,z.site))
  }
- if(pin?.point===s)pin=null;saveStop(s.i);rail={aboard:false,i:s.i};ride=timetable(s.i);
+ clearDestination(s);saveStop(s.i);rail={aboard:false,i:s.i};ride=timetable(s.i);
  Object.assign(hero,{x:0,y:79,a:Math.PI/2,rush:0,fire:0,swing:0});
  transition=.24;heat=0;fx=[];shots=[];trails=[];floaters=[];
  clearInput();deck.fx('swap');if(!radioLock)deck.play(0)
@@ -52,13 +53,24 @@ function enterStation(s){
 function toStreet(i){
  rail=ride=null;transition=.24;
  const s=stations[i];saveStop(i);
- Object.assign(hero,{x:s.x,y:s.y-34,a:-Math.PI/2,inv:1,rush:0});
+ Object.assign(hero,{...safeLanding({x:s.x,y:s.y-34}),a:-Math.PI/2,inv:1,rush:0});
  activeSite=null;clearInput();guidance=0;updateGPS();moveCamera(1);
- if(pin?.point===s)pin=null;
+ clearDestination(s);
  if(run.won&&!pin)notify('FREE VEYRA   /   U1 NIGHT SERVICE');
- if(!run.met&&!run.open&&!pin)notify('FIND THE RESISTANCE   /   TALK TO '+zones[i].contact.name,3.8)
+ if(!run.met&&!run.open&&!pin)notify(touchMode?'TAP MAP TO CHOOSE A DESTINATION':'TAB   /   CHOOSE A DESTINATION',2.4)
+}
+function commuters(i){
+ const s=stations[i];
+ return s.riders??=[-1,1].map((d,j)=>({
+  x:d*(65+i*4),y:151+8*d,look:(i+(d>0?2:4))%8,walk:0,a:1.7,
+  station:i,name:handles[2*i+j],line:(2*i+j)%rumors.length
+ }))
+}
+function nearbyRider(){
+ if(rail&&!rail.aboard)return commuters(rail.i).find(n=>near(n,hero,28))
 }
 function railAction(){
+ const n=nearbyRider();if(n)return talkTo(n);
  if(rail.aboard){
   if(ride.open){started=true;rail.aboard=false;hero.x=0;hero.y=169;deck.fx('tap');saveStop(rail.i)}
  }else if(hero.y<143){toStreet(rail.i)}
@@ -67,8 +79,8 @@ function railAction(){
  }
 }
 function stepTrain(dt){
- const p=hero,{x,y}=vec(),before=ride;
- if(x||y){p.a=atan2(y,x);p.walk+=dt*16;started=true}
+ const p=hero,{x,y}=vec(),before=ride,ox=p.x,oy=p.y;
+ if(x||y){p.a=atan2(y,x);started=true}
  ride=rail.aboard?onboard():timetable(rail.i);
  if((before.t<-.75&&ride.t>=-.75)||(rail.aboard&&before.t<interval-.75&&ride.t>=interval-.75))deck.fx('trainIn');
  if(before.t<waitAtStop-.6&&ride.t>=waitAtStop-.6)deck.fx('trainOut');
@@ -88,6 +100,7 @@ function stepTrain(dt){
   if(p.y>198){rail.aboard=true;rail.due=lineTime-ride.t;p.y=227;p.x=clamp(p.x,-21,21)}
   else if(p.y<=51)toStreet(rail.i)
  }
+ if(rail)stride(p,ox,oy,dt)
 }
 function trainCar(s,u,door){
  c.drawImage(s.car,u-168,204);
@@ -123,7 +136,10 @@ function drawRail(){
   if(abs(x)>edge+560)return;
   c.drawImage(n.bg,x-560,0);
   for(let i=0;i<3;i++){const a=120-((i*14+T*17)%42);poly([x-7,a+3,x,a-2,x+7,a+3,x+7,a,x,a-5,x-7,a],aqua)}
-  for(let i=-1;i<=1;i+=2)pedSprite({x:x+i*(65+n.i*4),y:151+8*i,look:(n.i+(i>0?2:4))%8,walk:0,a:1.7});
+  for(const p of commuters(n.i)){
+   const talking=n.i===rail.i&&!rail.aboard&&near(p,hero,28);
+   pedSprite({...p,x:x+p.x,a:talking?angle(p,hero):1.7})
+  }
   if(n.i===rail.i&&r.open)glow(x,185,59,aqua,.16)
  };
  drawPlatform(s,pan);if(rail.aboard)drawPlatform(next,pan+spacing);
