@@ -2,13 +2,16 @@
 // clear a district, pay out a bounty or remove a courier destination.
 function resident(p){
  Object.assign(p,{hp:2,down:0,flinch:0,fear:0,reply:0,voice:0,shove:0,wait:p.wait||0});
- people.push(p);return p
+ if(p.station==null)people.push(p);
+ return p
 }
 function speak(n,word,time=.92){
- n.word=word;n.voice=time
+ n.word=word;n.voice=time;
+ if(n.station!=null)affectedRiders.add(n)
 }
 function frighten(n,source,time){
  if(n.down)return;
+ if(n.station!=null)affectedRiders.add(n);
  n.fear=max(n.fear,time);
  n.avoid=angle(source,n);
  n.wait=0
@@ -31,25 +34,30 @@ function incident(p){
  }
 }
 function hitResident(n,a,how){
- if(n.down||rail||mode!=='play')return;
+ const transit=n.station!=null;
+ if(n.down||!!rail!==transit||mode!=='play')return;
  n.hp=max(0,n.hp-(how==='shot'||how==='car'?2:1));
  const call=n.i!=null||n.cell!=null;
  n.flinch=.2;n.a=a+Math.PI;n.umbrella=false;n.reply=0;
- if(!call){
+ if(!call&&!transit){
   for(let j=0;j<5;j++)move(n,cos(a)*2,sin(a)*2,6)
  }
- shock=max(shock,2.4);freeze=max(freeze,.033);
- splatter(n,a,!n.hp);deck.fx('hit');incident(n);scareStreet(n,164,n);
+ shock=max(shock,2.4);deck.fx('hit');
+ if(transit)riderHit(n,a);
+ else{
+  freeze=max(freeze,.033);
+  splatter(n,a,!n.hp);incident(n);scareStreet(n,164,n)
+ }
  if(n.hp){
-  n.reply=call||n.look%3===0?1.9:0;
+  n.reply=!transit&&(call||n.look%3===0)?1.9:0;
   frighten(n,hero,3);speak(n,n.reply?'BACK OFF!':'STOP!');
  }else{
   n.down=call?16:30;n.fear=n.voice=0;n.shove=0;
-  guidance=0;note(n,'DOWN',pink)
+  guidance=0;if(!transit)note(n,'DOWN',pink)
  }
 }
 function helpResident(n,manual){
- const crowded=n.down&&!rail&&!car&&near(n,hero,bodyGap);
+ const crowded=n.down&&n.station==null&&!rail&&!car&&near(n,hero,bodyGap);
  Object.assign(n,{down:0,hp:2,flinch:0,reply:0,shove:0,fear:0,wait:2,voice:0});
  if(crowded){const {x,y}=safeLanding(n);hero.x=x;hero.y=y}
  if(manual){deck.fx('ok');speak(n,n.i!=null?'WE NEED TO TALK.':'EASY THERE.',1.28)}
@@ -107,6 +115,7 @@ function advanceResident(n,dt,distant){
 }
 const residentTimers=['fear','flinch','reply','voice','shove'];
 function hitTarget(b){
+ if(rail)return hitRiderTarget(b);
  // A shot hits a single visible body. A vehicle in front of it takes the hit.
  const v=touchingAuto(b.x,b.y,.6);
  if(v){sparks(b,4);if(!b.enemy){incident(v);carHit(v,87,b)}else if(v===car)hurt(b.a,'shot');return true}
@@ -121,7 +130,7 @@ function hitTarget(b){
  if(civilian)hitResident(target,b.a,'shot');else damage(target,b.a,'shot');
  return true
 }
-function drawResident(n){
+function drawResident(n,local=true){
  if(n.down){
   c.save();c.translate(round(n.x),round(n.y));c.rotate(n.a);
   const col=coats[n.look];
@@ -134,7 +143,7 @@ function drawResident(n){
   if(data.blood)rect(-3,-4,7,5,'#b41439');
   circ(11,1,6,ink);rect(8,-3,6,7,'#ad665c');rect(11,-4,5,8,'#3a1c37');
   c.restore();
-  if(n.i!=null||near(hero,n,68)){
+  if(local&&(n.i!=null||near(hero,n,68))){
    const y=n.y-19+sin(T*5);rect(n.x-6,y-6,13,13,ink);
    rect(n.x-4,y-1,9,3,aqua);rect(n.x-1,y-4,3,9,aqua)
   }
@@ -146,5 +155,5 @@ function drawResident(n){
  if(n.shove>0)line(n.x,n.y,n.x+cos(n.a)*19,n.y+sin(n.a)*19,gold,2);
  if(n.voice>0)floatingMark(n,n.word,n.reply?pink:gold);
  else if(n.fear>0&&n.i==null)label('!',n.x,n.y-21,1.15,gold,'center');
- else if(n.i==null&&n.cell==null&&!touchMode&&!car&&near(n,{x:ptr.x/2.5+cam.x,y:ptr.y/2.5+cam.y},12))floatingMark(n,n.name,white)
+ else if(n.station==null&&n.i==null&&n.cell==null&&!touchMode&&!car&&near(n,{x:ptr.x/2.5+cam.x,y:ptr.y/2.5+cam.y},12))floatingMark(n,n.name,white)
 }

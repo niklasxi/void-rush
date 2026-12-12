@@ -70,13 +70,18 @@ function scatter(p,a,enemy){
  }
  p.fire=.09;
  if(!enemy){
-  alarm(p,1);scareStreet(p,140);p.ammo--;p.attack=gear[p.weapon].rate;shock=max(shock,p.weapon===2?2.7:1.25);
-  for(let e of enemies)if(e.hp>0&&dist(e,p)<(p.weapon===2?135:96)&&!e.alert){e.target={x:p.x,y:p.y};e.alert=1.6}
+  p.ammo--;p.attack=gear[p.weapon].rate;shock=max(shock,p.weapon===2?2.7:1.25);
+  if(rail)startleRiders(p);
+  else{
+   alarm(p,1);scareStreet(p,140);
+   for(let e of enemies)if(e.hp>0&&dist(e,p)<(p.weapon===2?135:96)&&!e.alert){e.target={x:p.x,y:p.y};e.alert=1.6}
+  }
  }
  deck.fx(enemy?'foe':n===6?'blast':'fire')
 }
 function strike(){
  hero.swing=.17;hero.attack=.235;deck.fx('cut');
+ if(rail)return closeRiderAttack(false);
  for(const n of people)if(!n.down&&near(n,hero,36)&&cos(angle(hero,n)-hero.a)>-.08&&clearLine(hero,n))hitResident(n,hero.a,'CUT');
  const v=nearbyAuto();
  if(v&&cos(angle(hero,v)-hero.a)>.05){carHit(v,65,hero);incident(v)}
@@ -103,7 +108,7 @@ function vec(){
  let m=hypot(x,y)||1;return {x:x/m,y:y/m}
 }
 function dash(){
- const p=hero;if(p.cd>0||mode!=='play'||rail||car||doorMove)return;
+ const p=hero;if(p.cd>0||mode!=='play'||car||doorMove)return;
  aim(p);
  let {x,y}=vec();p.dir=x||y?atan2(y,x):p.a;
  p.cd=1.25;p.rush=.145;p.inv=max(p.inv,.215);p.attack=0;
@@ -111,8 +116,9 @@ function dash(){
 }
 function aim(p){
  let {x,y}=vec();
- if(rail){if(x||y)p.a=atan2(y,x)}
- else if(!touchMode)p.a=atan2(ptr.y/2.5+cam.y-p.y,ptr.x/2.5+cam.x-p.x);
+ if(rail&&!touchMode){
+  const u=railPointer();p.a=angle(p,u)
+ }else if(!touchMode)p.a=atan2(ptr.y/2.5+cam.y-p.y,ptr.x/2.5+cam.x-p.x);
  else if(sticks.aim)p.a=atan2(sticks.aim.dy,sticks.aim.dx);
  else if(x||y)p.a=atan2(y,x);
 }
@@ -121,11 +127,18 @@ function stride(p,x,y,dt){
  p.gait+=((moved>.01?1:0)-p.gait)*(1-Math.exp(-dt*17));
  p.walk+=moved*.108
 }
+function combatTimers(p,dt){
+ ptr.tap=max(0,ptr.tap-dt);ptr.cut=max(0,ptr.cut-dt);
+ for(let k of ['attack','inv','cd','fire','swing','bloody'])p[k]=max(0,p[k]-dt)
+}
+function attackInput(p){
+ if(p.attack>0||!(ptr.l||ptr.r||ptr.tap||ptr.cut||keys.KeyJ||keys.KeyK||sticks.aim))return;
+ if(ptr.r||ptr.cut||keys.KeyK||p.ammo<=0)strike();else scatter(p,p.a,false)
+ ptr.tap=ptr.cut=0;started=true
+}
 function player(dt){
  let p=hero,{x,y}=vec();
- aim(p);
- ptr.tap=max(0,ptr.tap-dt);ptr.cut=max(0,ptr.cut-dt);
- for(let k of ['attack','inv','cd','fire','swing','bloody'])p[k]=max(0,p[k]-dt);
+ aim(p);combatTimers(p,dt);
  if(p.rush>0){
   p.rush=max(0,p.rush-dt);
   trails.push({x:p.x,y:p.y,t:.15});
@@ -149,10 +162,7 @@ function player(dt){
     p.step=.126;let o=sin(p.walk)>0?3:-3;stainDot(p.x-o*y,p.y+o*x,2,'#aa0327b5')
    }
   }
-  if(p.attack<=0&&(ptr.l||ptr.r||ptr.tap||ptr.cut||keys.KeyJ||keys.KeyK||sticks.aim)){
-   if(ptr.r||ptr.cut||keys.KeyK||p.ammo<=0)strike();else scatter(p,p.a,false)
-   ptr.tap=ptr.cut=0
-  }
+  attackInput(p)
  }
 }
 function guard(e,dt){

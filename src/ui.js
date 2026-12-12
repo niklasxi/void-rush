@@ -163,28 +163,28 @@ function radar(){
 }
 function controls(){
  const rider=nearbyRider();
- let act=nearReceiver()?'TUNE RECEIVER':rider?'TALK TO '+rider.name:rail?(rail.aboard?ride.open?'EXIT TRAIN':'':hero.y<143?'STREET':ride.open?'BOARD':''):actions()?.text;
+ let act=nearReceiver()?'TUNE RECEIVER':rider?residentAction(rider).text:rail?(rail.aboard?ride.open?'EXIT TRAIN':'':hero.y<143?'STREET':ride.open?'BOARD':''):actions()?.text;
  if(act){
   const txt=(touchMode?'':'E  /  ')+act,w=txt.length*12+46;
-  const x=W/2-w/2,y=W<890?H-186:touchMode?H-92:H-80;
+  const x=W/2-w/2,y=W<890&&!rail?H-186:touchMode?H-92:H-80;
   slashbar(x,y,w,42,'#040519f5');rect(x+15,y+40,w-30,2,aqua);label(txt,W/2,y+14,1.86,aqua,'center');
   btn(x,y-8,w,60,interact)
  }
  if(touchMode){
   for(const [k,u] of [['move',108],['aim',W-108]]){
-   if((rail||car)&&k==='aim')continue;
+   if(car&&k==='aim')continue;
    const st=sticks[k],x=st?st.x:u,y=st?st.y:H-(k==='move'&&!rail?207:171);
    circ(x,y,62,'#0d0a3161');c.strokeStyle='#ffffff61';c.lineWidth=2;c.stroke();
    circ(x+(st?st.dx*36:0),y+(st?st.dy*36:0),20,'#ffffff51');
    if(!st)label(k,x,y-6,1.7,white,'center')
   }
-  if(!rail&&!car){
+  if(!car){
    circ(W-249,H-119,43,'#0b0921bd');label('RUSH',W-249,H-126,2,aqua,'center');btn(W-294,H-165,90,90,dash)
   }
   if(act){
    circ(W-117,H-55,44,'#04061ef2');label('USE',W-117,H-62,2.1,gold,'center');btn(W-165,H-103,96,96,interact)
   }
- }else if(!rail&&!car){
+ }else if(!car){
   let x=ptr.x,y=ptr.y;
   for(let i=0;i<4;i++){c.save();c.translate(x,y);c.rotate(i*TAU/4);rect(5,-2,10,5,ink);rect(6,-1,8,3,white);c.restore()}
   rect(x-1,y-1,3,3,pink)
@@ -209,7 +209,19 @@ function hud(){
    const width=min(W-56,notice.length*10.6+54),ny=y+(pin?110:68);
    slashbar(W/2-width/2,ny,width,34,ink);label(notice,W/2,ny+11,min(1.6,(width-38)/(notice.length*6.6)),gold,'center')
   }
-  if(!touchMode)label('WASD  MOVE      E  USE      TAB  MAP      Q  RADIO',W/2,H-25,1.45,aqua,'center');
+  if(!touchMode){
+   const hint=W>1060?'WASD MOVE    E USE    J FIRE    K MELEE    TAB MAP    Q RADIO':'E USE   J FIRE   K MELEE   TAB MAP';
+   const cx=W>1060?W/2:W/2+96,span=hint.length*8.9+22;
+   slashbar(cx-span/2,H-33,span,25,'#040519e0');label(hint,cx,H-25,1.34,aqua,'center')
+  }
+  const armed=hero.ammo>0;
+  const statsY=W<992?144:84;
+  slashbar(15,statsY,heat?302:166,31,'#050417ed');
+  label(armed?gear[hero.weapon].name+'  '+pad(hero.ammo)+' / '+pad(gear[hero.weapon].max):'MELEE',33,statsY+10,1.49,gold);
+  if(heat){
+   label('HEAT',176,statsY+10,1.46,pink);
+   for(let j=0;j<5;j++)slashbar(222+j*15,statsY+10,14,10,j<heat?pink:'#513053')
+  }
   musicBar(17,H-68,W>970?259:222)
  }else{
   label(z.name,40,28,2.22,white);label((free(z)?'FREE':'OCCUPIED')+'  /  '+count(run.open)+' OF 8',40,53,1.53,col);

@@ -171,7 +171,7 @@ function frame(now){
  else if(['play','paused','dead','victory','talk','map'].includes(mode)){
   world();if(mode!=='play')overlay()
  }else pages();
- screenEl.style.cursor=mode==='play'&&!rail&&!car?'none':hit(ptr.x,ptr.y)?'pointer':'default';
+ screenEl.style.cursor=mode==='play'&&!car?'none':hit(ptr.x,ptr.y)?'pointer':'default';
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);

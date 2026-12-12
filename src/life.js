@@ -204,7 +204,7 @@ function update(dt){
  if(mode!=='play')return;
  lineTime+=dt;elapsed+=dt;transition=max(0,transition-dt);bannerTime-=dt;noticeTime-=dt;
  if(doorMove){crossDoor(dt);return}
- streetLife(dt);
+ streetLife(dt);tickRiders(dt);
  if(rail){stepTrain(dt);return}
  if(freeze>0){freeze-=dt;return}
  meter=max(0,meter-dt);guidance-=dt;animateFx(dt);

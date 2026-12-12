@@ -78,6 +78,13 @@ function detail(z){
   }
  }
 }
+function drawImpacts(){
+ for(let b of shots){
+  const u=b.x,v=b.y,col=b.enemy?'#ff2050':gold;
+  line(u,v,u-b.vx*.028,v-b.vy*.028,col,2);circ(u,v,b.enemy?3:1.55,white);glow(u,v,9,col,.6)
+ }
+ for(let e of fx)rect(e.x,e.y,e.size,e.size,e.col);
+}
 function drawRoads(){
  if(floorNow)paintFloor(false);
  const visible=floorNow?[]:zones.filter(z=>cam.x<z.x+DX&&cam.y<z.y+DY&&cam.x+vw>z.x&&cam.y+vh>z.y);
@@ -160,11 +167,7 @@ function drawRoads(){
   sprite(hero);c.globalAlpha=1;
 
  }
- for(let b of shots){
-  const u=b.x,v=b.y,col=b.enemy?'#ff2050':gold;
-  line(u,v,u-b.vx*.028,v-b.vy*.028,col,2);circ(u,v,b.enemy?3:1.55,white);glow(u,v,9,col,.6)
- }
- for(let e of fx)rect(e.x,e.y,e.size,e.size,e.col);
+ drawImpacts();
  for(let z of visible)drawVenue(z,true);
  if(floorNow)paintFloor(true);
  if(!floorNow&&data.rain&&(!activeSite||['square','river','market'].includes(activeSite.m.city))){

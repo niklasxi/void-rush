@@ -230,7 +230,7 @@ function freeArm(p,m,shade,base,light){
 }
 function sprite(p,fallen=false){
  const me=p.kind<0,pal=rankColors[p.role]||suits[p.kind+1],[shade,base,light,dark,eye]=pal;
- const relaxed=me&&!fallen&&p.swing<=0&&(rail||doorMove||!p.ammo||(!activeSite&&!floorNow?.hostile&&!heat&&p.attack<=0));
+ const relaxed=me&&!fallen&&p.swing<=0&&(doorMove||!p.ammo||(!activeSite&&!floorNow?.hostile&&(!heat||rail)&&p.attack<=0));
  let shot=!fallen&&(me?!relaxed&&p.ammo>0&&p.swing<=0:p.kind===1);
  c.save();c.translate(round(p.x),round(p.y));c.rotate(p.a);
  if(!fallen){circ(-1,2,11,'#06042186');circ(-4,1,10,'#03031da6')}

@@ -13,7 +13,7 @@ Open `dist/Void-Rush.html` in a desktop browser. This file includes the artwork 
 - Walk up through an open train door and continue up the stairs. Walk down the marked steps to return. U1 has four trains on a clockwise loop and stops for about seven seconds per station.
 - Set a route by choosing a map destination, accepting a delivery or asking a resident for directions. Tracking starts off. Press T to hide or resume the route without dropping a job. Navigation dots disappear inside buildings and while clearing a venue.
 - Explore 76 buildings with 221 floors. Cyan entrances lead to civilian spaces and pink ones to Warden territory. Walk up through an illuminated doorway to enter. Follow the arrows up or down the stairs and walk down the ground-floor steps to leave. Walk into the clinic to open its counter. Look for stashes on the top floor. Redline, opposite the Cinder U1 exit, has three floors.
-- Residents can talk, flee, fight back or call attention to an incident. Use E to calm or help them. Hurt contacts recover so their jobs stay available. Vipers and Bastions patrol occupied districts and respond as heat rises. The U1 is a safe place to talk to commuters and escape a pursuit.
+- Residents can talk, flee, fight back or call attention to an incident. Use E to calm or help them. Hurt contacts recover so their jobs stay available. Vipers and Bastions patrol occupied districts and respond as heat rises. The U1 leaves street patrols behind. Attacks on the platform and aboard the train can injure passengers, frighten witnesses and raise fresh heat in occupied districts. Press E near an injured passenger to help them. Closed doors separate the platform from the carriage.
 - Talk to people on the U1 and listen for clues to the resistance meeting room. Three people there offer optional jobs. Choose **Accept only** to keep navigation off. After discovery, use the map to revisit the meeting room or see job details in the relevant district.
 - Patch sells gear for credits and remembers your last selection. The supply locker refills once per completed job.
 - All 108 cars can be driven. Traffic queues at lights and yields to pedestrians. Taking a car with a driver raises heat. Brake before a tight turn to avoid a spin. Crashes can disable the engine. Use E to repair it.
@@ -23,7 +23,7 @@ Open `dist/Void-Rush.html` in a desktop browser. This file includes the artwork 
 | --- | --- |
 | WASD or arrows | Walk, drive or navigate menus |
 | Mouse | Aim |
-| Left or right click | Fire or slash |
+| Left or right click, or J or K | Fire or slash |
 | Space | Rush on foot or brake while driving |
 | E | Talk, help, open stashes, repair, board, drive or use nearby objects |
 | G | Use the nearest car or get out, even when another prompt is visible |

@@ -361,6 +361,77 @@ test('Passengers fill each carriage, can chat, change at stops and leave the mid
  assert.ok(nearbyRider()===n)
 }));
 
+test('U1 passengers keep their injuries in transit, can be helped and award no points',()=>simulation(tick=>{
+ tick(1030);
+ assert.ok(rail.aboard&&!ride.open&&ride.t>waitAtStop);
+ const n=coachRiders()[7],ammo=hero.ammo,credits=run.credits;
+ const bystander=coachRiders()[3],street=people.length;
+ ptr.x=(round(vw/2)+n.x)*W/vw;ptr.y=(n.y-railCameraY())*H/vh;
+ tick(1,'J');tick(19);
+ assert.equal(hero.ammo,ammo-1);
+ assert.ok(n.down&&n.hp===0&&bystander.fear>0&&heat===2);
+ assert.equal(run.credits,credits);assert.equal(score,0);
+ assert.equal(people.length,street);assert.ok(!people.includes(n));
+ assert.ok(!shots.length&&!fx.length&&!pools.length);
+ tick(540);assert.equal(rail.i,1);assert.equal(coachRiders()[7],n);assert.ok(n.down);
+ hero.x=n.x;hero.y=243;
+ assert.equal(nearbyRider(),n);
+ interact();assert.equal(n.hp,2);assert.equal(n.down,0);
+ interact();assert.equal(mode,'talk');assert.equal(talk.msg,n.story)
+}));
+test('Platform melee, rush, help and the witness job share a single resident',()=>simulation(tick=>{
+ enterStation(stations[2]);run.cell={taken:4,paid:0,ready:0};
+ const n=commuters(2)[0];Object.assign(hero,{x:n.x+22,y:n.y});
+ ptr.x=(round(vw/2)+n.x)*W/vw;ptr.y=(n.y-railCameraY())*H/vh;
+ tick(1,'K');assert.equal(n.hp,1);assert.ok(n.flinch>0);
+ dash();tick(24);assert.equal(n.hp,0);assert.ok(n.down>0);
+ assert.equal(run.cell.ready,0);
+ // Return to the witness after rushing past her.
+ Object.assign(hero,{x:n.x+21,y:n.y});
+ assert.equal(nearbyRider(),n);
+ interact();assert.equal(n.hp,2);assert.equal(mode,'play');
+ tick(1);assert.ok(dist(n,hero)>=bodyGap);
+ interact();assert.equal(talk.p,n);assert.match(talk.msg,/recorded/);
+ endTalk(0);assert.equal(run.cell.ready,4);
+ hitResident(n,0,'shot');assert.ok(n.down);
+ toStreet(2);tickRiders(31);
+ assert.equal(n.down,0);assert.equal(n.hp,2)
+}));
+test('U1 attacks respect the doors, walls and distinct train identities',()=>simulation(tick=>{
+ const n=commuters(0)[0],seat=coachRiders()[0];
+ assert.ok(!ride.open);
+ assert.ok(!railSight(hero,n));
+ assert.ok(!hitTarget({x:n.x,y:n.y,a:0}));
+ tick(152);assert.ok(ride.open);
+ assert.ok(railSight(hero,n));
+ assert.ok(!railSight({x:90,y:243},{x:90,y:150}));
+ assert.ok(!railSight({x:0,y:80},{x:120,y:150}));
+ const at={x:hero.x,y:hero.y};
+ scatter(hero,angle(at,n),false);tick(38);
+ assert.ok(n.down&&heat>0);
+ interact();assert.ok(!rail.aboard);
+ const rolling=coachRiders()[1];hitResident(rolling,0,'shot');
+ lineTime+=2*interval;ride=timetable(0);
+ assert.notEqual(coachRiders()[0],seat);
+ assert.equal(coachRiders()[1].hp,2);
+ assert.equal(commuters(0)[0],n);
+ scatter(hero,0,false);assert.ok(shots.length);
+ toStreet(0);assert.ok(!shots.length&&!fx.length&&heat>0);
+ assert.ok(!people.some(p=>p.fear||p.down))
+}));
+test('An injured boarding passenger stays on the platform and blood stays local',()=>simulation(tick=>{
+ data.blood=2;tick(580);
+ const n=exchangingRiders()[1],before=people.length;
+ assert.ok(ride.open&&!n.seat&&n.y<204);
+ interact();assert.ok(!rail.aboard);
+ hitResident(n,0,'shot');assert.ok(n.down&&fx.length);
+ const {x,y}=n;
+ tick(370);assert.ok(!ride.open);
+ assert.ok(exchangingRiders().includes(n));assert.equal(n.x,x);assert.equal(n.y,y);
+ assert.ok(!fx.length&&!pools.length&&!zones.some(z=>z.stains));
+ assert.equal(people.length,before)
+}));
+
 test('The Hollow is discovered on foot, has a walkable meeting room, and can be exited both ways',()=>simulation((tick,walk)=>{
  toStreet(0);assert.ok(!run.cell);
  const b=redline();Object.assign(hero,b.door);tick(1,'W');tick(85);
