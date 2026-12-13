@@ -53,7 +53,7 @@ function ticketMenu(){
  ])
 }
 function airportAlarm(){
- heat=min(5,heat+3);cooling=22;patrolTime=.5;deck.fx('warn')
+ setHeat(heat+3,22);patrolTime=.5;deck.fx('warn')
 }
 function terminalTick(dt){
  if(!atVex()||car){scan=0;clearance=false;return}

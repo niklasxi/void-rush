@@ -33,12 +33,10 @@ function scareStreet(p,r,except=null){
  }
  voices.panic(fresh,except)
 }
-function incident(p){
- if(!run.won&&!free(tileAt(p))){
-  heat=min(5,heat+2);cooling=11;patrolTime=min(.65,patrolTime);
-  for(const e of enemies)if(e.hp>0&&e.patrol&&near(e,p,400)){
-   e.alert=6;e.target={x:p.x,y:p.y};e.route=0
-  }
+function incident(p,serious=true){
+ if(!alarm(p,serious))return;
+ for(const e of enemies)if(e.hp>0&&e.patrol&&near(e,p,400)){
+  e.alert=6;e.target={x:p.x,y:p.y};e.route=0
  }
 }
 function hitResident(n,a,how){
@@ -51,10 +49,11 @@ function hitResident(n,a,how){
   for(let j=0;j<5;j++)move(n,cos(a)*2,sin(a)*2,6)
  }
  shock=max(shock,2.4);deck.fx('hit');
- if(transit)riderHit(n,a);
+ const serious=how!=='RUSH'||!n.hp;
+ if(transit)riderHit(n,a,serious);
  else{
   freeze=max(freeze,.033);
-  splatter(n,a,!n.hp);incident(n);scareStreet(n,164,n)
+  splatter(n,a,!n.hp);incident(n,serious);scareStreet(n,164,n)
  }
  if(n.hp){
   n.reply=!transit&&(call||n.look%3===0)?1.9:0;
@@ -128,7 +127,7 @@ function hitTarget(b){
  if(rail)return hitRiderTarget(b);
  // A shot hits a single visible body. A vehicle in front of it takes the hit.
  const v=touchingAuto(b.x,b.y,.6);
- if(v){sparks(b,4);if(!b.enemy){incident(v);carHit(v,87,b)}else if(v===car)hurt(b.a,'shot');return true}
+ if(v){sparks(b,4);if(!b.enemy){incident(v,false);carHit(v,87,b)}else if(v===car)hurt(b.a,'shot');return true}
  if(b.enemy){
   if(hero.rush<=0&&near(hero,b,7)){hurt(b.a,'shot');return true}
   return false

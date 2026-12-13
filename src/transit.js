@@ -39,7 +39,7 @@ function spawn(aboard){
  hero={x:0,y:0,a:-Math.PI/2,walk:0,gait:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:run.cell?.loadout||1,ammo:gear[run.cell?.loadout||1].max};
  hero.maxHp=hero.hp=5+run.bonus+(data.armor?4:0);
  mode='play';choice=0;fromPause=false;clearInput();car=activeSite=null;
- fx=[];shots=[];trails=[];floaters=[];heat=cooling=patrolTime=freeze=sting=shock=delay=meter=0;
+ fx=[];shots=[];trails=[];floaters=[];setHeat();patrolTime=freeze=sting=shock=delay=meter=0;
  deck.dim(false);started=false;guidance=0;bannerTime=noticeTime=0;
  castStories();restoreFileRoute();
  if(aboard){
@@ -69,7 +69,7 @@ function enterStation(s){
  }
  clearDestination(s);saveStop(s.i);rail={aboard:false,i:s.i};ride=timetable(s.i);
  Object.assign(hero,{x:0,y:79,a:Math.PI/2,rush:0,fire:0,swing:0});
- transition=.24;heat=noticeTime=0;fx=[];shots=[];trails=[];floaters=[];
+ transition=.24;setHeat();noticeTime=0;fx=[];shots=[];trails=[];floaters=[];
  clearInput();deck.fx('swap');resetMix();if(!radioLock)deck.play(0)
 }
 function toStreet(i){
@@ -200,13 +200,11 @@ function startleRiders(p){
  }
  voices.panic(fresh,p===hero?null:p)
 }
-function riderHit(n,a){
+function riderHit(n,a,serious){
  affectedRiders.add(n);
  // Carry the report up to the street without using carriage coordinates
  // to alert unrelated residents, vehicles or patrols in the city.
- if(!free(stopZone(rail.i))&&!run.won){
-  heat=min(5,heat+2);cooling=11;patrolTime=min(.65,patrolTime)
- }
+ if(!free(stopZone(rail.i))&&!run.won)reportHeat(serious);
  startleRiders(n);
  if(n.crossing&&!n.hp){
   // A fallen passenger stays where they were hit as the train pulls away.
@@ -252,7 +250,7 @@ function stepRailCombat(dt,rush){
  }
  fx=fx.filter(f=>f.t>0&&railSpace(f.x,f.y));
  shock=max(0,shock-23*dt);sting=max(0,sting-dt);
- if((cooling-=dt)<=0&&heat){cooling=3;heat--}
+ coolHeat(dt)
 }
 function nearbyRider(){
  if(!rail)return;

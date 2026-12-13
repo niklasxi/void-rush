@@ -41,7 +41,7 @@ function damage(p,a,how,power=1){
  if(p.inv>0||p.hp<=0||rail||mode!=='play')return;
  const me=p===hero;
  p.hp=max(0,p.hp-(me?1:power));
- if(p.patrol){alarm(hero,1);p.target={x:hero.x,y:hero.y}}
+ if(p.patrol){alarm(hero,true);p.target={x:hero.x,y:hero.y}}
  splatter(p,a,p.hp<=0);
  shock=max(shock,me?6:3);freeze=max(freeze,me?.056:p.hp?.008:.016);
  deck.fx('hit');
@@ -79,7 +79,7 @@ function scatter(p,a,enemy){
   p.ammo--;p.attack=item.rate;shock=max(shock,p.weapon===2?3.4:p.weapon===3?1.1:1.85);
   if(rail)startleRiders(p);
   else{
-   alarm(p,1);scareStreet(p,140);
+   alarm(p);scareStreet(p,140);
    for(let e of enemies)if(e.hp>0&&dist(e,p)<(p.weapon===2?135:96)&&!e.alert){e.target={x:p.x,y:p.y};e.alert=1.6}
   }
  }else if(near(hero,p,295))scareStreet(p,128);
@@ -105,7 +105,7 @@ function strike(){
  if(rail)return closeRiderAttack(false);
  for(const n of people)if(!n.down&&near(n,hero,36)&&cos(angle(hero,n)-hero.a)>-.08&&clearLine(hero,n))hitResident(n,hero.a,'CUT');
  const v=nearbyAuto();
- if(v&&cos(angle(hero,v)-hero.a)>.05){carHit(v,65,hero);incident(v)}
+ if(v&&cos(angle(hero,v)-hero.a)>.05){carHit(v,65,hero);incident(v,false)}
  for(let p of enemies)if(p.hp>0&&dist(p,hero)<36&&cos(angle(hero,p)-hero.a)>-.08&&clearLine(hero,p))damage(p,hero.a,'CUT',gear[0].power)
 }
 function getDrop(){

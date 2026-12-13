@@ -128,7 +128,7 @@ function enterBlock(){
 function bookPlayer(){
  const s=afterHoursSave(),b=blockSave();
  if(!s.inmate){s.arrests++;b.until=s.minute+360;b.focus=0}
- b.until??=s.minute+360;s.inmate=true;heat=cooling=0;hero.hp=hero.maxHp;hero.inv=3;
+ b.until??=s.minute+360;s.inmate=true;setHeat();hero.hp=hero.maxHp;hero.inv=3;
  shots=[];pursuits=[];lightShip=null;caught=0;
  if(car){car.dx=car.dy=car.speed=0;car=null}
  if(!rail)news('Directorate confirms arrest in '+currentDistrict().name+'.','newsJail');
@@ -141,7 +141,7 @@ function leaveBlock(exit=-1){
  s.inmate=false;delete b.until;
  const point=blockExits[exit]||blockGate;
  leaveRoom();toStreet(0);Object.assign(hero,safeLanding(point),{rush:0,inv:2});
- heat=point.heat||0;cooling=heat?18:0;moveCamera(1);updateGPS();
+ setHeat(point.heat,18);moveCamera(1);updateGPS();
  if(heat){
   b.escapes=(b.escapes||0)+1;news('An inmate is missing from Block 09. Cinder streets on alert.');
   finishJob(blockJobs[exit].route,point.name+'  /  HEAT '+heat,'ESCAPED')

@@ -85,12 +85,11 @@ function offDuty(e,dt){
  walkBeat(e,e.idle);e.idle=0
 }
 function patrol(dt){
- cooling-=dt;patrolTime-=dt;
- if(cooling<0&&heat){cooling=3;heat--}
+ coolHeat(dt);patrolTime-=dt;
  if(patrolTime>0)return;
  enemies=enemies.filter(e=>!e.reinforcement||e.hp>0&&near(hero,e,660)&&(heat||near(hero,e,360)));
  patrolTime=.5;
- if(!heat||activeSite||run.won||free(tileAt(hero)))return;
+ if(heat<2||activeSite||run.won||free(tileAt(hero)))return;
  patrolTime=5.6-.61*heat;
  // Units arrive from outside the camera, with a walkable route to the street.
  const count=enemies.filter(e=>e.patrol&&e.hp&&near(e,hero,370)).length;

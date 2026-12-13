@@ -101,10 +101,11 @@ function transmit(z){
   if(run.open===255){notify('THE MINISTRY IS EXPOSED   /   REACH AXIOM',6)}
  }
  for(const e of enemies)if(e.patrol&&(e.area===z||run.won))e.hp=0;
- reclaim(z);heat=0;shots=[];guidance=0;if(z.i===8)deck.fx('clear');save()
+ reclaim(z);setHeat();shots=[];guidance=0;if(z.i===8)deck.fx('clear');save()
 }
 function defeated(e){
- alarm(hero,1);run.credits+=e.patrol?2:5;
+ if(!e.patrol)alarm(hero);
+ run.credits+=e.patrol?2:5;
  if(floorNow&&e.tenant&&!enemies.some(o=>o.hp>0)){
   (run.secured??=[]).push(floorNow.id);stepDone(floorNow.b.title,(floorNow.index+1)+'F','FLOOR CLEAR')
  }
@@ -118,10 +119,33 @@ function defeated(e){
  }
  save()
 }
-function alarm(p,n){
- if(run.won||rail||free(tileAt(p)))return;
- if(cooling<4)heat=min(5,heat+n);
- cooling=8
+// One incident can touch a whole crowd. Street and U1 reports share a clock,
+// so a burst can raise one bar at most and never queues a later increase.
+const heatGap=9,quietTime=7,riskLifetime=5;
+let warnings=0,lastWarning=-Infinity,nextHeat=0;
+const heatRisk=()=>elapsed-lastWarning<riskLifetime?warnings:0;
+function setHeat(level=0,duration=0){
+ heat=min(5,level);cooling=heat?duration:0;
+ warnings=0;lastWarning=-Infinity;nextHeat=heat?elapsed+heatGap:0
+}
+function reportHeat(serious){
+ if(heat)cooling=max(cooling,quietTime);
+ if(heat===5||elapsed<nextHeat)return;
+ if(!serious){
+  if(elapsed-lastWarning<1)return;
+  warnings=heatRisk()+1;lastWarning=elapsed;
+  if(warnings<3)return
+ }
+ setHeat(heat+1,max(cooling,quietTime));
+ patrolTime=min(.65,patrolTime)
+}
+function alarm(p,serious=false){
+ if(run.won||rail||free(tileAt(p)))return false;
+ reportHeat(serious);return heat>0
+}
+function coolHeat(dt){
+ if(!heat||(cooling-=dt)>0)return;
+ heat--;cooling=heat?3:0
 }
 function hurt(a,type){
  if(car){carHit(car,90,{x:car.x-cos(a)*17,y:car.y-sin(a)*17});return}
@@ -274,7 +298,7 @@ function update(dt){
   }
  }
  moveCamera(dt);
- if(!floorNow)patrol(dt);else if((cooling-=dt)<0&&heat){cooling=3;heat--}
+ if(!floorNow)patrol(dt);else coolHeat(dt)
  if(guidance<=0)updateGPS();
  if(!car&&!floorNow&&z.stop&&abs(hero.x-z.stop.x)<40&&hero.y>z.stop.y+8&&hero.y<z.stop.y+17&&vec().y>.6){
   enterStation(z.stop);return

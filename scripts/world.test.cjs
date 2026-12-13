@@ -174,7 +174,7 @@ test('Street residents react to hits, can be helped and never pay a bounty',()=>
  Object.assign(other,{x:323,y:409});
  const before=run.credits;
  strike();
- assert.equal(victim.hp,1);assert.ok(victim.reply>0&&heat>0);
+ assert.equal(victim.hp,1);assert.ok(victim.reply>0);assert.equal(heat,1);
  assert.match(actions().text,/HELP/);interact();assert.equal(victim.hp,2);
  assert.ok(hitTarget({x:victim.x,y:victim.y,a:0,enemy:false}));
  assert.ok(victim.down>0&&other.fear>0);
@@ -205,7 +205,7 @@ test('Traffic queues, yields to a pedestrian, resumes and can be taken over',()=
  for(let j=0;j<54;j++)trafficStep(1/120);
  assert.ok(a.x>stopped+2&&a.speed>0);
  interact();assert.ok(car===a&&traffic.length===1&&vehicles[0]===a);
- assert.ok(people.length===1&&people[0].fear>0&&heat>0);
+ assert.ok(people.length===1&&people[0].fear>0);assert.equal(heat,1);
  interact();assert.ok(!car&&!touchingAuto(hero.x,hero.y,7))
 }));
 test('Off-centre collisions transfer momentum and spin, walls bounce, engines can be repaired',()=>simulation(()=>{
@@ -519,7 +519,7 @@ test('U1 passengers keep their injuries in transit, can be helped and award no p
  ptr.x=(round(vw/2)+n.x)*W/vw;ptr.y=(n.y-railCameraY())*H/vh;
  tick(1,'J');tick(19);
  assert.equal(hero.ammo,ammo-1);
- assert.ok(n.down&&n.hp===0&&bystander.fear>0&&heat===2);
+ assert.ok(n.down&&n.hp===0&&bystander.fear>0);assert.equal(heat,1);
  assert.equal(run.credits,credits);assert.equal(score,0);
  assert.equal(people.length,street);assert.ok(!people.includes(n));
  assert.ok(!shots.length&&!fx.length&&!pools.length);
@@ -1265,11 +1265,48 @@ test('Arrival chimes and airport greetings only play after a trip, even when vie
  avSwitchCabin();tick(55);assert.equal(completions.length,1)
 }));
 
+test('Heat / minor events share a one-second window and expire without a pursuit',()=>simulation(tick=>{
+ toStreet(0);const n=zones[0].contact;
+ hitResident(n,0,'RUSH');assert.equal(n.hp,1);
+ for(let i=0;i<8;i++){alarm(hero);incident(hero,false)}
+ assert.equal(heatRisk(),1);assert.equal(heat,0);
+ tick(126);alarm(hero);assert.equal(heatRisk(),2);assert.equal(heat,0);
+ tick(606);assert.equal(heatRisk(),0);assert.equal(heat,0);
+ assert.ok(!pursuits.length&&!lightShip&&!enemies.some(e=>e.reinforcement));
+ for(let i=0;i<3;i++){alarm(hero);tick(125)}
+ assert.equal(heat,1);assert.equal(heatRisk(),0);
+ assert.ok(!pursuits.length&&!lightShip&&!enemies.some(e=>e.reinforcement));
+ tick(760);assert.equal(heat,0)
+}));
+test('Heat / a crowd counts once, then escalating takes sustained trouble',()=>simulation(()=>{
+ toStreet(0);
+ for(const p of people.filter(n=>tileAt(n).i===0).slice(0,7))hitResident(p,0,'car');
+ assert.equal(heat,1);
+ for(let j=1;j<=81;j++){
+  elapsed+=.5;coolHeat(.5);
+  for(let n=0;n<6;n++)incident(hero);
+  assert.equal(heat,Math.min(5,1+Math.floor(j/18)))
+ }
+ coolHeat(7.01);assert.equal(heat,4);
+ for(let i=0;i<4;i++)coolHeat(3.01);
+ assert.equal(heat,0);assert.equal(heatRisk(),0)
+}));
+test('Heat / reports cross the U1 exit, reset on booking and respect airport penalties',()=>simulation(()=>{
+ const group=coachRiders();
+ for(const n of group.slice(0,4))hitResident(n,0,'shot');
+ assert.equal(heat,1);toStreet(0);incident(hero);assert.equal(heat,1);
+ bookPlayer();releasePlayer();assert.equal(heat,0);
+ alarm(hero);assert.equal(heatRisk(),1);
+ airportAlarm();assert.equal(heatRisk(),0);assert.equal(heat,3);
+ incident(hero);assert.equal(heat,3);assert.equal(cooling,22);
+ airportAlarm();assert.equal(heat,5);
+ enterStation(stations[0]);assert.equal(heat,0);assert.equal(heatRisk(),0)
+}));
 test('Street heat starts on the beat, survives car and zone changes and cools down to Fernlicht',()=>simulation(tick=>{
  toStreet(0);tick(3);
  const plays=[],play=deck.play;
  deck.play=(n,force,bar,fade)=>{plays.push({n,bar,fade});play(n,force,bar,fade)};
- alarm(hero,1);tick(2);
+ incident(hero);tick(2);
  assert.equal(heat,1);assert.equal(deck.id,sperrkreis);assert.equal(plays[0].bar,16);
  enterCar({x:hero.x,y:hero.y});mixStep(.4,zones[3]);car=null;
  mixStep(6,zones[0]);assert.equal(plays.length,1);

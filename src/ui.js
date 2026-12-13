@@ -115,9 +115,24 @@ function controls(){
   rect(x-1,y-1,3,3,pink)
  }
 }
+// Amber marks are a warning only. A full pink bar changes the wanted level.
+function heatMeter(x,y,compact){
+ const risk=heatRisk(),left=x+(compact?46:58),w=compact?75:80,h=compact?10:16;
+ const count=heat?5:3,step=w/count;
+ label(heat?'HEAT':'RISK',x,y+(compact?0:1),compact?1.46:1.59,heat?pink:gold);
+ for(let i=0;i<count;i++){
+  const lit=heat?i<heat:i<risk;
+  slashbar(left+step*i,y,step-(heat?1:3),h,lit?(heat?pink:gold):heat?'#513053':'#4c3b31')
+ }
+ if(risk){
+  const leftTime=1-(elapsed-lastWarning)/riskLifetime;
+  rect(left,y+h+3,w,2,'#4c3b31');rect(left,y+h+3,w*leftTime,2,gold)
+ }
+}
 function hud(){
  if(!rail&&!floorNow)regionalHud();
  const z=rail?stopZone(rail.i):tileAt(hero),col=free(z)?aqua:z.color;
+ const showHeat=heat||heatRisk();
  slashbar(15,18,262,57,'#050417f2');slashbar(9,18,18,57,col);
  if(rail){
   const next=stations[nextStop(rail.i)],moving=rail.aboard&&!ride.open&&ride.t>waitAtStop-.28;
@@ -156,12 +171,9 @@ function hud(){
   }
   const armed=hero.ammo>0;
   const statsY=W<992?144:84;
-  slashbar(15,statsY,heat?302:166,31,'#050417ed');
+  slashbar(15,statsY,showHeat?302:166,31,'#050417ed');
   label(armed?gear[hero.weapon].name+'  '+pad(hero.ammo)+' / '+pad(gear[hero.weapon].max):'MELEE',33,statsY+10,1.49,gold);
-  if(heat){
-   label('HEAT',176,statsY+10,1.46,pink);
-   for(let j=0;j<5;j++)slashbar(222+j*15,statsY+10,14,10,j<heat?pink:'#513053')
-  }
+  if(showHeat)heatMeter(176,statsY+10,true)
   musicBar(17,H-68,W>970?259:222)
  }else{
   const locality=floorNow?.b.town||(!floorNow&&z.i>=9?avTowns.find(t=>hero.x>=t.x-51&&hero.y>=t.y-51&&hero.x<t.x+t.w*260-51&&hero.y<t.y+t.h*230-51)?.name:null);
@@ -183,10 +195,10 @@ function hud(){
   for(let j=0;j<(car?6:hero.maxHp);j++)slashbar(36+j*10,H-40,10,12,j<(car?car.hull:hero.hp)?pink:'#503058');
   rect(166,H-39,97,8,'#39304b');rect(166,H-39,97*(car?car.speed/415:1-hero.cd/1.25),8,aqua);
   if(meter>0&&combo>1){loud('X'+combo,44,95,4.7,gold);rect(40,138,84*meter/3.4,4,pink)}
-  if(heat||W>1010){
+  if(showHeat||W>1010){
    const y=touchMode?248:91;
    slashbar(W-200,y,178,38,'#050417ed');
-   if(heat){label('HEAT',W-178,y+12,1.59,pink);for(let n=0;n<5;n++)slashbar(W-120+n*16,y+11,14,16,n<heat?pink:'#513053')}
+   if(showHeat)heatMeter(W-178,y+11,false)
    else label(run.credits+' CR',W-112,y+11,2,gold,'center')
   }
   if(bannerTime>0){
