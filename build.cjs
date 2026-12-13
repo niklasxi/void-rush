@@ -2,9 +2,9 @@ const fs=require('node:fs');
 process.chdir(__dirname);
 const read=file=>fs.readFileSync(file,'utf8').replace(/^\ufeff/,'');
 const embed=file=>fs.readFileSync(file).toString('base64');
-const parts=['core','acoustics','catalog','club','mix','maps','city','art','fixtures','cityart','stationart','layout','transit','game','completion','life','residents','traffic','wardens','interiors','addresses','plans','errands','shift','resistance','streets','scene','ui','carriage','title','panels','arrival','course','window','flight','terminal','field','region','asphalt','departures','airside','airart','atlas','terminalart','ramp','skyview','voices','nocturne','shifts','handset','episodes','storycast','trackside','loft','roomart','dispatch','harbour','airclub','daybreak','input'];
+const parts=['core','acoustics','catalog','club','mix','maps','city','art','fixtures','cityart','stationart','layout','transit','game','completion','life','residents','traffic','wardens','interiors','addresses','plans','errands','shift','resistance','streets','scene','ui','carriage','title','panels','arrival','course','window','flight','terminal','field','region','asphalt','departures','airside','airart','atlas','terminalart','ramp','skyview','voices','nocturne','shifts','handset','episodes','storycast','trackside','loft','roomart','garage','block09','facilities','dispatch','harbour','airclub','daybreak','input'];
 const source=parts.map(name=>read('src/'+name+'.js')).join('\n');
-const art={skyline:'last-train',balcony:'rusher-balcony',lift:'rusher-lift',home:'rusher-home',lean:'rusher-lean',leanHome:'rusher-lean-home'};
+const art={skyline:'last-train',balcony:'rusher-balcony',lift:'rusher-lift',home:'rusher-home'};
 const template=read('src/shell.html').replace('/*ART*/',()=>Object.entries(art)
  .map(([id,name])=>'<img id="'+id+'" hidden alt="" src="data:image/png;base64,'+embed('src/art/'+name+'.png')+'">').join('\n'));
 const {tracks}=require('./src/catalog.js');

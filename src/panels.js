@@ -91,6 +91,9 @@ function pages(){
 function mapOptions(z){
  if(z.i>=9)return [...regionOptions(z),...caseOptions(z)];
  let options=[{point:z.gate,text:z.m.title}];
+ if(!z.i)options.push({point:blockGate,text:'BLOCK 09',hint:'North ring, above Cinder. Visit on foot to meet the inmates. No active pursuit.'});
+ const ramp=cityLinks.find(p=>p.title==='P / GARAGE'&&p.i===z.i);
+ if(ramp)options.push({point:ramp,text:'P / GARAGE',hint:'Drive north into the striped ramp. Four shared spaces. No heat.'});
  if(run.cell){
   if(!z.i)options.push({point:redline().door,text:'THE HOLLOW',hint:'Walk through the 89.9 sign at the back of Redline in Cinder.'});
   for(let i=0;i<cellJobs.length;i++){
@@ -107,9 +110,9 @@ function mapOptions(z){
  return options
 }
 function cityMap(){
- const w=min(1140,W-56),x=(W-w)/2,sz=w*.627,u=x+sz+29,sz2=x+w-u,k=sz/WX,top=111+(552-WY*k)/2;
+ const w=min(1140,W-56),x=(W-w)/2,sz=min(w*.627,546*WX/(WY+508)),u=x+sz+29,sz2=x+w-u,k=sz/WX,top=111+(552-(WY+508)*k)/2+508*k;
  rect(0,0,W,H,'#06071df4');
- loud('VEYRA',x+6,48,5.9,white);label('U1    /    ORBITAL LINE',x+245,65,1.77,aqua);
+ loud('VEYRA',x+6,48,5.9,white);label(sz<545?'U1':'U1  /  ORBITAL LINE',x+215,65,1.68,aqua);
  label(count(run.open)+' / 8 ON AIR',x+w,65,1.83,gold,'right');
  rect(x,101,w,2,'#36374e');
  const q=p=>p===uRail?[x+sz-67,top+1980*k]:[x+p.x*k,top+p.y*k],player=rail?stations[rail.i]:floorNow?floorNow.b.door:hero;
@@ -136,6 +139,10 @@ function cityMap(){
   const mid=a+DX*k*.5,low=b+DY*k*.78;
   rect(mid-DX*k*.44,low-6,DX*k*.88,sc*7+13,'#0a0922ed');label(z.name,mid,low,sc,z.i===choice?gold:free(z)?aqua:white,'center');
  }
+ blockMapIcon(q,k,true);
+ for(const p of cityLinks)if(p.title==='P / GARAGE'){
+  const [a,b]=q(p);rect(a-7,b-8,15,16,ink);label('P',a,b-6,1.6,aqua,'center')
+ }
  const [vx,vy]=q(uRail);
  line(vx,vy,x+sz,vy,aqua,4);circ(vx,vy,7,white);
  rect(vx-55,vy-37,123,27,'#123b54');label('A9   VEX  >',vx+5,vy-31,1.61,aqua,'center');
@@ -148,7 +155,7 @@ function cityMap(){
   rect(a+(d-a)*m-6,b+(e-b)*m-3,12,6,aqua)
  }
  let [a,b]=q(player);
- a=clamp(a,x+8,x+sz-8);b=clamp(b,top+8,top+WY*k-8);
+ a=clamp(a,x+8,x+sz-8);b=clamp(b,top+blockSite.y*k,top+WY*k-8);
  if(rail?.aboard&&ride.offset>0){
   const [dx,dy]=q(stations[nextStop(rail.i)]);a+=(dx-a)*ride.offset/spacing;b+=(dy-b)*ride.offset/spacing
  }

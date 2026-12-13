@@ -1,41 +1,7 @@
 // Landmark-specific props. This artwork is in the room's 480 x 260 space.
 function roomBackdrop(r,lo,w){
  const {kind,id}=r;
- if(kind==='garage'||kind==='jail'){
-  rect(lo,0,w,78,kind==='garage'?'#161a30':'#231c36');
-  for(let i=lo;i<lo+w-5;i+=18){rect(i,8,2,68,'#131329');rect(i+2,9,1,65,'#352844')}
-  for(let y=15;y<29;y+=5){rect(lo,y,w,4,ink);rect(lo,y,w,1,'#65546a')}
-  for(let j=0;j<4;j++){
-   const x=lo+18+j*110;
-   rect(x,29,76,5,ink);rect(x+4,30,68,2,'#83adbf');glow(x+36,31,42,aqua,.23)
-  }
-  if(kind==='garage'){
-   for(let j=0;j<3;j++){
-    const x=43+j*145;rect(x,39,103,34,ink);rect(x+4,42,95,30,'#38445e');
-    for(let i=0;i<7;i++)rect(x+5,43+i*4,93,1,'#242a3d');
-    label('B '+pad(j+1),x+51,51,1.56,'#acbcc7','center');
-    for(const d of [1,97])for(let i=0;i<6;i++)rect(x+d,43+i*5,4,3,i%2?gold:ink)
-   }
-   for(let i=0;i<4;i++){
-    rect(50+i*98,154,84,43,'#0e1224a8');
-    for(const d of [0,83])rect(50+i*98+d,151,1,48,'#d7c88e');
-    rect(58+i*98,157,68,1,'#ece8b475');label('0'+(i+1),124+i*98,186,.81,'#dddacc','right')
-   }
-   for(let i=0;i<3;i++){rect(29+i*6,110,4,19,['#d95251','#577799',gold][i]);rect(29+i*6,107,2,4,ink)}
-  }else{
-   for(let j=0;j<6;j++){
-    const x=32+j*73;
-    rect(x,37,56,35,ink);rect(x+3,39,50,31,'#151430');
-    for(let k=0;k<6;k++)rect(x+3+k*9,39,3,33,'#696178');
-    rect(x+18,47,19,10,ink);label(pad(j+1),x+27,49,.92,lilac,'center');
-    rect(x+38,40,9,2,pink);glow(x+44,44,12,pink,.54)
-   }
-   for(let i=0;i<28;i++)rect(33+i*15,170,7,2,'#edc857');
-   for(let i=0;i<3;i++){rect(60+i*7,85,5,4,white);rect(60+i*7,85,4,1,pink)}
-   pedSprite({x:55,y:122,look:2,a:0,walk:0});pedSprite({x:65,y:210,look:6,a:.6,walk:0});
-   for(let j=0;j<3;j++){bevel(411,95+12*j,19,11,aqua,'#304475');rect(414,96+j*12,12,4,'#abb8e5')}
-  }
- }else if(kind==='roof'){
+ if(kind==='roof'){
   for(let i=0;i<4;i++){
    const x=lo+31+354*(i%2),y=98+76*floor(i/2);
    bevel(x-20,y,38,31,'#494d68','#2e334a');circ(x,y+15,13,ink);
@@ -89,13 +55,6 @@ function roomBackdrop(r,lo,w){
  }
 }
 function roomOverlay(r){
- if(r.kind==='garage'&&garageVehicle){
-  const v=garageVehicle;
-  rect(174,49,132,27,'#0c1027');rect(175,50,130,2,v.color);
-  autoSprite({...v,x:200,y:62,a:0,hull:6});
-  label(v.model,259,59,1.03,white,'center');
-  label(v.power?'TUNED':'STOCK',259,68,.76,aqua,'center')
- }
  if(r.kind==='roof')rotor(240,118,0,gold);
  if(r.kind==='lounge')plaque('VEX   /   SKY CLUB',240,54,gold)
 }

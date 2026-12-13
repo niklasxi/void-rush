@@ -87,7 +87,7 @@ function drawImpacts(){
  for(let e of fx)rect(e.x,e.y,e.size,e.size,e.col);
 }
 function drawRoads(){
- if(floorNow)paintFloor(false);else regionGround();
+ if(floorNow)paintFloor(false);else{regionGround();drawBlockExterior()}
  const visible=floorNow?[]:zones.filter(z=>cam.x<z.x+DX&&cam.y<z.y+DY&&cam.x+vw>z.x&&cam.y+vh>z.y);
  for(let z of visible){
   if(!z.pavement)districtTile(z);
@@ -110,6 +110,7 @@ function drawRoads(){
  if(!floorNow)for(const p of skids)if(inView(p)){
   c.globalAlpha=min(1,p.t);line(p.x,p.y,p.u,p.w,'#030310ce',3);c.globalAlpha=1
  }
+ if(!floorNow)for(const p of cityLinks)if(p.title==='P / GARAGE'&&inView(p,99))drawGarageRamp(p);
  if(!floorNow)for(const v of fleet)if(v!==car&&inView(v,93))autoSprite(v);
  for(const p of people)if(p.i==null&&inView(p))drawResident(p);
   storyPeople();

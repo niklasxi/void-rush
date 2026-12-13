@@ -129,6 +129,7 @@ function connectRegion(){
  stations.push(uRail);stations[3].dest='VEX';
  // The outer avenues form a continuous belt. Spokes carry traffic beyond it.
  ring(0,0,WX,WY);
+ solid(blockSite.x,blockSite.y,blockSite.w,blockSite.h);
  for(const x of [480,1680,2160,3360,3840])road(x,0,x,-530);
  for(const y of [700,1280,1980,2560,3260])road(0,y,y===3260?-138:-310,y);
  road(-310,-530,-310,2670);road(-310,2670,-138,2670);road(-138,2670,-138,3840);road(-310,-530,5040,-530);road(5040,-530,5040,0);

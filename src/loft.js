@@ -23,10 +23,10 @@ function linkCity(){
   const p=stations[i];cityLinks.push({x:p.x+dx,y:p.y+dy,title,where:p.name,i,action})
  };
  for(const [i,t] of [0,2,3].entries())lift(t,flatNames[i],()=>openFlat(i));
- lift(0,'P / GARAGE',garageEntry,165,146);
+ lift(0,'P / GARAGE',garageEntry,361,146);
  lift(8,'SKY LOUNGE',loungeEntry,-63,-52);
  for(const i of [0,2,5,7])lift(i,'ROOF '+pad(i+1),()=>openRoom('roof',i),-104,85);
- lift(4,'P / GARAGE',garageEntry,165,146);
+ lift(4,'P / GARAGE',garageEntry,361,146);
  const docks=[[zoneDock(),'SOUTH QUAY'],[{x:2730,y:5694},'ECHO KEY'],[{x:7200,y:5150},'LUMEN'],[{x:-480,y:6620},'SOLACE']];
  for(const [p,title] of docks){
   const q=dockLanding(p);
@@ -37,6 +37,7 @@ function extraAction(){
  if(floorNow)return;
  const s=afterHoursSave(),z=tileAt(hero);
  if(!car&&s.coda===1&&near(hero,cityLinks[0],38))return {text:'GO HOME',act:()=>openFlat(0)};
+ if(!car&&near(hero,blockGate,34))return {text:'BLOCK 09 / VISIT',act:visitBlock};
  for(const p of [...cityLinks,...pierLinks]){
   const parking=p.title==='P / GARAGE';
   if((!car||parking)&&near(hero,p,parking?57:29)&&clearLine(hero,p)){
@@ -70,20 +71,19 @@ function openFlat(i){
  ],null)
 }
 function openRoom(kind,id=0){
- room={kind,id,x:240,y:196,a:-Math.PI/2,walk:0,mission:0,time:0};
+ room={kind,id,x:240,y:196,a:-Math.PI/2,walk:0,time:0};
  clearInput();deck.fx('door');transition=.28;save()
 }
 function leaveRoom(){
- if(room?.kind==='garage'&&garageVehicle){enterCar(garageVehicle);garageVehicle=null}
  room=null;transition=.25;clearInput();deck.fx('door');hero.inv=1;guidance=0;
  if(afterHoursSave().coda===2)goTo(stations[0],'LAST TRAIN');
  save()
 }
 function roomSpots(){
  const {id,kind}=room,s=afterHoursSave(),exit=[240,226,'STREET',leaveRoom,54,10];
- if(kind==='jail')return prisonSpots();
+
  if(kind==='roof')return [exit,[240,117,'H / HELICOPTER',()=>launchCraft('HELI',id),98,50]];
- if(kind==='garage')return [exit,[94,116,'PAINT SHOP',tuneCar,54,47],[383,116,'COLLECTION',retrieveCar,54,47],[240,132,'DISPATCH',jobBoard,68,35]];
+
  if(kind==='lounge')return [exit,[127,127,'FIRST CLASS',loungeEntry,66,34],[348,127,'FLIGHT DESK',flightJobs,61,34],[238,90,'COFFEE',()=>{hero.hp=hero.maxHp;notify('ESPRESSO')},61,26]];
  const left=[117,79,51][id],right=480-left;
  return [exit,[left+12,117,'BED',sleepPage,47,55],[right-8,157,'WARDROBE',wardrobe,38,34],
@@ -118,8 +118,12 @@ function closestSpot(){
  return best
 }
 function specialKey(k){
+ if(room?.kind==='garage'&&k==='KeyR')return workshop();
+ if(room?.kind==='jail'&&k==='KeyN')return blockJournal();
  if(k==='KeyE'){
   if(rideCraft)return landCraft();
+  if(room.kind==='jail')return blockAction()?.[1]();
+  if(room.kind==='garage')return garageAction()?.[1]();
   if(room.tv||room.balcony){room.tv=room.balcony=false;return}
   return closestSpot()?.[3]()
  }
@@ -134,6 +138,8 @@ function specialStep(dt){
  if(rideCraft)return craftStep(dt);
  const r=room;r.time+=dt;
  if(r.tv||r.balcony)return;
+ if(r.kind==='garage')return garageTick(dt);
+ if(r.kind==='jail')return prisonTick(dt);
  const {x,y}=vec(),lo=r.kind==='flat'?[95,52,15][r.id]:18;
  if(x||y){r.a=atan2(y,x);r.walk+=dt*14}
  const spots=roomSpots();
@@ -141,7 +147,7 @@ function specialStep(dt){
   const prev=r[axis];r[axis]=clamp(prev+dt*step*116,axis==='x'?lo+11:87,axis==='x'?469-lo:219);
   if(spots.some(([a,b,,,w,h])=>abs(a-r.x)<w/2+6&&abs(b-r.y)<h/2+6))r[axis]=prev
  }
- if(r.kind==='jail')prisonTick(dt)
+
 }
 function vista(x,y,w,h,pan=0,sun=0,railway=true){
  c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);
@@ -183,50 +189,25 @@ function trainWindows(x,w,pan){
  for(let i=0;i<w+108;i+=108){rect(x+i,54,6,108,ink);rect(x+i,54,1,108,'#65aece')}
  rect(x,154,w,6,'#151326');c.restore()
 }
-const balconyRail=121;
-const leaningPoses=['lean','leanHome'].map(id=>document.querySelector('#'+id));
-function leanOnRail(){
- const frame=leaningPoses[afterHoursSave().coda===2?1:0];
- if(!frame.naturalWidth)return;
- // In both paintings the sleeves meet the rail at row 514 and soles at 1490.
- // Map those two points to the upscaled rail and deck, including its top lip.
- const top=(balconyRail+1.5)*H/vh,sole=600,scale=(sole-top)/(1490-514);
- c.save();c.translate(round(W*.27),top);c.scale(scale,scale);
- for(const [x,y,w,r,shade] of [[0,976,279,28,'#02031855'],[-148,976,70,12,'#030316db'],[142,976,70,12,'#030316db'],[-235,0,95,11,'#030315ca'],[235,0,95,11,'#030315ca']]){
-  c.fillStyle=shade;c.beginPath();c.ellipse(x,y,w,r,0,0,TAU);c.fill()
- }
- c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- c.drawImage(frame,-512,-514);
- c.restore()
-}
 function balconyView(){
- const floorY=224,x=round(vw*.27),rail=balconyRail;
- tracksideView(room.id);
- // The railway is one layer beyond the rail. The deck and the Rusher are in front.
- for(let u=wrap(x-28,56)-56;u<vw;u+=56){
-  rect(u,rail+4,5,floorY-rail-4,ink);rect(u,rail+5,1,floorY-rail-8,'#394060');
-  rect(u-2,218,9,6,ink);rect(u-1,218,7,1,'#646683')
+ // Eye level at the edge of the deck. Keep the train above the near handrail.
+ const rail=264,zoom=rail/220;
+ c.save();c.imageSmoothingEnabled=false;c.scale(zoom,zoom);
+ tracksideView(room.id,Math.ceil(vw/zoom));c.restore();
+ rect(0,rail,vw,vh-rail,ink);rect(0,rail,vw,1,lilac);
+ rect(0,rail+1,vw,4,'#424969');rect(0,rail+6,vw,2,'#26263f');
+ rect(0,rail+11,vw,1,'#36293e');
+ for(let x=0;x<vw;x+=105){
+  rect(x+3,rail,26,1,'#7bf3ff');rect(x+54,rail,24,1,'#ff88b1');
+  rect(x+38,rail,2,10,ink);rect(x+40,rail+1,1,7,'#717591');
+  for(const a of [34,44]){rect(x+a,rail+2,2,2,ink);rect(x+a,rail+2,2,1,lilac)}
  }
- rect(0,rail,vw,7,ink);rect(0,rail,vw,1,lilac);rect(0,rail+2,vw,1,'#404268');
- rect(0,176,vw,3,ink);rect(0,176,vw,1,'#424064');
- for(let u=0;u<vw;u+=98){
-  rect(u+5,rail,14,1,'#72deed');rect(u+38,rail,23,1,'#fa759e');
-  rect(u+14,rail+4,4,2,'#565074');rect(u+16,rail+4,1,2,ink)
- }
- const pavement=c.createLinearGradient(0,floorY,0,vh);
- pavement.addColorStop(0,'#383555');pavement.addColorStop(.4,'#1b1d3d');pavement.addColorStop(1,'#08081c');
- rect(0,floorY,vw,vh-floorY,pavement);
- for(let u=-28;u<vw+80;u+=56)line(u,floorY,u+(u-vw/2)*.48,vh,'#0d0e25',1);
- for(const v of [232,245,264,287]){rect(0,v,vw,1,ink);rect(0,v+1,vw,1,'#39375a')}
- const rng=prng(612);
- for(let i=0;i<78;i++){
-  const u=rng()*vw,v=floorY+rng()*27;
-  rect(u,v,1+rng()*8,1,i%3?'#7b9ac747':'#b9659954')
- }
- glow(x-37,232,58,'#3274a6',.3);glow(x+36,227,48,'#bb276a',.26)
+ glow(vw*.79,rail,58,'#be276a',.21);glow(vw*.18,rail,67,'#1685a6',.22)
 }
 function paintRoom(){
- const r=room,{kind,id}=r,s=afterHoursSave(),flat=kind==='flat',color=flat?dyes[s.decor[1]]:kind==='jail'?pink:aqua;
+ if(room.kind==='jail')return paintBlock();
+ if(room.kind==='garage')return paintGarage();
+ const r=room,{kind,id}=r,s=afterHoursSave(),flat=kind==='flat',color=flat?dyes[s.decor[1]]:aqua;
  if(r.balcony)return balconyView();
  const lo=flat?[95,52,15][id]:18,w=480-lo*2;
  c.save();const k=min(1,vw/480);c.translate((vw-480*k)/2,(vh-260*k)/2);c.scale(k,k);
@@ -268,8 +249,7 @@ function paintRoom(){
   else if(kind==='roof'&&name!=='STREET'){circ(a,b,24,gold);circ(a,b,22,ink);label('H',a,b-12,3.8,white,'center')}
   else {rect(u,v,dx,2,color);label(name,a,b-3,min(.93,dx/(name.length*6.9)),white,'center')}
  }
- if(kind==='garage')for(let i=0;i<s.parking.length;i++)autoSprite({...s.parking[i],x:92+98*i,y:175,a:0,hull:6});
- if(kind==='jail')drawPrison();
+
  glow(lo+20,96,98,color,.27);glow(lo+w-30,180,90,color,.17);
  sprite({...hero,...r,kind:-1,gait:vec().x||vec().y?1:0,attack:0,swing:0,fire:0});
  roomOverlay(r);
@@ -280,18 +260,24 @@ function specialWorld(){
  if(room)paintRoom();else drawCraft();
  c.restore();c=ctx;c.imageSmoothingEnabled=false;c.drawImage(scene,0,0,W,H);
  if(room?.balcony){
-  leanOnRail();
   c.save();c.globalAlpha=.52;precipitation(0,0,W,H,61);c.restore()
  }
  if(mode!=='play')return;
- const r=room,txt=r?r.kind==='flat'?flatNames[r.id]:r.kind==='jail'?'BLOCK 09':r.kind==='roof'?'ROOF '+pad(r.id+1):r.kind.toUpperCase():rideCraft.kind;
+ if(room?.kind==='jail'||room?.kind==='garage')return facilityHud();
+ const r=room,txt=r?r.kind==='flat'?flatNames[r.id]:r.kind==='roof'?'ROOF '+pad(r.id+1):r.kind.toUpperCase():rideCraft.kind;
  slashbar(12,21,264,53,'#08071cf2');label(txt,34,39,2.1,aqua);
  phoneHud();musicBar(13,H-64,234);iconButton(W-40,44,'pause');
  if(r?.tv){btn(W/2-158,120,316,320,()=>specialKey('KeyQ'))}
- const prompt=r?r.balcony?'BACK INSIDE':r.tv?'OFF    /    Q CHANNEL':closestSpot()?.[2]:craftPrompt();
+ if(r?.balcony){
+  const w=min(265,W-60);
+  slashbar((W-w)/2,H-50,w,37,ink);
+  label('E   /   BACK INSIDE',W/2,H-37,1.53,gold,'center');
+  btn((W-w)/2,H-62,w,60,()=>specialKey('KeyE'));return
+ }
+ const prompt=r?r.tv?'OFF    /    Q CHANNEL':closestSpot()?.[2]:craftPrompt();
  if(prompt){const w=min(368,W-20);slashbar(W/2-w/2,H-103,w,38,ink);label('E   /   '+prompt,W/2,H-90,1.53,gold,'center');btn(W/2-w/2,H-110,w,52,()=>specialKey('KeyE'))}
- if(noticeTime>0||r?.kind==='jail'){
-  const msg=noticeTime>0?notice:prisonHint();
+ if(noticeTime>0){
+  const msg=notice;
   slashbar(W/2-268,118,536,32,ink);label(msg,W/2,129,min(1.45,514/(msg.length*6.6)),gold,'center')
  }
  if(rideCraft)craftInstruments();drawCompletion()

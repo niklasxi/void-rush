@@ -102,8 +102,8 @@ function skylineBlocks(w,h,id,mast){
  rect(9,107,11,3,aqua);rect(13,103,3,11,aqua);glow(14,108,22,aqua,.45);
  c=dest;return {id,layer}
 }
-function tracksideView(id){
- const w=vw,h=224,mast=round(w*balconyDistricts[id].mast);
+function tracksideView(id,w=vw){
+ const h=224,mast=round(w*balconyDistricts[id].mast);
  const l=daylight(),d=dawnGlow(),k=weather(),fog=k==='FOG',t=lineTime;
  if(tracksideBlocks?.id!==id||tracksideBlocks.layer.width!==w){
   tracksideBlocks=skylineBlocks(w,h,id,mast)
@@ -118,12 +118,13 @@ function tracksideView(id){
  const x=round(w*.787),y=51;
  c.globalAlpha=(1-l)*(fog?.35:k==='STORM'?.47:.86);
  glow(x,y,58,'#be73ba',.4);
- // Cut the crescent in scanlines so the gradient continues through it.
+ // Fill the crescent once to keep a solid edge even at fractional zoom.
+ c.beginPath();
  for(let j=-15;j<=15;j++){
   const r=round(sqrt(240-j*j)),cut=8-round(sqrt(max(0,272-(j+6)**2)));
-  rect(x-r,y+j,j>10?2*r:clamp(r+cut,0,2*r),1,'#ffd9df')
+  c.rect(x-r,y+j,j>10?2*r:clamp(r+cut,0,2*r),1)
  }
- c.restore();
+ c.fillStyle='#ffd9df';c.fill();c.restore();
  const rng=prng(506);
  for(let i=0;i<16;i++){
   const u=wrap(rng()*(w+125)-t*(i%3+1),w+125)-90,v=24+rng()*72;

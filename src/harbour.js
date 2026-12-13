@@ -95,15 +95,16 @@ function craftInstruments(){
 function drawCityAdditions(){
  streetShiftArt();
  for(const p of [...cityLinks,...pierLinks]){
-  if(!inView(p,84)||near(hero,p,16))continue;
-  const x=p.x,y=p.y,parking=p.title==='P / GARAGE';
-  if(parking){rect(x-25,y-24,50,48,'#32305566');for(const d of [-1,1])rect(x+d*27,y-25,2,51,white)}
+  if(!inView(p,84))continue;
+  if(p.title==='P / GARAGE')continue;
+  if(near(hero,p,16))continue;
+  const x=p.x,y=p.y;
   if(p.launch){for(let j=0;j<12;j++)rect(x+j*5,y-10,4,20,'#957370');launchSprite('BOAT',x+55,y,Math.PI/2)}
   if(p.title.startsWith('ROOF')){
    circ(x,y,16,ink);circ(x,y,14,'#254050');label('H',x,y-7,1.95,gold,'center')
   }else{
    rect(x-10,y-12,20,16,ink);rect(x-7,y-10,14,9,'#28556c');rect(x-8,y-10,16,2,aqua);
-   label(parking?'P':p.launch?'F':'↑',x,y-9,1.16,white,'center')
+   label(p.launch?'F':'↑',x,y-9,1.16,white,'center')
   }
   glow(x,y,26,aqua,.37);plaque(p.title,x,y-26,aqua)
  }

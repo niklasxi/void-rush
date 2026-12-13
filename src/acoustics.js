@@ -21,6 +21,14 @@ const spaces=(()=>{
   if(data.mute||!data.sfx)return {};
   if(mode==='menu')return {rails:.067,car:.042};
   if(mode!=='play'&&mode!=='talk')return {};
+  if(room?.kind==='garage')return {shelter:.093,motor:room.drive?.088:.037,drip:.038};
+  if(room?.kind==='jail'){
+   const nearSpot=(x,y)=>clamp(1-dist(room,{x,y})/173,0,1);
+   const crowd=room.inmates.filter(p=>near(room,p,120)).length;
+   return {shelter:.094,wash:.126*nearSpot(724,49),kettle:.082*nearSpot(408,53),
+    rain:data.rain&&['RAIN','DOWNPOUR','STORM'].includes(weather())?.102*nearSpot(138,276):0,
+    signal:.1*nearSpot(301,141),crowd:room.period[2]==='cells'?0:min(1,data.voices/8)*min(.091,crowd*.016)}
+  }
   if(av||atVex()){
    const z=avRegion(),a={};
    if(z==='terminal'){a.terminal=.204;a.apron=.045}
@@ -93,7 +101,7 @@ const spaces=(()=>{
  function update(speed){
   const next=levels(speed),now=ac.currentTime;
   for(const name in next){
-   if(channels.has(name))continue;
+   if(!next[name]||channels.has(name))continue;
    const ch={volume:next[name]};channels.set(name,ch);start(name,ch)
   }
   for(const [name,ch] of channels){

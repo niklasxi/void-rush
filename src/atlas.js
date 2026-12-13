@@ -183,6 +183,7 @@ function regionRadar(pt,k){
  for(const p of airframes)if(p.z<16&&avVisible(p)){
   const [x,y]=pt(p);avLocal(x,y,()=>{c.rotate(p.a);rect(-12,-1,24,3,gold);rect(-3,-8,3,16,gold)})
  }
+ blockMapIcon(pt,k,false);
  const [a,b]=pt(uRail);rect(a-6,b-6,12,12,cobalt);label('U',a,b-4,1.13,white,'center')
 }
 function regionalHud(){
@@ -229,6 +230,7 @@ function regionalMap(){
   const t=timetable(id);
   if(t.t>=0&&t.t<interval){const f=t.offset/spacing;circ(...q({x:avLerp(a.x,b.x,f),y:avLerp(a.y,b.y,f)}),4,aqua)}
  }
+ blockMapIcon(q,k,true);
  for(const p of ports.slice(0,4)){
   const [a,b]=q(p);rect(a-44,b-2,88,5,'#7586b8');rect(a-41,b,82,1,white)
  }

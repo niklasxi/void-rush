@@ -49,7 +49,7 @@ function goTo(point,text){
  track({point,text});guidance=0
 }
 function cityGuide(){
- const places=[...cityLinks,...pierLinks],e=gridEvent;
+ const places=[blockGate,...cityLinks,...pierLinks],e=gridEvent;
  if(e)places.unshift({...e.wreck||e,title:{cut:'POWER FAILURE',march:'PROTEST',crash:'CRASH SITE'}[e.type],where:zones[e.i].name});
  devicePage('WAYFINDER','Take the U1 or follow a street route. At a blue sign, press E. Look for an H on a roof for helicopter service.',places.map(o=>[o.title,()=>goTo(o,o.title),o.where]))
 }
@@ -116,6 +116,15 @@ function paintDevice(){
  const large=min(4.24,387/(d.title.length*7.1));
  loud(d.title,33,89,large,white);
  let y=148;
+ if(d.art==='inmate'){
+  portrait(d.person,36,y);label('BLOCK 09   /   '+room.period[1],139,y+15,1.52,tint);
+  label('CELL '+pad(3-d.person.i%3),139,y+45,1.79,white);
+  y+=106
+ }
+ if(d.art==='workshop'){
+  c.save();c.translate(225,206);c.scale(4,4);
+  autoSprite({...d.vehicle,x:0,y:0,a:0});c.restore();y+=137
+ }
  if(d.art==='file'){
   c.save();c.translate(36,143);
   if(d.person){

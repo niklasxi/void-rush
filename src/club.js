@@ -107,6 +107,12 @@ const deck=(()=>{
   const v=(f,end,len,amp,osc='sine',delta=0)=>voice(fxBus,t+delta,osc,f,end,len,amp);
   const hiss=(f,d,a)=>air(fxBus,t,f,d,a,'bandpass',1);
   switch(type){
+   case 'bell':
+    for(const delay of [0,.38]){
+     v(652,638,.69,.048,'sine',delay);v(1264,1254,.44,.017,'sine',delay);
+     air(fxBus,t+delay,730,.12,.068,'bandpass')
+    }
+    break;
    case 'respond':
     v(551,873,.47,.043,'sine',0);v(873,506,.72,.034,'sine',.44);
     v(1148,1632,.38,.012,'sine',.036);break;
@@ -187,13 +193,13 @@ const deck=(()=>{
   const plane=live&&av?.p,thrust=plane?min(1,plane.s/plane.m.top):0;
   const speed=live&&rail?.aboard?sin(Math.PI*clamp((ride.t-waitAtStop)/travel,0,1)):0;
   spaces.update(speed);
-  const driving=live&&car?car.speed/415:0;
-  const air=live&&(!av||avRegion()==='apron')&&!rail&&!floorNow&&data.rain&&(!activeSite||['market','river','square'].includes(activeSite.m.city));
+  const motor=live&&(room?.drive||car),driving=motor?abs(motor.speed)/(room?.drive?140:415):0;
+  const air=live&&!room&&(!av||avRegion()==='apron')&&!rail&&!floorNow&&data.rain&&(!activeSite||['market','river','square'].includes(activeSite.m.city));
   const set=(param,v)=>param.setTargetAtTime(v,t,.13);
   set(bed.weather.gain,mode==='arrival'&&data.rain?.041:air ? (weather()==='STORM'||weather()==='DOWNPOUR'?.061:weather()==='RAIN'?.026:.006) : plane?.027*thrust : 0);
   set(bed.rumble.gain,plane?.13+.42*thrust:mode==='arrival'?.18+.08*sin(arrival*.52):film?.act===7?.13:live ? (rail?.aboard ? .072+.29*speed : .053) : 0);
-  set(bed.engine.gain,plane?(.015+.036*thrust)*(av.zone==='cabin'?.56:1):live&&car ? .021+.012*driving : .014*speed);
-  const pitch=plane?[78,148,94,58,162][plane.type]*(.59+thrust*.78)+sin(T*6):live&&car?41+driving*53:66+155*speed;
+  set(bed.engine.gain,plane?(.015+.036*thrust)*(av.zone==='cabin'?.56:1):motor ? .021+.012*driving : .014*speed);
+  const pitch=plane?[78,148,94,58,162][plane.type]*(.59+thrust*.78)+sin(T*6):motor?41+driving*53:66+155*speed;
   set(bed.motor.frequency,pitch);set(bed.motor2.frequency,pitch*2.013);
  }
  function spectrum(){

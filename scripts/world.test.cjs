@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=['core','acoustics','catalog','club','mix','maps','city','layout','transit','game','completion','life','residents','traffic','wardens','interiors','addresses','plans','errands','shift','resistance','arrival','course','window','flight','terminal','field','region','asphalt','departures','airside','voices','nocturne','shifts','handset','episodes','storycast','trackside','loft','dispatch','harbour','airclub','daybreak'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n').replace('/*SPACES*/','{}').replace('/*RECORDINGS*/','[]').replace('/*VOICEBANK*/',()=>JSON.stringify(Object.fromEntries(require('../src/dialogue.json').map(({id,who,text})=>[id,[who,text,'voice/'+id+'.mp3']]))));
+const source=['core','acoustics','catalog','club','mix','maps','city','layout','transit','game','completion','life','residents','traffic','wardens','interiors','addresses','plans','errands','shift','resistance','arrival','course','window','flight','terminal','field','region','asphalt','departures','airside','voices','nocturne','shifts','handset','episodes','storycast','trackside','loft','garage','block09','dispatch','harbour','airclub','daybreak'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n').replace('/*SPACES*/','{}').replace('/*RECORDINGS*/','[]').replace('/*VOICEBANK*/',()=>JSON.stringify(Object.fromEntries(require('../src/dialogue.json').map(({id,who,text})=>[id,[who,text,'voice/'+id+'.mp3']]))));
 const canvas=()=>({getContext:()=>({fillRect(){}})});
 function simulation(check){
  const bag=new Map();
@@ -1360,9 +1360,11 @@ test('Daybreak / wardrobe, motel, suite, bank and garage round trip',()=>simulat
  openFlat(1);assert.equal(mode,'device');deviceClose();
  run.credits=500;openFlat(2);devicePick(0);assert.equal(room.id,2);assert.ok(s.suite);leaveRoom();
  const v=vehicles[1];assert.equal(v.model,'BIKE');enterCar(v);garageEntry();
- tuneCar();devicePick(0);deviceClose();const col=v.color;parkCar();
- assert.equal(s.parking.length,1);retrieveCar();devicePick(0);assert.equal(car.color,col);
- assert.equal(room,null);assert.equal(s.parking.length,0);assert.ok(roadClear(car))
+ workshop();devicePick(0);deviceClose();const col=room.drive.color;
+ Object.assign(room.drive,{x:103,y:102});interact();
+ assert.equal(s.parking.length,1);interact();assert.equal(room.drive.color,col);
+ Object.assign(room.drive,{x:250,y:234});interact();
+ assert.equal(room,null);assert.equal(s.parking.length,0);assert.ok(roadClear(car));assert.equal(car.color,col)
 }));
 test('Daybreak / paid surface work, alert pursuit and both custody exits',()=>simulation(()=>{
  const s=afterHoursSave();toStreet(0);
@@ -1374,8 +1376,10 @@ test('Daybreak / paid surface work, alert pursuit and both custody exits',()=>si
  }
  heat=5;hero.x=480;hero.y=700;for(let i=0;i<120;i++)dispatchStep(.05);
  assert.ok(lightShip);assert.ok(pursuits.length>1);bookPlayer();
- assert.equal(room.kind,'jail');prisonSpots()[0][3]();prisonSpots()[1][3]();prisonSpots()[2][3]();
- assert.equal(room,null);assert.equal(heat,3);bookPlayer();prisonSpots()[3][3]();devicePick(1);assert.equal(room,null);assert.equal(heat,0);assert.equal(s.arrests,2)
+ assert.equal(room.kind,'jail');const before=run.credits;intake();devicePick(0);
+ assert.equal(room,null);assert.equal(run.credits,before-20);assert.equal(heat,0);
+ bookPlayer();const when=s.minute;intake();devicePick(1);assert.equal(s.minute,when+360);
+ assert.equal(room,null);assert.equal(heat,0);assert.equal(s.arrests,2)
 }));
 test('Daybreak / cabin guests, consequence, first class and licensed flights',()=>simulation(()=>{
  const s=afterHoursSave();toStreet(8);openRoom('lounge');loungeEntry();devicePick(0);leaveRoom();assert.ok(s.upgrade);
@@ -1561,4 +1565,110 @@ test('Daybreak / arrest and release persist in the existing save slot',()=>simul
  assert.equal(JSON.parse(localStorage.getItem(storageKey)).run.after.inmate,true);
  start();assert.equal(room.kind,'jail');assert.equal(s.arrests,1);
  releasePlayer();assert.ok(!room&&!rail);assert.equal(s.inmate,false)
+}));
+test('Block 09 / rooms follow the listener, voice settings and shift',()=>simulation(()=>{
+ toStreet(0);afterHoursSave().minute=985;visitBlock();
+ assert.ok(spaces.levels(0).shelter&&!spaces.levels(0).wash);
+ Object.assign(room,{x:719,y:61});assert.ok(spaces.levels(0).wash>0);
+ Object.assign(room,{x:143,y:271});const yard=spaces.levels(0);
+ assert.ok(yard.crowd>0&&!yard.wash);
+ data.voices=0;assert.equal(spaces.levels(0).crowd,0);
+ data.voices=8;afterHoursSave().minute=1380;blockBell(true);
+ Object.assign(room,{x:130,y:60});assert.equal(spaces.levels(0).crowd,0);
+ releasePlayer();garageEntry();const walk=spaces.levels(0).motor;
+ takeWheel(vehicles[0],true);assert.ok(walk>0&&spaces.levels(0).motor>walk)
+}));
+test('Block 09 / both map routes, public gate, release and paid work',()=>simulation((tick,walk)=>{
+ toStreet(0);const s=afterHoursSave();
+ for(const drive of [false,true])assert.ok(route(hero,blockGate,terrain.length,drive).length);
+ assert.ok(!fits(blockSite.x+100,blockSite.y+80));
+ for(const p of blockExits)assert.ok(fits(p.x,p.y));
+ walk(blockGate);interact();assert.equal(room.kind,'jail');assert.ok(!s.inmate);
+ blockSkip(8);const before=run.credits;blockWork('washer');blockWork('washer');
+ assert.equal(run.credits,before+8);assert.ok(!s.inmate);
+ useBlockPoint('gate');assert.ok(!room);assert.ok(near(hero,blockGate,60));assert.equal(heat,0);
+ bookPlayer();passTime(360);intake();devicePick(0);assert.ok(!room&&!s.inmate);assert.equal(run.credits,before+8)
+}));
+test('Block 09 / each shift walks through the doors, all contacts and fixtures are reachable',()=>simulation(()=>{
+ toStreet(0);bookPlayer();
+ for(const [name,[x,y]] of Object.entries(blockApproach)){
+  assert.ok(blockClear({x,y}),name);assert.ok(blockPath({x:405,y:302},{x,y}).length,name);
+  Object.assign(room,{x,y,focus:name});assert.equal(blockAction()?.[3],name)
+ }
+ Object.assign(room,{x:405,y:302});
+ for(const [h,label,area] of blockHours){
+  afterHoursSave().minute=h*60;
+  for(let n=0;n<640;n++){
+   room.time+=.05;prisonTick(.05);
+   for(const p of room.inmates){
+    assert.ok(blockClear(p),label+' '+p.name);
+    assert.ok(!room.inmates.some(q=>q!==p&&near(q,p,16.9)),label+' crowd overlap')
+   }
+  }
+  for(const p of room.inmates){
+   const [x,y]=blockPlaces[area][p.i];
+   assert.ok(near(p,{x,y},1),label+' '+p.name);
+   assert.ok(blockPath(room,p).length)
+  }
+ }
+}));
+test('Block 09 / friends, persisted progress, intercepted cart, airlift and last coach',()=>simulation(()=>{
+ const s=afterHoursSave();toStreet(0);bookPlayer();
+ const aimAt=k=>{
+  const [x,y]=blockApproach[k];
+  Object.assign(room,{x,y});blockFocus(k);assert.equal(blockAction()[3],k);interact()
+ };
+ const talkTo=i=>{blockTalk(room.inmates[i]);devicePick(0)};
+ const before=run.credits;
+ for(let i=0;i<3;i++){
+  talkTo(i);
+  if(!i){start();assert.equal(blockGoal(),'soup');assert.equal(s.arrests,1)}
+  const job=blockJobs[i];aimAt(job.goals[1]);devicePick(0);
+  if(!i)talkTo(3);else{aimAt(job.goals[2]);devicePick(0)}
+  assert.equal(blockSave().progress[i],3);
+  talkTo(i);assert.equal(blockSave().progress[i],4);
+  if(i===0){
+   aimAt('cart');assert.ok(room.cart);room.time=0;room.x=412;room.y=154;
+   prisonTick(.01);assert.ok(!room.cart);assert.equal(room.y,300);
+   aimAt('cart');aimAt('dispatch')
+  }else if(i===1){
+   aimAt('radio');room.dial=0;interact();assert.equal(room.tuning,1);
+   for(let j=0;j<3;j++){room.dial=Math.PI/2;interact()}
+  }else{
+   blockSkip(11);aimAt('coach');assert.equal(mode,'device');devicePick(0);
+   assert.equal(room.period[2],'visits');interact()
+  }
+  assert.ok(!s.inmate&&!room);assert.equal(heat,3-i);assert.ok(near(hero,blockExits[i],62));
+  if(i!==2)bookPlayer()
+ }
+ assert.equal(run.credits,before+63);assert.equal(s.block09.escapes,3)
+}));
+test('Motor pool / steer in off the road, park, walk, reverse and drive out',()=>simulation(tick=>{
+ for(const ramp of [cityLinks[3],cityLinks[9]]){
+  toStreet(ramp.i);heat=transition=0;
+  const v=vehicles[1];Object.assign(v,{x:ramp.x,y:ramp.y+90,a:-Math.PI/2,dx:0,dy:0});
+  enterCar(v);tick(100,'W');assert.equal(room?.kind,'garage');
+  tick(57,'W');tick(108,'A');tick(129,'W');tick(30);
+  const x=room.drive.x;assert.equal(parkedBay(room.drive)?.i,1);
+  interact();assert.equal(garageList()[0].x,x);assert.ok(!room.drive);
+  assert.ok(garageFoot(room));assert.ok(!garageFoot(garageList()[0]));
+  assert.equal(JSON.parse(localStorage.getItem(storageKey)).run.after.parking[0].slot,1);
+  interact();assert.equal(room.drive.x,x);tick(112,'S');tick(107,'D');tick(165,'S');
+  assert.equal(room,null);assert.equal(car.model,'BIKE');assert.ok(roadClear(car));
+  assert.equal(garageList().length,0);car=null
+ }
+}));
+test('Motor pool / legacy parking, denied entry, collisions, saved damage and repaint',()=>simulation(()=>{
+ toStreet(0);const s=afterHoursSave();heat=1;garageEntry();assert.ok(!room);heat=0;
+ s.parking=[{model:'CAR',color:aqua,trim:2,power:1},{model:'TAXI',color:gold}];
+ garageEntry();assert.equal(s.parking[1].slot,1);
+ takeWheel(s.parking[0]);const v=room.drive;
+ assert.ok(!garageClear({...v,x:194}));assert.ok(!garageClear({...v,x:10}));
+ assert.ok(!parkedBay({...v,x:194}));assert.ok(!parkedBay({...v,y:164}));
+ v.hull=2;v.x=303;v.y=95;v.a=-1.52;
+ workshop();devicePick(0);deviceClose();const color=v.color;parkCar();
+ assert.equal(s.parking.length,2);assert.equal(s.parking[0].hull,2);assert.equal(s.parking[0].slot,2);
+ assert.equal(s.parking[0].trim,2);assert.equal(s.parking[0].color,color);
+ takeWheel(s.parking[0]);assert.equal(room.drive.a,-1.52);
+ workshop();devicePick(3);deviceClose();assert.equal(room.drive.hull,6)
 }));

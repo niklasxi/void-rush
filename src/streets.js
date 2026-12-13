@@ -357,7 +357,8 @@ function wantedScreen(x,y,open,size=1){
 }
 function signs(z){
  if(z.i===0&&inView(z.stop,235))wantedScreen(z.stop.x+45,z.stop.y-161,free(z));
- const x=z.x+568,y=z.y+652;
+ // Keep the approach to both underground ramps unobstructed.
+ const x=z.x+568,y=z.y+(z.i===0||z.i===4?462:652);
  if(inView({x,y},120)){
   bevel(x-1,y-48,4,49,'#76668a','#282743');
   stationSign(x,y-48,98,'#191234',z.name,z.color);

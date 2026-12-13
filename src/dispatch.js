@@ -1,5 +1,5 @@
 // Surface transport and emergency response. Craft use the region's coastline.
-let pursuits=[],pursuitClock=0,lastHeat=0,lightShip=null,caught=0,assignment=null,garageVehicle=null;
+let pursuits=[],pursuitClock=0,lastHeat=0,lightShip=null,caught=0,assignment=null;
 const taxiTales=[
  ['INA','The florist. My son likes to watch the sign blinking.','He lost his hearing last winter. I tap the beat on his hand.','He calls it our song.'],
  ['RIK','I used to announce the stops on the U1.','They replaced me with a recording of myself.','On bad nights I go down there just to hear myself getting home.'],
@@ -7,7 +7,7 @@ const taxiTales=[
  ['JO','I got the job. My first shift is in ten minutes.','I still have my old staff pass. Nobody asked for it back.','Thanks for waiting until I made it inside.']
 ];
 function resetVisits(){
- room=rideCraft=garageVehicle=assignment=lightShip=null;dashView=false;pursuits=[];caught=lastHeat=0;
+ room=rideCraft=assignment=lightShip=null;dashView=false;pursuits=[];caught=lastHeat=0;
  onAir=[];signalCut=0;nextShow=elapsed+51;radioAt=elapsed;endCityEvent();
  if(airReady){linkCity();prepareFleet()}
 }
@@ -20,45 +20,7 @@ function prepareFleet(){
   if(v.model==='TAXI')v.color=gold
  }
 }
-function garageEntry(){
- if(heat)return notify('GARAGE LOCKED DURING PURSUIT');
- garageVehicle=car;
- if(car){car.speed=car.dx=car.dy=0;car=null}
- openRoom('garage')
-}
-function carSpec(v){return {model:v.model,color:v.color,trim:v.trim||0,power:v.power||0}}
-function tuneCar(){
- const v=garageVehicle;
- if(!v)return devicePage('PAINT SHOP','Drive into either P bay with a vehicle. You can also collect one at the other counter.',[['BACK',()=>{}]],null);
- devicePage(v.model+' / WORKSHOP','Change paint and underglow. Performance tune adds acceleration. Use the collection counter to store this vehicle.',
- [['NEXT PAINT',()=>{v.color=dyes[wrap(dyes.indexOf(v.color)+1,dyes.length)];tuneCar()}],
- ['UNDERGLOW',()=>{v.trim=(v.trim||0)+1;v.trim%=7;tuneCar()},v.trim?'ON':'OFF'],
- ['TUNE  /  18 CR',()=>v.power?notify('ALREADY TUNED'):pay(18,()=>{v.power=1;notify('TUNED')})],['REPAIR  /  5 CR',()=>pay(5,()=>v.hull=6)],['PARK VEHICLE',parkCar]],null)
-}
-function parkCar(){
- const s=afterHoursSave(),v=garageVehicle;
- if(!v||s.parking.length>=4)return notify(v?'GARAGE FULL':'NO VEHICLE');
- s.parking.push(carSpec(v));v.x=west-990;v.y=north-990;v.stored=true;
- garageVehicle=null;notify('PARKED   /   '+v.model);save()
-}
-function retrieveCar(){
- const s=afterHoursSave();
- if(garageVehicle)return parkCar();
- if(!s.parking.length)return notify('NO VEHICLES IN STORAGE');
- devicePage('GARAGE '+pad(s.parking.length),'Choose your ride. Both lifts connect to your personal garage.',
- s.parking.map((v,i)=>[v.model+(v.power?'  /  TUNED':''),()=>{
-  const point=clearBay(hero);if(!point)return notify('BAY BLOCKED');
-  let o=fleet.find(q=>q.stored);if(!o){o={id:fleet.length};fleet.push(o)}
-  Object.assign(o,v,point,{a:0,dx:0,dy:0,spin:0,speed:0,impact:0,hull:6,cruise:0,stored:false});
-  s.parking.splice(i,1);garageVehicle=o;leaveRoom();save()
- },'B'+(i+1)]),null)
-}
-function clearBay(p){
- for(let d=0;d<144;d+=26)for(let j=0;j<12;j++){
-  const q={x:p.x+d*cos(j*.524),y:p.y+d*sin(j*.524),a:0};
-  if(roadClear(q)&&!fleet.some(v=>contactNormal(q,v))&&!people.some(n=>footprint(q,n.x,n.y,6)))return q
- }
-}
+
 function jobBoard(){
  const s=afterHoursSave();
  devicePage('NIGHT SHIFT','Enter a vehicle and dispatch from here. Parked taxis wait near station crossings. Checkpoints require the same vehicle throughout.',[
@@ -118,37 +80,7 @@ function driveJob(dt){
  if(a.tale){riderLine(a.tale[1]);a.speech=1}
  else stepDone(a.title,a.n+'/'+a.points.length,race?'CHECKPOINT':'STOP COMPLETE')
 }
-function bookPlayer(){
- const s=afterHoursSave();if(!s.inmate)s.arrests++;s.inmate=true;heat=cooling=0;hero.hp=hero.maxHp;hero.inv=3;
- shots=[];pursuits=[];lightShip=null;caught=0;
- if(car){car.dx=car.dy=car.speed=0;car=null}
- if(!rail)news('Directorate confirms arrest in '+currentDistrict().name+'.','newsJail');
- if(rail)toStreet(7);
- openRoom('jail');notify('DETAINED   /   CHOOSE YOUR WAY OUT')
-}
-function prisonHint(){
- return ['Visit intake or talk to the prisoner in cell 03.','Collect the night laundry at the blue cart.','Cross the hall and leave through dispatch.'][room.mission]
-}
-function prisonSpots(){
- const escape=()=>{afterHoursSave().inmate=false;leaveRoom();toStreet(7);heat=3;cooling=18;finishJob('LAUNDRY RUN','HALO','ESCAPED');save()};
- return [[100,112,'CELL 03',()=>{room.mission=max(1,room.mission);notify('I SIGNED FOR TWO PORTERS. TAKE THE BLUE CART.',4)},63,33],
- [374,112,'LAUNDRY',()=>{if(room.mission===1){room.mission=2;stepDone('LAUNDRY RUN','GO TO DISPATCH')}},72,35],
- [370,206,'DISPATCH',()=>room.mission===2?escape():notify('PORTERS ONLY'),61,22],
- [105,205,'INTAKE',()=>devicePage('BOOKING','Pay a 20 CR fine, serve your sentence or speak to the other prisoner.',[
-  ['PAY / 20 CR',()=>pay(20,releasePlayer)],['SERVE 6 HOURS',()=>{passTime(360);releasePlayer()}],['STAY',()=>{}]],null),62,24]]
-}
-function releasePlayer(){afterHoursSave().inmate=false;leaveRoom();toStreet(0);heat=0;save()}
-function prisonTick(dt){
- if(room.mission&&abs(room.x-(239+135*sin(room.time*1.14)))<13&&abs(room.y-156)<18){
-  room.x=240;room.y=198;room.mission=0;notify('BACK TO INTAKE. TRY AGAIN.')
- }
-}
-function drawPrison(){
- const x=239+135*sin(room.time*1.14);
- for(let i=0;i<15;i++)rect(167+i*10,74,3,44,'#707394');
- rect(20,139,440,36,'#791f393b');glow(x,154,26,pink,.58);
- pedSprite({x,y:154,a:0,walk:T*9,look:6});plaque('WARDEN',x,133,pink)
-}
+
 function dispatchStep(dt){
  driveJob(dt);
  if(!heat||run.won){pursuits=[];lightShip=null;lastHeat=caught=0;return}
@@ -210,7 +142,8 @@ function bikeSprite(v){
  for(const d of [-1,1]){rect(d*14-6,-3,12,7,ink);rect(d*14-5,-2,10,2,'#787995')}
  rect(-12,-5,24,11,v.color);rect(10,-10,2,20,ink);rect(-17,-2,4,5,pink);
  glow(17,0,37,aqua,.23);rect(14,-3,5,6,white);rect(-7,-3,12,7,ink);
- if(v===car){c.translate(0,v.lean||0);c.rotate((v.lean||0)*.05);sprite({...hero,x:0,y:0,a:0,attack:0,swing:0,fire:0,gait:0})}
+ if(v.trim)glow(0,0,24,dyes[v.trim-1],.46);
+ if(v===car||v===room?.drive){c.translate(0,v.lean||0);c.rotate((v.lean||0)*.05);sprite({...hero,x:0,y:0,a:0,attack:0,swing:0,fire:0,gait:0})}
  c.restore()
 }
 function dashboard(){

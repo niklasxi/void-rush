@@ -8,7 +8,7 @@ Open **H** or tap the clock for **V / Link**. Use **W/S** or the arrow keys to m
 
 ### A first night in Cinder
 
-Step off the U1 and take the stairs to the street. Just west of the station, look for **Trackside 06**. Press **E** at the lift. The bed advances time, the console changes decor, the player spins records and the wardrobe changes your clothes. Walk to the balcony to see the elevated line. Try the television with **E**, change channels with **Q**, then press **E** to stand up.
+Step off the U1 and take the stairs to the street. Just west of the station, look for **Trackside 06**. Press **E** at the lift. The bed advances time, the console changes decor, the player spins records and the wardrobe changes your clothes. Press **E** at the balcony in any home for a first-person view across the elevated railway. Press **E** again to step inside. Try the television with **E**, change channels with **Q**, then press **E** to stand up.
 
 The clock runs one game minute per second of active play. Shops post their closing hours. While a business is closed, you can still walk through its building, access an upstairs apartment or follow a lead. Wait at the counter to resume service. Storms, haze, snow and downpours move through the city. Street events appear in **City / Transit** while active. For a quiet ride, take the U1 around 03:00.
 
@@ -27,9 +27,11 @@ In *Room 612*, meet Jo in pink just southeast of Cinder U1. Find Ren by the mote
 ### Getting around and getting paid
 
 - **Roads.** Enter a vehicle with **G**. **C** shows the dashboard and **L** changes station. **H → Jobs / Racing → Find a vehicle** locates taxis, trucks, buses and bikes. Start a shift in the matching vehicle. Brake at each marked stop. Enter the Midnight Circuit in any vehicle, then cross the starting line to race the 45-second ghost.
-- **Parking.** Drive to a P sign in Cinder or Petal Row and press **E**. Walk to Paint Shop to fit a tune or change appearance. Park the vehicle to save it. Both garages share four spaces. Walk to Collection to retrieve one.
+- **Parking.** Use **H → Keys / Garage** for directions to Cinder or Petal Row. Both ramps share four bays. Lose any heat, then drive north into the **P** shutter or press **E** at the ramp. Steer with **WASD** or the arrow keys. Press the direction behind you to reverse. Brake with **Space**. When the whole vehicle fits between the lines, stop and press **E** to get out and save its position, angle and condition.
+- **Retrieval and workshop.** Walk up to a parked vehicle and press **E** to drive it. Take the center ramp at the bottom of the garage back to the street. Press **R** inside the garage for paint, underglow, repairs or a tune.
 - **Air and sea.** Use **City / Transit** to find rooftop lifts and piers. Walk to the H on the roof or use a pier. Sail a boat, buy a ferry ticket or fly a helicopter. **WASD** steers, **Space** slows down, **Q** cycles destinations and **E** lands or docks near a marked berth.
-- **Heat.** Expect patrol vehicles and a search helicopter as heat rises. If you are detained, visit intake or ask the inmate in cell 03 about the laundry shift.
+- **Block 09.** Follow **H → City / Transit → Block 09** to Cinder’s north ring road. Press **E** at the gate on foot with no heat for a visitor pass. Inside, **Tab** opens the block log. Eight inmates move between meals, work, yard time, visits and their cells. Talk to Rue, Finch and Bex with **E** to start their stories. You can earn their trust on visits and keep it across arrests.
+- **Custody.** Expect patrol vehicles and a search helicopter as heat rises. When detained, you can work in the laundry, eat, exercise or wait for the next bell. At Intake, pay 20 CR or serve the balance of a six-hour sentence. The three inmate stories unlock separate ways out. Escaping brings heat back with you.
 - **VEX.** The Sky Lounge just west of the U1 stairs offers first class and flight work. For a paid flight, get the 12 CR permit at check-in, accept a contract and board the assigned aircraft. Land and stop at your destination. **Tab** selects a field and **R** flies an automatic route. Cabin disturbances and taking over a scheduled service draw heat.
 - **Radio.** Open **Frequencies** to hear The Hollow, Tower FM, Blue Hour or Night Air. The Hollow takes callers, broadcasts interviews and shares breaking news. The 34 new voice clips use the same local voice pipeline as the earlier broadcasts.
 

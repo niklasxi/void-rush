@@ -254,7 +254,7 @@ function update(dt){
  if(rail){stepTrain(dt);return}
  if(freeze>0){freeze-=dt;return}
  meter=max(0,meter-dt);guidance-=dt;animateFx(dt);
- if(car){drive(dt);hero.inv=max(0,hero.inv-dt)}else player(dt);
+ if(car){drive(dt);hero.inv=max(0,hero.inv-dt);if(streetRamp())return}else player(dt);
  if(mode!=='play'||doorMove)return;
  const z=tileAt(hero),site=place(hero);
  if(z.i!==lastZone){

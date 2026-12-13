@@ -74,6 +74,9 @@ function radar(){
   }
  }
  regionRadar(pt,k);
+ for(const p of cityLinks)if(p.title==='P / GARAGE'&&near(p,hero,670)){
+  const [a,b]=pt(p);rect(a-7,b-8,15,16,ink);label('P',a,b-5,1.52,aqua,'center')
+ }
  for(const v of fleet)if(v!==car&&near(v,hero,660)){const [x,y]=pt(v);rect(x-2,y-2,5,5,v.cruise?'#8a99d1':v.hull?lilac:'#65577a')}
  let from=hero;
  if(pin&&!activeSite)for(let p of gps){line(...pt(from),...pt(p),gold,1.6);from=p}

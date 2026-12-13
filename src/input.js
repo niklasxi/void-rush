@@ -143,6 +143,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyF')return fullscreen();
  if(k==='KeyM')return mute();
  if(k==='Escape'||k==='KeyP'&&(mode==='play'||mode==='paused'))return back();
+ if(k==='Tab'&&mode==='play'&&room?.kind==='jail')return blockJournal();
  if(k==='Tab'&&mode==='play'&&(room||rideCraft))return phone();
  if(k==='Tab'&&(mode==='play'||mode==='map'))return mode==='play'?openPanel('map'):back();
  if(mode==='play'){
