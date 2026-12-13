@@ -12,7 +12,9 @@ const spaces=(()=>{
   return 'street'
  }
  function levels(speed){
-  if(mode!=='play'&&mode!=='talk'||data.mute||!data.sfx)return {};
+  if(data.mute||!data.sfx)return {};
+  if(mode==='menu')return {rails:.067,car:.042};
+  if(mode!=='play'&&mode!=='talk')return {};
   if(av||atVex()){
    const z=avRegion(),a={};
    if(z==='terminal'){a.terminal=.204;a.apron=.045}

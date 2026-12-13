@@ -1,82 +1,3 @@
-// The logotype is typeset from custom cut shapes at a low resolution.
-function buildLogo(){
- let old=c,canvas=surface(245,141);c=canvas.getContext('2d');
- let R=prng(8319);
- const letters={
- V:[49,'0,0 17,0 24,32 32,0 49,0 35,48 13,48'],
- O:[46,'0,7 7,0 39,0 46,7 46,41 39,48 7,48 0,41','17,12 29,12 29,36 17,36'],
- D:[46,'0,0 37,0 46,9 46,39 37,48 0,48','17,12 29,12 29,36 17,36'],
- I:[20,'0,0 20,0 20,48 0,48'],
- S:[45,'7,0 45,0 45,12 16,12 16,18 38,18 45,25 45,41 38,48 0,48 0,36 29,36 29,30 7,30 0,23 0,7'],
- A:[47,'7,0 40,0 47,7 47,48 30,48 30,34 17,34 17,48 0,48 0,7','17,12 30,12 30,23 17,23'],
- R:[46,'0,0 39,0 46,7 46,24 39,31 47,48 29,48 22,32 17,32 17,48 0,48','17,12 30,12 30,21 17,21'],
- U:[46,'0,0 17,0 17,35 29,35 29,0 46,0 46,41 39,48 7,48 0,41'],
- H:[46,'0,0 17,0 17,17 29,17 29,0 46,0 46,48 29,48 29,30 17,30 17,48 0,48']
- };
- function word(txt,x,y,color,shadow,rim){
-  let path=new Path2D(),start=x;
-  for(let char of txt){
-   const [w,...paths]=letters[char];
-   for(let coords of paths){
-    let first=true;
-    for(let pair of coords.split(' ')){
-     let [a,b]=pair.split(',').map(Number);
-     if(first)path.moveTo(x+a,y+b);else path.lineTo(x+a,y+b);
-     first=false
-    }
-    path.closePath()
-   }
-   x+=w+3;
-  }
-  for(let i=0;i<32;i++){
-   let yy=y+floor(R()*49),xx=start-floor(R()*30);
-   rect(xx,yy,start-xx+floor(R()*11),R()*1.7+.3,i%4===0?rim:i%3===0?color:shadow)
-  }
-  for(let [dx,dy,col] of [[3,5,ink],[0,4,shadow],[-2,2,rim],[2,1,shadow],[0,0,color]]){
-   c.save();c.translate(dx,dy);c.fillStyle=col;c.fill(path,'evenodd');c.restore()
-  }
-  c.save();c.clip(path,'evenodd');
-  for(let i=0;i<112;i++){
-   const h=i%5?1:2;
-   rect(start+floor(R()*(x-start)),y+floor(R()*48),1+R()**3*6,h,i%3===0?ink+'80':shadow+'88')
-  }
-  for(let i=0;i<5;i++)rect(start,y+R()*46,22+R()*30,1,ink+'a0');
-  c.restore();
- }
- c.translate(39,20);c.transform(1,-.068,-.30,1,0,0);
- word('VOID',16,0,'#fffbed','#af1467','#1bdfed');
- word('RUSH',9,52,'#ff175e','#810d57','#df084f');
- for(let i=0;i<55;i++){
-  const x=12+floor(R()*174),h=1+R()**3*10;
-  rect(x,103,1,h,'#ca0b4e');if(i%3===0)rect(x+1,104+h,1,1,'#ff2567')
- }
- rect(34,110,135,1,'#ff1d5d');rect(54,111,72,1,'#ad0d50');
- c=old;return canvas
-}
-const logo=buildLogo();
-function sky(){
- const scale=max(W/1672,H/941),iw=1672*scale,ih=941*scale;
- const dx=(W-iw)*.37,dy=(H-ih)*.23;
- rect(0,0,W,H,ink);
- if(cover.naturalWidth){
-  c.imageSmoothingEnabled=true;c.drawImage(cover,dx,dy,iw,ih);c.imageSmoothingEnabled=false
- }
- let g=c.createLinearGradient(0,0,W*.6,0);g.addColorStop(0,'#03031c62');g.addColorStop(.57,'#05031830');g.addColorStop(1,'#05031800');rect(0,0,W,H,g);
- let r=prng(1213);
- for(let i=0;i<280;i++){
-  let v=160+r()*310,x=((r()*W-T*v*.28)%W+W)%W,y=(r()*H+T*v)%H,len=4+v*.025;
-  line(x,y,x-len*.28,y+len,i%6===0?'#99c9ff6c':'#869def38',i%3===0?1.4:.75)
- }
- for(let i=0;i<36;i++){
-  let y=dy+ih*(.72+.26*r()),x=dx+iw*(.3+r()*.29);
-  c.globalAlpha=.22+.20*sin(i+T*3.5);rect(x+sin(i+T)*7,y,3+r()*15,1.6,i%2?pink:aqua)
- }c.globalAlpha=1;
- for(let i=0;i<23;i++){
-  let x=W*(.25+r()*.81),y=(H*2-(r()*H+T*(12+24*r()))%H)%H;
-  c.globalAlpha=.44+.44*sin(2*T+i);rect(x+sin(T+i)*18,y,2,2,gold)
- }c.globalAlpha=1;
- const fade=c.createLinearGradient(0,590,0,720);fade.addColorStop(0,'#02011a00');fade.addColorStop(1,'#03021abd');rect(0,590,W,130,fade);
-}
 function scans(){
  for(let i=1;i<H;i+=3)rect(0,i,W,1,'#0e001c14')
 }
@@ -92,7 +13,7 @@ function keycap(x,y,txt){
 function footer(x){
  let y=663;
  if(touchMode){label('TAP TO SELECT',x,y+5,1.75,lilac);return}
- keycap(x,y,'â†‘');keycap(x+28,y,'â†“');label('SELECT',x+62,y+6,1.65,lilac);
+ keycap(x,y,'↑');keycap(x+28,y,'↓');label('SELECT',x+62,y+6,1.65,lilac);
  x+=149;x+=keycap(x,y,'ENTER')+11;label('CONFIRM',x,y+6,1.65,lilac);
 }
 function iconButton(x,y,type){

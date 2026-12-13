@@ -674,6 +674,15 @@ test('All dialogue files are local, present and fit their intro and meeting wind
 });
 
 
+test('The title carriage has a quiet rail bed that respects mute and stays out of the radio',()=>simulation(()=>{
+ mode='menu';
+ const menu=spaces.levels(0);
+ assert.ok(menu.rails>0&&menu.car>0&&!menu.crowd);
+ mode='play';assert.ok(spaces.levels(1).rails>menu.rails);
+ mode='radio';assert.equal(Object.keys(spaces.levels(0)).length,0);
+ mode='menu';data.mute=true;assert.equal(Object.keys(spaces.levels(0)).length,0);
+ data.mute=false;data.sfx=0;assert.equal(Object.keys(spaces.levels(0)).length,0)
+}));
 test('Dialogue keeps U1 ambience, follows the listener outside and observes mutes',()=>simulation(tick=>{
  tick(144);
  assert.equal(spaces.place(),'car');

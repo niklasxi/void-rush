@@ -21,21 +21,14 @@ function musicBar(x,y,w=259){
 }
 function title(){
  sky();
- const x=clamp(W*.078,42,148),width=clamp(W*.393,366,502),top=44+(500-width)*.47;
- c.save();c.translate(x-31,top+1.6*sin(T*1.52));c.drawImage(logo,0,0,width,width*141/245);c.restore();
- let sx=x+8,sy=top+width*.537;
- const span=clamp((width-317)/2,14,72);
- for(let j=0;j<3;j++)slashbar(sx+j*9,sy-1,9,16,aqua);
- rect(sx+31,sy+6,span,2,aqua);
- label('VEYRA  //  2089',sx+43+span,sy,1.98,aqua,'left',.4,2.35);
- rect(sx+271+span,sy+6,span,2,aqua);
+ const x=titleMark();
  menuList().forEach((txt,i)=>menuItem(x-2,355+i*49,337,i,txt,select));
  footer(x);
  if(W>935||touchMode){
   const u=x+(touchMode?191:360);
   label(touchMode?'INTRO':'I   INTRO',u,669,1.66,aqua);btn(u-8,650,112,48,arrive)
  }
- iconButton(W-99,44,'sound');iconButton(W-48,44,'full');musicBar(W-292,652);scans()
+ musicBar(W-390,23);iconButton(W-99,44,'sound');iconButton(W-48,44,'full');scans()
 }
 function heading(name,sub){
  sky();
