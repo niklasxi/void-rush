@@ -2,15 +2,9 @@
 // borrows the simulation and renderer, with separate walls, actors and effects.
 let floorNow=null,streetState=null,doorMove=null;
 const addresses=['SODA','ECHO','LYRA','NIGHT OWL','OZONE','AXIS','GHOST','ATLAS','TANGRAM','MOTEL','CABLE','TAIKO','SLEEP','VELVET','LIFT'];
-const floorStyles={
- market:['ARCADE','CAFE','STUDIOS'],shop:['STORE','LOUNGE','APARTMENTS'],
- lofts:['LOBBY','APARTMENTS','STUDIOS'],club:['LOUNGE','DANCE HALL','BACKSTAGE'],
- depot:['FREIGHT','DISPATCH','RECORDS'],factory:['WORKSHOP','CONTROL','LAB'],
- ministry:['INTAKE','ARCHIVES','OFFICES'],shaft:['RECEPTION','OFFICES','SERVER HALL']
-};
 function openBlocks(){
  for(const z of zones)for(const b of z.structures){
-  if(b.w<80||b.h<64)continue;
+  
   const {x,y,w,h,kind}=b;
   b.title=kind==='market'?shops[z.i]:kind==='ministry'?'VOSS':addresses[b.seed%addresses.length];
   const R=prng(93877+b.seed*11213);
@@ -26,80 +20,6 @@ function openBlocks(){
   }
  }
 }
-function makeFloor(b,index){
- const z=tileAt(b.door),id=roofs.indexOf(b)*10+index;
- const R=prng((b.seed+61)*893+index*51299),top=index===b.high-1;
- const hostile=b.secure&&!free(z)&&!(run.secured||[]).includes(id);
- const w=b.w>248?660:560,h=R()>.48?448:390,m=w/2,k=h/2;
- const style=b.high===4&&top?'PENTHOUSE':floorStyles[b.kind][min(index,2)];
- const left=R()>.5,down={x:m,y:h-24},up=top?null:{x:left?69:w-69,y:43};
- const cache=top?{x:left?w-69:69,y:43}:null;
- const walls=[[0,0,w,10],[0,0,10,h],[w-10,0,10,h],[0,h-10,w,10]];
- const rooms=[[0,0,w,h,b.secure?'tile':'violet']],props=[],rugs=[];
- const signs=[[m,6,b.title,b.secure?pink:aqua]];
- const club=b.kind==='club',home=b.kind==='lofts'||b.kind==='shop'&&index>0;
- const plan=(id+b.seed)%4;
- for(const d of [-1,1]){
-  const offset=65+floor(R()*26),edge=m+d*offset,wx=d<0?edge:edge-10;
-  const span=m-offset,ox=d<0?0:edge;
-  const cut=65+floor(R()*45),lower=h-144-floor(R()*44);
-  // A pair of wide doorways into each wing. Some floors have open foyers.
-  walls.push([wx,8,10,cut-8],[wx,cut+70,10,lower-cut-70]);
-  if(plan!==0)walls.push([wx,lower+73,10,h-73-lower]);
-  if((plan+d+4)%3!==0){
-   const opening=73+floor(R()*43);
-   walls.push([ox,k-5,opening,10],[ox+opening+59,k-5,span-opening-59,10])
-  }
-  rooms.push([ox,0,span,k,club?'dance':b.secure?(d<0?'platform':'teal'):home?'oak':'check']);
-  rooms.push([ox,k,span,k,home?'oak':b.secure?'train':d<0?'teal':'violet']);
-  const sideX=(u,width)=>d<0?u:w-u-width;
-  const upper=b.secure?'server':club?'speaker':home?'bed':'rack';
-  props.push([upper,sideX(27,40),94,40,67],
-   [b.secure?'crate':'plant',sideX(29,22),k+31,22,22],
-   [b.secure?'server':home?'sofa':club?'booth':'bar',sideX(31,107),h-49,107,23]);
-  if(plan!==1)props.push([b.secure?'crate':club?'pool':'table',sideX(131,44),k+40,44,28]);
-  // Foyer furniture and workstations vary with the business on this floor.
-  const item=style==='ARCADE'?'arcade':home?'rack':b.secure?'server':club?'speaker':'seat';
-  props.push([item,sideX(25,75),k-33,75,22]);
-  if(plan===0||plan===2)props.push([b.secure?'crate':'plant',sideX(m-122,21),h-45,21,21]);
-  if(!b.secure)rugs.push([sideX(60,106),k+28,106,108,d===1?1:0])
- }
- if(!b.secure)rugs.push([m-43,h-129,86,86,index%2]);
- if(plan===0)props.push(['pool',m-32,k-18,64,36]);
- else if(plan===1)props.push(['pillar',m-39,k-32,21,21],['pillar',m+20,k+10,21,21]);
- else if(plan===2)walls.push([m-32,k-4,63,9]);
- else props.push([b.secure?'server':'sofa',m-24,k-33,48,20]);
- return {z,b,id,index,hostile,style,x:0,y:0,w,h,rooms,props,rugs,signs,walls,up,down,cache,
-  passage:b===redline()&&!index?{x:m,y:21}:null,log:b===archive()&&index===1?{x:m,y:48}:null,
-  people:[],enemies:[],bodies:[],drops:[],pools:[]}
-}
-function moveIn(f){
- const {w,h,b,index}=f;
- const positions=f.hostile?[[145,109],[w-145,109],[103,h-95],[w-103,h-95],[w/2,80]]:
-  [[w/2-26,h-106],[w-145,109],[103,h-95],[145,109]];
- const stories=[
-  'I can hear the last train from my kitchen. The glasses rattle before the lights sweep the ceiling.',
-  'Someone left a radio on in the flat upstairs. We all sit by the pipes to listen.',
-  'My shift ended six hours ago. I am waiting for the patrol to move on.',
-  'A neighbor hid supplies on the top floor. Take what you need.',
-  'I used to paint the signs along this street. These days the Directorate chooses every word.',
-  'We keep the lights on so people on the night train know there is still somebody here.'
- ];
- const total=f.hostile?min(5,3+index):2+f.id%3;
- for(let j=0;j<total;j++){
-  const [x,y]=positions[j],p={x,y};
-  const dest=[{x:x-39,y},{x:x+39,y},{x,y:y+41},{x,y:y-40}].find(q=>clearLine(p,q,8))||p;
-  if(f.hostile){
-   const e=agent(x,y,j%3===0?0:1,dest.x,dest.y,1+index);
-   if(j===1||j===4)specialize(e,j===4||index%2?'bastion':'viper');
-   e.tenant=true
-  }else if(!b.secure||free(f.z)){
-   resident({...p,home:p,dest,walk:j,a:j*2,look:(f.id+j)%8,name:handles[(f.id+3*j)%handles.length],
-    story:f.passage&&j===0?'The machines go quiet after curfew, but listen at the back wall. Follow the sound of 89.9. Walk right through.':stories[(f.id+j)%stories.length],line:j,wait:j*.5})
-  }
- }
- f.populated=true
-}
 function snapshotStreet(){
  return {people,enemies,drops,bodies,pools,blocks,spatial,terrain}
 }
@@ -110,7 +30,7 @@ function restoreStreet(){
 }
 function loadFloor(b,index){
  if(!streetState)streetState=snapshotStreet();
- const f=b.levels[index]??=(index===b.high?makeRefuge(b):makeFloor(b,index));
+ const f=b.levels[index]??=(index===b.high?makeRefuge(b):sketchFloor(b,index));
  floorNow=f;
  ({people,enemies,drops,bodies,pools}=f);
  blocks=[];spatial=new Map();terrain=new Uint8Array(cols*rows);
@@ -121,7 +41,8 @@ function loadFloor(b,index){
  if(f.hostile&&free(f.z)){
   enemies.length=0;f.populated=f.hostile=false
  }
- if(!f.populated){if(f.hideout)gatherCrew(f);else moveIn(f)}
+ if(!f.populated){if(f.hideout)gatherCrew(f);else floorResidents(f)}
+ if(!f.hideout)addWitnesses(f)
 }
 // Only deliberate motion into a threshold can change spaces. Walking across
 // the sidewalk, drifting on a stick, or being shoved past a door cannot.
@@ -147,9 +68,11 @@ function buildingAction(){
  const job=resistanceAction();if(job)return job;
  const {cache,id}=floorNow;
  if(cache&&near(hero,cache,34)&&!run.finds?.includes(id))return {text:'OPEN STASH',act:()=>{
+  const healed=hero.hp<hero.maxHp;
   (run.finds??=[]).push(id);run.credits+=18;hero.hp=min(hero.maxHp,hero.hp+1);
-  notify('STASH   /   +18 CR    +1 HP');deck.fx('swap');save()
- }}
+  stepDone(floorNow.b.title,healed?'+18 CR  /  +1 HP':18,'STASH FOUND');save()
+ }};
+ return localFixture()
 }
 function useDoor(b,target,up){
  if(car||rail||doorMove)return;
@@ -179,7 +102,7 @@ function crossDoor(dt){
   const {b,up,target}=a;
   if(target<0)restoreStreet();else loadFloor(b,target);
   const p=floorNow?(up?floorNow.down:a.leavingHQ?floorNow.passage:floorNow.up):safeLanding(b.door);
-  if(floorNow)clearDestination(b.door);
+  if(floorNow&&pin?.caseId==null&&lastPin?.caseId==null&&!pin?.order&&!lastPin?.order)clearDestination(b.door);
   a.x=p.x;a.y=p.y;
   a.to={x:p.x,y:p.y+(up?-48:32)};
   if(!fits(a.to.x,a.to.y)||!clearLine(p,a.to,7)||touchingAuto(a.to.x,a.to.y,7))a.to=p;
@@ -226,7 +149,7 @@ function paintFloor(top){
  if(top){
   c.drawImage(level.top,0,0);
   plaque(f.hideout?'ARCADE':f.index?'DOWN  '+f.index+'F':'STREET',f.down.x,f.h-6,'#ff986d');
-  if(f.hideout)drawHideout(f);else drawPassage(f);
+  if(f.hideout)drawHideout(f);else{drawPassage(f);roomLights(f)}
   for(const [x,y,,col] of level.lights)if(inView({x,y}))glow(x,y,27,col,.2+.04*cos(T*3+x));
   return
  }
@@ -273,6 +196,13 @@ function floorRadar(){
  for(const b of blocks)rect(...point(b),max(2,b.w*k),max(2,b.h*k),'#675990');
  for(const p of people)circ(...point(p),2,p.down?lilac:aqua);
  for(const e of enemies)if(e.hp>0)circ(...point(e),3,pink);
+ if(trackedRoom()){
+  const u=pin?.order?deliveryPlace()?.u:caseBook[pin?.caseId]&&insideLead(caseBook[pin.caseId])?.unit;
+  if(u){
+   const [a,b]=point(u);c.strokeStyle=aqua;c.lineWidth=1.5;
+   c.strokeRect(a+2,b+2,u.w*k-4,u.h*k-4)
+  }
+ }
  for(const p of [f.up,f.down,f.cache])if(p){
   const [a,b]=point(p);
   label(p===f.up?'↑':p===f.down?'↓':'+',a,b-6,1.58,p===f.down?'#ff986d':aqua,'center')

@@ -1,8 +1,8 @@
 // The Hollow sits behind an unlisted passage in the Redline arcade.
 // All job state is optional so old browser saves can walk straight in.
 const cellJobs=[
- {name:'ROOK',look:1,title:'PAPER TRAIL',reward:75,goal:'ATLAS 2F',hint:'Cinder. Copy the detention log at the north terminal on 2F of the Atlas tower.',
-  brief:'Voss says no one disappeared. The Atlas shift log says otherwise.',result:'There are forty names here. The last entry is a radio operator. I will tell Nix.'},
+ {name:'ROOK',look:1,title:'PAPER TRAIL',reward:75,goal:'CITY ARCHIVE 2F',hint:'Cinder. Copy the detention log at the north terminal on 2F of the City Archive.',
+  brief:'Voss says no one disappeared. The archive shift log says otherwise.',result:'There are forty names here. The last entry is a radio operator. I will tell Nix.'},
  {name:'VALE',look:4,title:'OPEN CIRCUIT',reward:50,goal:'SWITCHYARD U1',hint:'Retune the receiver on the right of the Switchyard platform to 89.9 FM.',
   brief:'The night shift can only hear state radio. I can put our voices on the U1.',result:'Listen. That is the sound of people calling in from every carriage.'},
  {name:'SENA',look:3,title:'LAST WITNESS',reward:60,goal:'PRISM U1',hint:'Find Rue left of the stairs on the Prism platform. Ask about the midnight train.',
@@ -20,7 +20,7 @@ function cellGoal(i){
 function reportReady(i){
  if(!onJob(i))return;
  clearDestination(cellGoal(i).point);run.cell.ready|=1<<i;save();
- deck.fx('ok');notify('REPORT TO '+cellJobs[i].name+'   /   THE HOLLOW',4)
+ stepDone(cellJobs[i].title,'REPORT TO '+cellJobs[i].name);notify('RETURN TO THE HOLLOW',4)
 }
 function briefCell(i,done){
  const job=cellJobs[i],cell=run.cell,b=1<<i;
@@ -28,7 +28,7 @@ function briefCell(i,done){
  if(cell.ready&b)return done(job.result,[['REPORT IN   +'+job.reward+' CR',()=>{
   if(cell.paid&b)return;
   run.credits+=job.reward;cell.paid|=b;cell.ready&=~b;
-  deck.fx('clear');notify('+'+job.reward+' CR   /   SUPPLIES RESTOCKED',4);save()
+  finishJob(job.title,job.reward);notify('SUPPLIES RESTOCKED',3);save()
  }]]);
  const joined=cell.taken&b;
  const accept=follow=>{
@@ -89,7 +89,7 @@ function resistanceAction(){
 }
 function tuneReceiver(){
  mode='talk';choice=0;clearInput();deck.dim(true);
- talk={p:{name:'U1 RECEIVER',look:4},msg:'Switchyard platform. The dial is set to the Ministry broadcast. Select a frequency.',
+ talk={broadcast:'decree1',p:{name:'U1 RECEIVER',look:4},msg:'Switchyard platform. The dial is set to the Ministry broadcast. Select a frequency.',
   options:[['82.1 FM',()=>notify('STATIC')],['89.9 FM',()=>reportReady(1)],['91.7 FM',()=>notify('STATE RADIO')],['LEAVE',()=>{}]]}
 }
 function nearReceiver(){
@@ -120,8 +120,12 @@ const meeting=[
  [2,'I will get the families to their radios.'],[1,'Then we read every name. Together.']
 ];
 function meetingLine(){
- if(run.cell.paid===7)return [[0,'We have the log and a witness.'],[1,'Every carriage is listening.'],[2,'Go live. Let them hear the names.']][floor(elapsed/3)%3];
- const turn=floor(elapsed/3)%meeting.length;
+ if(run.cell.paid===7)return [[0,'We have the log and a witness.'],[1,'Every carriage is listening.'],[2,'Go live. Let them hear the names.']][floor(elapsed/4.7)%3];
+ const turn=floor(elapsed/4.7)%(meeting.length+8);
+ if(turn>=meeting.length){
+  const j=turn-meeting.length;
+  return [j%4,voiceBank['hollow'+j][1]]
+ }
  if(turn===1&&run.cell.paid&2)return [1,'Switchyard is back. We own the airwaves.'];
  if(turn===3&&run.cell.paid&4)return [2,'I have her statement on tape.'];
  if(turn===5&&run.cell.paid&1)return [0,'I have the shift log. Forty names.'];
@@ -155,9 +159,9 @@ function drawHideout(f){
 function meetingHUD(){
  const [j,msg]=meetingLine();
  if(people[j]?.down||noticeTime>0&&W<1020)return;
- const name=cellJobs[j].name,scale=min(1.62,(W-70)/((msg.length+name.length+5)*6.8));
+ const name=people[j].name,scale=min(1.62,(W-70)/((msg.length+name.length+5)*6.8));
  const w=(msg.length+name.length+5)*6.6*scale+34;
  const y=W<1020?144:90;
  slashbar(W/2-w/2,y,w,35,'#050417f2');
- label(name+'  /  '+msg,W/2,y+12,scale,coats[cellJobs[j].look],'center')
+ label(name+'  /  '+msg,W/2,y+12,scale,coats[people[j].look],'center')
 }

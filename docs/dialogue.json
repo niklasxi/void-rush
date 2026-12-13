@@ -1,0 +1,2522 @@
+[
+ {
+  "id": "curfew",
+  "who": "u1",
+  "text": "The Directorate has declared a curfew.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.154
+ },
+ {
+  "id": "night",
+  "who": "u1",
+  "text": "Only the night line is still running.",
+  "pace": 0.975,
+  "readAs": "",
+  "length": 2.05
+ },
+ {
+  "id": "names",
+  "who": "voss",
+  "text": "At midnight, you heard a list of names.",
+  "pace": 1.01,
+  "readAs": "",
+  "length": 2.463
+ },
+ {
+  "id": "missing",
+  "who": "voss",
+  "text": "No one is missing in Veyra.",
+  "pace": 0.986,
+  "readAs": "",
+  "length": 2.373
+ },
+ {
+  "id": "sister",
+  "who": "nix",
+  "text": "Then where is my sister?",
+  "pace": 0.974,
+  "readAs": "Then where... is my sister?",
+  "length": 1.945
+ },
+ {
+  "id": "next0",
+  "who": "u1",
+  "text": "Next stop, Cinder.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.464
+ },
+ {
+  "id": "next1",
+  "who": "u1",
+  "text": "Next stop, Switchyard.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.527
+ },
+ {
+  "id": "next2",
+  "who": "u1",
+  "text": "Next stop, Prism.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.443
+ },
+ {
+  "id": "next3",
+  "who": "u1",
+  "text": "Next stop, Zenith.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.443
+ },
+ {
+  "id": "next4",
+  "who": "u1",
+  "text": "Next stop, Petal Row.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.61
+ },
+ {
+  "id": "next5",
+  "who": "u1",
+  "text": "Next stop, Undertow.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.548
+ },
+ {
+  "id": "next6",
+  "who": "u1",
+  "text": "Next stop, Crucible.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.485
+ },
+ {
+  "id": "next7",
+  "who": "u1",
+  "text": "Next stop, Halo.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.401
+ },
+ {
+  "id": "here0",
+  "who": "u1",
+  "text": "This is Cinder.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.234
+ },
+ {
+  "id": "here1",
+  "who": "u1",
+  "text": "This is Switchyard.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.443
+ },
+ {
+  "id": "here2",
+  "who": "u1",
+  "text": "This is Prism.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.276
+ },
+ {
+  "id": "here3",
+  "who": "u1",
+  "text": "This is Zenith.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.255
+ },
+ {
+  "id": "here4",
+  "who": "u1",
+  "text": "This is Petal Row.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.464
+ },
+ {
+  "id": "here5",
+  "who": "u1",
+  "text": "This is Undertow.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.422
+ },
+ {
+  "id": "here6",
+  "who": "u1",
+  "text": "This is Crucible.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.297
+ },
+ {
+  "id": "here7",
+  "who": "u1",
+  "text": "This is Halo.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.213
+ },
+ {
+  "id": "decree0",
+  "who": "voss",
+  "text": "The curfew is for your protection. Please return to your homes.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.298
+ },
+ {
+  "id": "decree1",
+  "who": "voss",
+  "text": "Night shift employees must remain at their assigned stations.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.278
+ },
+ {
+  "id": "decree2",
+  "who": "voss",
+  "text": "There has been no interruption to normal service.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.321
+ },
+ {
+  "id": "decree3",
+  "who": "voss",
+  "text": "A quiet city is a safe city. Thank you for your cooperation.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.593
+ },
+ {
+  "id": "decree4",
+  "who": "voss",
+  "text": "Ration cards are personal. You cannot lend one to a neighbor.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.133
+ },
+ {
+  "id": "decree5",
+  "who": "voss",
+  "text": "The canal is closed until further notice.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.154
+ },
+ {
+  "id": "decree6",
+  "who": "voss",
+  "text": "Assembly permits are no longer being issued.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.058
+ },
+ {
+  "id": "decree7",
+  "who": "voss",
+  "text": "Please look up at your nearest public screen.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.942
+ },
+ {
+  "id": "decree8",
+  "who": "voss",
+  "text": "This is Director Voss. You are entering a restricted district.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.189
+ },
+ {
+  "id": "relay0",
+  "who": "nix",
+  "text": "Cinder, can you hear me? That was my sister on the tape.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.803
+ },
+ {
+  "id": "relay1",
+  "who": "nix",
+  "text": "Switchyard, I have the shift records. Let’s start with the first name.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.568
+ },
+ {
+  "id": "relay2",
+  "who": "nix",
+  "text": "Prism. Turn the speakers around. Let the whole street hear it.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.956
+ },
+ {
+  "id": "relay3",
+  "who": "nix",
+  "text": "Zenith. Listen. No curfew tone.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.71
+ },
+ {
+  "id": "relay4",
+  "who": "nix",
+  "text": "Petal Row, the food accounts are back. Check yours.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.585
+ },
+ {
+  "id": "relay5",
+  "who": "nix",
+  "text": "Undertow. We have the film. Meet me by the canal.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.607
+ },
+ {
+  "id": "relay6",
+  "who": "nix",
+  "text": "Crucible, you’re on the air. Let the night shift vote.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.497
+ },
+ {
+  "id": "relay7",
+  "who": "nix",
+  "text": "Halo. Those are their faces. Take a good look.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.301
+ },
+ {
+  "id": "relay8",
+  "who": "nix",
+  "text": "My name is Nix. My sister read these names at midnight. I’ll finish the list.",
+  "pace": 1,
+  "readAs": "",
+  "length": 5.792
+ },
+ {
+  "id": "story0",
+  "who": "nix",
+  "text": "Someone in a yellow jacket just gave us our city back.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.825
+ },
+ {
+  "id": "story1",
+  "who": "nix",
+  "text": "I’m still here. If you’re out there, leave a light on.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.344
+ },
+ {
+  "id": "story2",
+  "who": "nix",
+  "text": "To whoever keeps fixing the antenna, thank you.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.885
+ },
+ {
+  "id": "story3",
+  "who": "nix",
+  "text": "They told us nobody was missing. Then we found the shift log.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.596
+ },
+ {
+  "id": "story4",
+  "who": "nix",
+  "text": "You’re listening to eighty-nine point nine. Keep your volume low.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.284
+ },
+ {
+  "id": "story5",
+  "who": "nix",
+  "text": "If you’re coming off a double shift, this next one’s yours.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.563
+ },
+ {
+  "id": "story6",
+  "who": "nix",
+  "text": "Half the city’s awake. How about we play them something?",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.497
+ },
+ {
+  "id": "story7",
+  "who": "nix",
+  "text": "We’ve been getting calls from the trains all night.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.689
+ },
+ {
+  "id": "rail0",
+  "who": "u1",
+  "text": "Please stand clear of the closing doors.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.28
+ },
+ {
+  "id": "rail1",
+  "who": "u1",
+  "text": "Mind the gap between the train and the platform.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.426
+ },
+ {
+  "id": "rail2",
+  "who": "u1",
+  "text": "The night line is running a clockwise service.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.363
+ },
+ {
+  "id": "rail3",
+  "who": "u1",
+  "text": "Please take all your belongings with you.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.133
+ },
+ {
+  "id": "rail4",
+  "who": "u1",
+  "text": "Change here for the street level exits.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.259
+ },
+ {
+  "id": "rail5",
+  "who": "u1",
+  "text": "Do not leave luggage unattended.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.029
+ },
+ {
+  "id": "rail6",
+  "who": "u1",
+  "text": "Thank you for travelling on the night line.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.112
+ },
+ {
+  "id": "rail7",
+  "who": "u1",
+  "text": "The next train is approaching. Stand behind the yellow line.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.346
+ },
+ {
+  "id": "hollow0",
+  "who": "rook",
+  "text": "There’s a blank page in the log. It’s the same time every night.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.236
+ },
+ {
+  "id": "hollow1",
+  "who": "vale",
+  "text": "I got a signal. Hang on... try it now.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.022
+ },
+ {
+  "id": "hollow2",
+  "who": "sena",
+  "text": "Rue won’t come down here. I don’t blame her.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.745
+ },
+ {
+  "id": "hollow3",
+  "who": "patch",
+  "text": "Bring that box a little closer, would you?",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.315
+ },
+ {
+  "id": "hollow4",
+  "who": "rook",
+  "text": "All these names. Somebody’s got to tell their families.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.42
+ },
+ {
+  "id": "hollow5",
+  "who": "vale",
+  "text": "I can hear a train on her recording. Listen.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.405
+ },
+ {
+  "id": "hollow6",
+  "who": "sena",
+  "text": "If somebody knocks, let me answer.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.075
+ },
+ {
+  "id": "hollow7",
+  "who": "patch",
+  "text": "There’s coffee by the door. It’s been there a while.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.035
+ },
+ {
+  "id": "street0_0",
+  "who": "lin",
+  "text": "That sign used to say open all night.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.091
+ },
+ {
+  "id": "street0_1",
+  "who": "dax",
+  "text": "The bar still smells like smoke.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.807
+ },
+ {
+  "id": "street0_2",
+  "who": "ika",
+  "text": "Is that her voice on the radio?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.948
+ },
+ {
+  "id": "street0_3",
+  "who": "ash",
+  "text": "My coat’s still inside.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.889
+ },
+ {
+  "id": "street0_4",
+  "who": "ori",
+  "text": "You go ahead. I’ll wait for the next one.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.296
+ },
+ {
+  "id": "street0_5",
+  "who": "mara",
+  "text": "There’s a light on above Redline.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.118
+ },
+ {
+  "id": "street0_6",
+  "who": "grey",
+  "text": "I lost a whole week’s tips in there.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.509
+ },
+ {
+  "id": "street0_7",
+  "who": "lou",
+  "text": "Did you hear the piano last night?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.906
+ },
+ {
+  "id": "street1_0",
+  "who": "lin",
+  "text": "The freight lift stopped again.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.594
+ },
+ {
+  "id": "street1_1",
+  "who": "dax",
+  "text": "My dad’s name was on the night shift.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.003
+ },
+ {
+  "id": "street1_2",
+  "who": "ika",
+  "text": "Tell them I clocked in at six.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.784
+ },
+ {
+  "id": "street1_3",
+  "who": "ash",
+  "text": "I used to sleep through the trains.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.145
+ },
+ {
+  "id": "street1_4",
+  "who": "ori",
+  "text": "There’s nobody at the window.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.74
+ },
+ {
+  "id": "street1_5",
+  "who": "mara",
+  "text": "Your hands are shaking.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.562
+ },
+ {
+  "id": "street1_6",
+  "who": "grey",
+  "text": "We’re short three people again.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.887
+ },
+ {
+  "id": "street1_7",
+  "who": "lou",
+  "text": "That’s the last load till morning.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.857
+ },
+ {
+  "id": "street2_0",
+  "who": "lin",
+  "text": "I can feel the bass from my apartment.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.005
+ },
+ {
+  "id": "street2_1",
+  "who": "dax",
+  "text": "We met in that queue. Remember?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.589
+ },
+ {
+  "id": "street2_2",
+  "who": "ika",
+  "text": "They played the same song twice.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.828
+ },
+ {
+  "id": "street2_3",
+  "who": "ash",
+  "text": "I liked the old lights better.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.959
+ },
+ {
+  "id": "street2_4",
+  "who": "ori",
+  "text": "The stamp won’t come off my wrist.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.885
+ },
+ {
+  "id": "street2_5",
+  "who": "mara",
+  "text": "Do you know who’s playing tonight?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.825
+ },
+ {
+  "id": "street2_6",
+  "who": "grey",
+  "text": "I think my ears are still ringing.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.398
+ },
+ {
+  "id": "street2_7",
+  "who": "lou",
+  "text": "That used to be a record shop.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.847
+ },
+ {
+  "id": "street3_0",
+  "who": "lin",
+  "text": "You can see the tower from my bed.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.792
+ },
+ {
+  "id": "street3_1",
+  "who": "dax",
+  "text": "Can you turn that down a little?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.524
+ },
+ {
+  "id": "street3_2",
+  "who": "ika",
+  "text": "Every window’s got the same blue light.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.224
+ },
+ {
+  "id": "street3_3",
+  "who": "ash",
+  "text": "Six flights. The lift’s out.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.041
+ },
+ {
+  "id": "street3_4",
+  "who": "ori",
+  "text": "I heard someone singing up there.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.81
+ },
+ {
+  "id": "street3_5",
+  "who": "mara",
+  "text": "I left my key in the office.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.825
+ },
+ {
+  "id": "street3_6",
+  "who": "grey",
+  "text": "He never takes the stairs.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.687
+ },
+ {
+  "id": "street3_7",
+  "who": "lou",
+  "text": "How high does it go?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.433
+ },
+ {
+  "id": "street4_0",
+  "who": "lin",
+  "text": "We saved you a bowl.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.282
+ },
+ {
+  "id": "street4_1",
+  "who": "dax",
+  "text": "She knew my order before I asked.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.829
+ },
+ {
+  "id": "street4_2",
+  "who": "ika",
+  "text": "Nothing fresh since Tuesday.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.641
+ },
+ {
+  "id": "street4_3",
+  "who": "ash",
+  "text": "Keep the change. I mean it.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.942
+ },
+ {
+  "id": "street4_4",
+  "who": "ori",
+  "text": "Bread’s cheaper after midnight.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.69
+ },
+ {
+  "id": "street4_5",
+  "who": "mara",
+  "text": "I could smell it from the station.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.847
+ },
+ {
+  "id": "street4_6",
+  "who": "grey",
+  "text": "Two, please. One for my daughter.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.442
+ },
+ {
+  "id": "street4_7",
+  "who": "lou",
+  "text": "He used to sell flowers here.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.706
+ },
+ {
+  "id": "street5_0",
+  "who": "lin",
+  "text": "I saw my reflection in the canal.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.963
+ },
+ {
+  "id": "street5_1",
+  "who": "dax",
+  "text": "The water’s higher than yesterday.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.698
+ },
+ {
+  "id": "street5_2",
+  "who": "ika",
+  "text": "Nobody goes under that bridge anymore.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.493
+ },
+ {
+  "id": "street5_3",
+  "who": "ash",
+  "text": "The projector’s out of focus.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.113
+ },
+ {
+  "id": "street5_4",
+  "who": "ori",
+  "text": "She left the camera running.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.566
+ },
+ {
+  "id": "street5_5",
+  "who": "mara",
+  "text": "It’s quieter by the water.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.584
+ },
+ {
+  "id": "street5_6",
+  "who": "grey",
+  "text": "That was my building in the film.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.353
+ },
+ {
+  "id": "street5_7",
+  "who": "lou",
+  "text": "Don’t lean on the rail.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.423
+ },
+ {
+  "id": "street6_0",
+  "who": "lin",
+  "text": "You still got your union card?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.728
+ },
+ {
+  "id": "street6_1",
+  "who": "dax",
+  "text": "My mum laid that floor.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.437
+ },
+ {
+  "id": "street6_2",
+  "who": "ika",
+  "text": "We used to have Sundays off.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.636
+ },
+ {
+  "id": "street6_3",
+  "who": "ash",
+  "text": "I can’t feel my fingers.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.812
+ },
+ {
+  "id": "street6_4",
+  "who": "ori",
+  "text": "The meeting ran till four.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.614
+ },
+ {
+  "id": "street6_5",
+  "who": "mara",
+  "text": "There’s room for one more in the hall.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.966
+ },
+ {
+  "id": "street6_6",
+  "who": "grey",
+  "text": "I kept the first ballot.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.687
+ },
+ {
+  "id": "street6_7",
+  "who": "lou",
+  "text": "There’s a band coming in on Friday.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.079
+ },
+ {
+  "id": "street7_0",
+  "who": "lin",
+  "text": "It’s bright enough to read out here.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.685
+ },
+ {
+  "id": "street7_1",
+  "who": "dax",
+  "text": "Where did the old posters go?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.524
+ },
+ {
+  "id": "street7_2",
+  "who": "ika",
+  "text": "Can you see me from there?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.296
+ },
+ {
+  "id": "street7_3",
+  "who": "ash",
+  "text": "I miss the fountain.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.587
+ },
+ {
+  "id": "street7_4",
+  "who": "ori",
+  "text": "They changed the picture again.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.785
+ },
+ {
+  "id": "street7_5",
+  "who": "mara",
+  "text": "We waited right here for hours.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.067
+ },
+ {
+  "id": "street7_6",
+  "who": "grey",
+  "text": "She was wearing my scarf.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.998
+ },
+ {
+  "id": "street7_7",
+  "who": "lou",
+  "text": "Another screen. That makes six.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.815
+ },
+ {
+  "id": "street8_0",
+  "who": "lin",
+  "text": "I don’t like this part of town.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.655
+ },
+ {
+  "id": "street8_1",
+  "who": "dax",
+  "text": "Is that the Ministry?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.154
+ },
+ {
+  "id": "street8_2",
+  "who": "ika",
+  "text": "We shouldn’t stay here.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.146
+ },
+ {
+  "id": "street8_3",
+  "who": "ash",
+  "text": "The windows never open.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.814
+ },
+ {
+  "id": "street8_4",
+  "who": "ori",
+  "text": "That car’s been there all night.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.793
+ },
+ {
+  "id": "street8_5",
+  "who": "mara",
+  "text": "There used to be a station here.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.827
+ },
+ {
+  "id": "street8_6",
+  "who": "grey",
+  "text": "Don’t look at the screens.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.51
+ },
+ {
+  "id": "street8_7",
+  "who": "lou",
+  "text": "I promised I’d call when I got home.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.995
+ },
+ {
+  "id": "train0",
+  "who": "lin",
+  "text": "I missed my stop again.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.515
+ },
+ {
+  "id": "train1",
+  "who": "dax",
+  "text": "Is this seat taken?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.241
+ },
+ {
+  "id": "train2",
+  "who": "ika",
+  "text": "You can sleep. I’ll wake you up.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.891
+ },
+ {
+  "id": "train3",
+  "who": "ash",
+  "text": "He hasn’t come home since Tuesday.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.072
+ },
+ {
+  "id": "train4",
+  "who": "ori",
+  "text": "Keep your voice down.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.395
+ },
+ {
+  "id": "train5",
+  "who": "mara",
+  "text": "I miss when this city had a morning.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.177
+ },
+ {
+  "id": "train6",
+  "who": "grey",
+  "text": "I’m nearly home. No, I’m fine.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.642
+ },
+ {
+  "id": "train7",
+  "who": "lou",
+  "text": "Did we just pass the same building?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.91
+ },
+ {
+  "id": "train8",
+  "who": "lin",
+  "text": "There’s a seat down the other end.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.643
+ },
+ {
+  "id": "train9",
+  "who": "dax",
+  "text": "My ticket’s in here somewhere.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.589
+ },
+ {
+  "id": "train10",
+  "who": "ika",
+  "text": "My phone’s about to die.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.512
+ },
+ {
+  "id": "train11",
+  "who": "ash",
+  "text": "The doors stick on this one.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.947
+ },
+ {
+  "id": "train12",
+  "who": "ori",
+  "text": "I can still hear the music.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.645
+ },
+ {
+  "id": "train13",
+  "who": "mara",
+  "text": "I thought you were on the early shift.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.979
+ },
+ {
+  "id": "train14",
+  "who": "grey",
+  "text": "One more stop.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.31
+ },
+ {
+  "id": "train15",
+  "who": "lou",
+  "text": "Does this train ever go out of service?",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.178
+ },
+ {
+  "id": "room0",
+  "who": "lin",
+  "text": "I heard somebody on the stairs.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.792
+ },
+ {
+  "id": "room1",
+  "who": "dax",
+  "text": "That’s the third time this week.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.611
+ },
+ {
+  "id": "room2",
+  "who": "ika",
+  "text": "Leave the door open, please.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.756
+ },
+ {
+  "id": "room3",
+  "who": "ash",
+  "text": "Would you mind taking your shoes off?",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.213
+ },
+ {
+  "id": "room4",
+  "who": "ori",
+  "text": "I’m just here till the rain stops.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.066
+ },
+ {
+  "id": "room5",
+  "who": "mara",
+  "text": "That pipe’s leaking again.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.554
+ },
+ {
+  "id": "room6",
+  "who": "grey",
+  "text": "Somebody left their keys here.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.131
+ },
+ {
+  "id": "room7",
+  "who": "lou",
+  "text": "I’m waiting for a friend.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.511
+ },
+ {
+  "id": "clear0",
+  "who": "lin",
+  "text": "That’s my neighbor on the radio.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.771
+ },
+ {
+  "id": "clear1",
+  "who": "dax",
+  "text": "I walked home on my own last night.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.981
+ },
+ {
+  "id": "clear2",
+  "who": "ika",
+  "text": "Do you remember how to dance?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.622
+ },
+ {
+  "id": "clear3",
+  "who": "ash",
+  "text": "We can open early tomorrow.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.034
+ },
+ {
+  "id": "clear4",
+  "who": "ori",
+  "text": "Can we put the chairs outside?",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.854
+ },
+ {
+  "id": "clear5",
+  "who": "mara",
+  "text": "I left the curtains open all day.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.155
+ },
+ {
+  "id": "clear6",
+  "who": "grey",
+  "text": "I hadn’t heard that song in years.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.552
+ },
+ {
+  "id": "clear7",
+  "who": "lou",
+  "text": "Listen. Somebody’s laughing.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.493
+ },
+ {
+  "id": "undertone0",
+  "who": "nix",
+  "text": "If you want to find us, follow the sound behind Redline.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.869
+ },
+ {
+  "id": "undertone1",
+  "who": "nix",
+  "text": "I hear you. Just... keep talking.",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.361
+ },
+ {
+  "id": "react0_0",
+  "who": "lin",
+  "text": "Run!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.557
+ },
+ {
+  "id": "react0_1",
+  "who": "lin",
+  "text": "Look out!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.779
+ },
+ {
+  "id": "react0_2",
+  "who": "lin",
+  "text": "Get back!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.771
+ },
+ {
+  "id": "react0_3",
+  "who": "lin",
+  "text": "Get down!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.798
+ },
+ {
+  "id": "react0_4",
+  "who": "lin",
+  "text": "Back off!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.762
+ },
+ {
+  "id": "react0_5",
+  "who": "lin",
+  "text": "Stop!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.693
+ },
+ {
+  "id": "react0_6",
+  "who": "lin",
+  "text": "Easy there.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.843
+ },
+ {
+  "id": "react0_7",
+  "who": "lin",
+  "text": "All right.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.858
+ },
+ {
+  "id": "react0_8",
+  "who": "lin",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.195
+ },
+ {
+  "id": "react1_0",
+  "who": "dax",
+  "text": "Run!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.544
+ },
+ {
+  "id": "react1_1",
+  "who": "dax",
+  "text": "Look out!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.697
+ },
+ {
+  "id": "react1_2",
+  "who": "dax",
+  "text": "Get back!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.61
+ },
+ {
+  "id": "react1_3",
+  "who": "dax",
+  "text": "Get down!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.697
+ },
+ {
+  "id": "react1_4",
+  "who": "dax",
+  "text": "Back off!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.631
+ },
+ {
+  "id": "react1_5",
+  "who": "dax",
+  "text": "Stop!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.544
+ },
+ {
+  "id": "react1_6",
+  "who": "dax",
+  "text": "Easy there.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.827
+ },
+ {
+  "id": "react1_7",
+  "who": "dax",
+  "text": "All right.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.762
+ },
+ {
+  "id": "react1_8",
+  "who": "dax",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.067
+ },
+ {
+  "id": "react2_0",
+  "who": "ika",
+  "text": "Run!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.561
+ },
+ {
+  "id": "react2_1",
+  "who": "ika",
+  "text": "Look out!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.713
+ },
+ {
+  "id": "react2_2",
+  "who": "ika",
+  "text": "Get back!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.713
+ },
+ {
+  "id": "react2_3",
+  "who": "ika",
+  "text": "Get down!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.779
+ },
+ {
+  "id": "react2_4",
+  "who": "ika",
+  "text": "Back off!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.713
+ },
+ {
+  "id": "react2_5",
+  "who": "ika",
+  "text": "Stop!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.648
+ },
+ {
+  "id": "react2_6",
+  "who": "ika",
+  "text": "Easy there.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.799
+ },
+ {
+  "id": "react2_7",
+  "who": "ika",
+  "text": "All right.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.799
+ },
+ {
+  "id": "react2_8",
+  "who": "ika",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.144
+ },
+ {
+  "id": "react3_0",
+  "who": "ash",
+  "text": "Run!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.736
+ },
+ {
+  "id": "react3_1",
+  "who": "ash",
+  "text": "Look out!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.936
+ },
+ {
+  "id": "react3_2",
+  "who": "ash",
+  "text": "Get back!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.864
+ },
+ {
+  "id": "react3_3",
+  "who": "ash",
+  "text": "Get down!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.959
+ },
+ {
+  "id": "react3_4",
+  "who": "ash",
+  "text": "Back off!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.914
+ },
+ {
+  "id": "react3_5",
+  "who": "ash",
+  "text": "Stop!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.762
+ },
+ {
+  "id": "react3_6",
+  "who": "ash",
+  "text": "Easy there.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.134
+ },
+ {
+  "id": "react3_7",
+  "who": "ash",
+  "text": "All right.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.067
+ },
+ {
+  "id": "react3_8",
+  "who": "ash",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.453
+ },
+ {
+  "id": "react4_0",
+  "who": "ori",
+  "text": "Run!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.599
+ },
+ {
+  "id": "react4_1",
+  "who": "ori",
+  "text": "Look out!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.818
+ },
+ {
+  "id": "react4_2",
+  "who": "ori",
+  "text": "Get back!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.801
+ },
+ {
+  "id": "react4_3",
+  "who": "ori",
+  "text": "Get down!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.834
+ },
+ {
+  "id": "react4_4",
+  "who": "ori",
+  "text": "Back off!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.79
+ },
+ {
+  "id": "react4_5",
+  "who": "ori",
+  "text": "Stop!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.709
+ },
+ {
+  "id": "react4_6",
+  "who": "ori",
+  "text": "Easy there.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.899
+ },
+ {
+  "id": "react4_7",
+  "who": "ori",
+  "text": "All right.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.953
+ },
+ {
+  "id": "react4_8",
+  "who": "ori",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.185
+ },
+ {
+  "id": "react5_0",
+  "who": "mara",
+  "text": "Run!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.616
+ },
+ {
+  "id": "react5_1",
+  "who": "mara",
+  "text": "Look out!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.811
+ },
+ {
+  "id": "react5_2",
+  "who": "mara",
+  "text": "Get back!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.77
+ },
+ {
+  "id": "react5_3",
+  "who": "mara",
+  "text": "Get down!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.792
+ },
+ {
+  "id": "react5_4",
+  "who": "mara",
+  "text": "Back off!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.784
+ },
+ {
+  "id": "react5_5",
+  "who": "mara",
+  "text": "Stop!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.704
+ },
+ {
+  "id": "react5_6",
+  "who": "mara",
+  "text": "Easy there.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.902
+ },
+ {
+  "id": "react5_7",
+  "who": "mara",
+  "text": "All right.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.902
+ },
+ {
+  "id": "react5_8",
+  "who": "mara",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.23
+ },
+ {
+  "id": "react6_0",
+  "who": "grey",
+  "text": "Run!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.688
+ },
+ {
+  "id": "react6_1",
+  "who": "grey",
+  "text": "Look out!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.821
+ },
+ {
+  "id": "react6_2",
+  "who": "grey",
+  "text": "Get back!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.799
+ },
+ {
+  "id": "react6_3",
+  "who": "grey",
+  "text": "Get down!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.821
+ },
+ {
+  "id": "react6_4",
+  "who": "grey",
+  "text": "Back off!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.799
+ },
+ {
+  "id": "react6_5",
+  "who": "grey",
+  "text": "Stop!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.644
+ },
+ {
+  "id": "react6_6",
+  "who": "grey",
+  "text": "Easy there.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.999
+ },
+ {
+  "id": "react6_7",
+  "who": "grey",
+  "text": "All right.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.932
+ },
+ {
+  "id": "react6_8",
+  "who": "grey",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.376
+ },
+ {
+  "id": "react7_0",
+  "who": "lou",
+  "text": "Run!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.666
+ },
+ {
+  "id": "react7_1",
+  "who": "lou",
+  "text": "Look out!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.771
+ },
+ {
+  "id": "react7_2",
+  "who": "lou",
+  "text": "Get back!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.717
+ },
+ {
+  "id": "react7_3",
+  "who": "lou",
+  "text": "Get down!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.817
+ },
+ {
+  "id": "react7_4",
+  "who": "lou",
+  "text": "Back off!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.696
+ },
+ {
+  "id": "react7_5",
+  "who": "lou",
+  "text": "Stop!",
+  "pace": 1.12,
+  "readAs": "",
+  "length": 0.632
+ },
+ {
+  "id": "react7_6",
+  "who": "lou",
+  "text": "Easy there.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.966
+ },
+ {
+  "id": "react7_7",
+  "who": "lou",
+  "text": "All right.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.897
+ },
+ {
+  "id": "react7_8",
+  "who": "lou",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.235
+ },
+ {
+  "id": "help_nix",
+  "who": "nix",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.246
+ },
+ {
+  "id": "help_sol",
+  "who": "sol",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.152
+ },
+ {
+  "id": "help_uma",
+  "who": "uma",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.181
+ },
+ {
+  "id": "help_miro",
+  "who": "miro",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.414
+ },
+ {
+  "id": "help_eve",
+  "who": "eve",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.474
+ },
+ {
+  "id": "help_fen",
+  "who": "fen",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.391
+ },
+ {
+  "id": "help_kit",
+  "who": "kit",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.108
+ },
+ {
+  "id": "help_yara",
+  "who": "yara",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.067
+ },
+ {
+  "id": "help_rook",
+  "who": "rook",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.386
+ },
+ {
+  "id": "help_vale",
+  "who": "vale",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.943
+ },
+ {
+  "id": "help_sena",
+  "who": "sena",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.436
+ },
+ {
+  "id": "help_patch",
+  "who": "patch",
+  "text": "We need to talk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.177
+ },
+ {
+  "id": "meeting0",
+  "who": "rook",
+  "text": "Which line still runs after curfew?",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 2.647
+ },
+ {
+  "id": "meeting1",
+  "who": "vale",
+  "text": "The U1. I can reach every car from Switchyard.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 2.593
+ },
+ {
+  "id": "meeting2",
+  "who": "sena",
+  "text": "Wait. Rue is still out there.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 1.794
+ },
+ {
+  "id": "meeting3",
+  "who": "rook",
+  "text": "Get her account before we go on air.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 2.25
+ },
+ {
+  "id": "meeting4",
+  "who": "vale",
+  "text": "And the names? We need proof.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 1.389
+ },
+ {
+  "id": "meeting5",
+  "who": "rook",
+  "text": "The shift log at Atlas. Second floor.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 2.78
+ },
+ {
+  "id": "meeting6",
+  "who": "sena",
+  "text": "I will get the families to their radios.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 2.26
+ },
+ {
+  "id": "meeting7",
+  "who": "vale",
+  "text": "Then we read every name. Together.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 1.769
+ },
+ {
+  "id": "meeting8",
+  "who": "rook",
+  "text": "We have the log and a witness.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 2.069
+ },
+ {
+  "id": "meeting9",
+  "who": "vale",
+  "text": "Every carriage is listening.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 1.315
+ },
+ {
+  "id": "meeting10",
+  "who": "sena",
+  "text": "Go live. Let them hear the names.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 2.077
+ },
+ {
+  "id": "meeting11",
+  "who": "vale",
+  "text": "Switchyard is back. We own the airwaves.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 1.95
+ },
+ {
+  "id": "meeting12",
+  "who": "sena",
+  "text": "I have her statement on tape.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 1.839
+ },
+ {
+  "id": "meeting13",
+  "who": "rook",
+  "text": "I have the shift log. Forty names.",
+  "pace": 1.044,
+  "readAs": "",
+  "length": 2.488
+ },
+ {
+  "id": "sky0",
+  "who": "vex",
+  "text": "Welcome to Veyra International. For departures, follow the blue lights.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 4.183
+ },
+ {
+  "id": "sky1",
+  "who": "vex",
+  "text": "Passengers for Lumen Island. Night Air two sixteen is now boarding at gate one.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 5.062
+ },
+ {
+  "id": "sky2",
+  "who": "vex",
+  "text": "The Directorate regrets to announce that all international departures have been suspended.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 4.867
+ },
+ {
+  "id": "sky3",
+  "who": "vex",
+  "text": "Please keep your travel permit with you at all times.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 2.827
+ },
+ {
+  "id": "sky5",
+  "who": "vex",
+  "text": "Attention. A left luggage announcement for Miss Lira Vale. Please return to the transit desk.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 5.492
+ },
+ {
+  "id": "sky6",
+  "who": "vex",
+  "text": "We are leaving the gate. Please take your seat.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 2.566
+ },
+ {
+  "id": "sky7",
+  "who": "vex",
+  "text": "If you look out to your left, you can still see the lights of the city.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 3.491
+ },
+ {
+  "id": "sky8",
+  "who": "vex",
+  "text": "We are approaching the runway. Thank you for flying with Night Air.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 3.536
+ },
+ {
+  "id": "sky9",
+  "who": "vex",
+  "text": "Next stop, Veyra International Airport.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 2.482
+ },
+ {
+  "id": "sky10",
+  "who": "vex",
+  "text": "Express service to the city. Change here for the night line.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 3.464
+ },
+ {
+  "id": "sky11",
+  "who": "voss",
+  "text": "Departure is a privilege. Your city is counting on you to stay.",
+  "pace": 0.89,
+  "readAs": "",
+  "length": 4.5
+ },
+ {
+  "id": "sky12",
+  "who": "mara",
+  "text": "They put us on the list three years ago.",
+  "pace": 0.994,
+  "readAs": "",
+  "length": 2.24
+ },
+ {
+  "id": "sky13",
+  "who": "grey",
+  "text": "I only come here to watch the planes.",
+  "pace": 0.978,
+  "readAs": "",
+  "length": 2.539
+ },
+ {
+  "id": "sky14",
+  "who": "lin",
+  "text": "Look. You can see the whole city from here.",
+  "pace": 1.045,
+  "readAs": "",
+  "length": 2.046
+ },
+ {
+  "id": "sky15",
+  "who": "dax",
+  "text": "One more night on these benches.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.852
+ },
+ {
+  "id": "sky16",
+  "who": "vex",
+  "text": "Arrival at gate one. Please collect your luggage in the main hall.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 3.675
+ },
+ {
+  "id": "sky17",
+  "who": "vex",
+  "text": "Night Air two sixteen is now boarding for Veyra International.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 3.961
+ },
+ {
+  "id": "next8",
+  "who": "u1",
+  "text": "Next stop, Veyra International Airport.",
+  "pace": 1.012,
+  "readAs": "",
+  "length": 2.36
+ },
+ {
+  "id": "here8",
+  "who": "u1",
+  "text": "This is Veyra International Airport.",
+  "pace": 1.012,
+  "readAs": "",
+  "length": 2.272
+ },
+ {
+  "id": "sky4",
+  "who": "vex",
+  "text": "The city line is running from the lower concourse.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 2.719
+ },
+ {
+  "id": "sky18",
+  "who": "vex",
+  "text": "Couriers for Frost Relay, your aircraft is now boarding at gate two.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 4.032
+ },
+ {
+  "id": "sky19",
+  "who": "vex",
+  "text": "Welcome to Frost Relay. Please watch for ice on the apron.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 3.713
+ },
+ {
+  "id": "sky20",
+  "who": "vex",
+  "text": "Welcome to Lumen Island. The night market is still open.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 3.558
+ },
+ {
+  "id": "sky21",
+  "who": "vex",
+  "text": "Welcome back to Veyra. The city line is running downstairs.",
+  "pace": 0.99,
+  "readAs": "",
+  "length": 3.623
+ },
+ {
+  "id": "street10_0",
+  "who": "lin",
+  "text": "I can see the ferry lights.",
+  "pace": 1.045,
+  "readAs": "",
+  "length": 1.529
+ },
+ {
+  "id": "street10_1",
+  "who": "dax",
+  "text": "Two of those, please. With the sauce.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.849
+ },
+ {
+  "id": "street10_2",
+  "who": "ika",
+  "text": "Smells like summer down here.",
+  "pace": 0.982,
+  "readAs": "",
+  "length": 1.599
+ },
+ {
+  "id": "street10_3",
+  "who": "ash",
+  "text": "The tide is coming in.",
+  "pace": 1.034,
+  "readAs": "",
+  "length": 1.687
+ },
+ {
+  "id": "street10_4",
+  "who": "ori",
+  "text": "Keep the paper lanterns dry.",
+  "pace": 1.036,
+  "readAs": "",
+  "length": 1.9
+ },
+ {
+  "id": "street10_5",
+  "who": "mara",
+  "text": "Last boat was nearly empty.",
+  "pace": 0.994,
+  "readAs": "",
+  "length": 1.955
+ },
+ {
+  "id": "street10_6",
+  "who": "grey",
+  "text": "I thought I heard the fog horn.",
+  "pace": 0.978,
+  "readAs": "",
+  "length": 1.875
+ },
+ {
+  "id": "street10_7",
+  "who": "lou",
+  "text": "Is that him, on the pier?",
+  "pace": 1.01,
+  "readAs": "",
+  "length": 1.579
+ },
+ {
+  "id": "street11_0",
+  "who": "lin",
+  "text": "My gloves are still wet.",
+  "pace": 1.045,
+  "readAs": "",
+  "length": 1.473
+ },
+ {
+  "id": "street11_1",
+  "who": "dax",
+  "text": "They said snow until Thursday.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.721
+ },
+ {
+  "id": "street11_2",
+  "who": "ika",
+  "text": "Can you hear the static?",
+  "pace": 0.982,
+  "readAs": "",
+  "length": 1.245
+ },
+ {
+  "id": "street11_3",
+  "who": "ash",
+  "text": "That dish was turning a minute ago.",
+  "pace": 1.034,
+  "readAs": "",
+  "length": 2.157
+ },
+ {
+  "id": "street11_4",
+  "who": "ori",
+  "text": "A little more tea? It is freezing out here.",
+  "pace": 1.036,
+  "readAs": "",
+  "length": 2.543
+ },
+ {
+  "id": "street11_5",
+  "who": "mara",
+  "text": "The night bus is stuck on the hill.",
+  "pace": 0.994,
+  "readAs": "",
+  "length": 1.882
+ },
+ {
+  "id": "street11_6",
+  "who": "grey",
+  "text": "Look at the sky over the ridge.",
+  "pace": 0.978,
+  "readAs": "",
+  "length": 2.233
+ },
+ {
+  "id": "street11_7",
+  "who": "lou",
+  "text": "Did you get the weather report?",
+  "pace": 1.01,
+  "readAs": "",
+  "length": 1.608
+ },
+ {
+  "id": "street12_0",
+  "who": "lin",
+  "text": "He is still waiting for his wages.",
+  "pace": 1.045,
+  "readAs": "",
+  "length": 1.903
+ },
+ {
+  "id": "street12_1",
+  "who": "dax",
+  "text": "I am on the late shift again.",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.541
+ },
+ {
+  "id": "street12_2",
+  "who": "ika",
+  "text": "You can hear those cranes a mile away.",
+  "pace": 0.982,
+  "readAs": "",
+  "length": 2.14
+ },
+ {
+  "id": "street12_3",
+  "who": "ash",
+  "text": "Which one is the union hall?",
+  "pace": 1.034,
+  "readAs": "",
+  "length": 1.901
+ },
+ {
+  "id": "street12_4",
+  "who": "ori",
+  "text": "It came in on the mail boat.",
+  "pace": 1.036,
+  "readAs": "",
+  "length": 1.689
+ },
+ {
+  "id": "street12_5",
+  "who": "mara",
+  "text": "Tell them the dock is closed.",
+  "pace": 0.994,
+  "readAs": "",
+  "length": 1.673
+ },
+ {
+  "id": "street12_6",
+  "who": "grey",
+  "text": "Been working here since I was sixteen.",
+  "pace": 0.978,
+  "readAs": "",
+  "length": 2.598
+ },
+ {
+  "id": "street12_7",
+  "who": "lou",
+  "text": "There is salt all over the windows.",
+  "pace": 1.01,
+  "readAs": "",
+  "length": 1.849
+ }
+]

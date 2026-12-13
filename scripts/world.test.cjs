@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=['core','club','maps','city','layout','transit','game','life','residents','traffic','wardens','interiors','resistance'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n').replace('/*RECORDINGS*/','[]');
+const source=['core','acoustics','club','maps','city','layout','transit','game','completion','life','residents','traffic','wardens','interiors','addresses','plans','errands','shift','resistance','arrival','course','window','flight','terminal','field','region','asphalt','departures','airside','voices'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n').replace('/*SPACES*/','{}').replace('/*RECORDINGS*/','[]').replace('/*VOICEBANK*/',()=>JSON.stringify(Object.fromEntries(require('../src/dialogue.json').map(({id,who,text})=>[id,[who,text,'voice/'+id+'.mp3']]))));
 const canvas=()=>({getContext:()=>({fillRect(){}})});
 function simulation(check){
  const bag=new Map();
@@ -39,22 +39,22 @@ function helpers(check){
  check(tick,walk)
 }
 test('Autonomous train stays on schedule for a full lap, then returns',()=>simulation((tick)=>{
- for(let i=0;i<9;i++){
+ for(let i=0;i<=stopOrder.length;i++){
   tick(i?1440:210);
-  assert.equal(rail.i,i%8);assert.ok(ride.open&&rail.aboard);assert.ok(timetable(i%8).open);
-  assert.equal(run.station,i%8);assert.equal(mode,'play');
+  assert.equal(rail.i,stopOrder[i%9]);assert.ok(ride.open&&rail.aboard);assert.ok(timetable(stopOrder[i%9]).open);
+  assert.equal(run.station,stopOrder[i%9]);assert.equal(mode,'play');
  }
  tick(1440-425);assert.ok(!ride.open);tick(120,'W');assert.ok(rail.aboard)
 }));
-test('Street, train, next station and walk back to the street, eight times',()=>simulation((tick)=>{
- for(let i=0;i<8;i++){
+test('Street, train, next station and walk back to the street, including VEX',()=>simulation((tick)=>{
+ for(const i of stopOrder){
   if(i===0)tick(144);
   tick(225,'W');assert.equal(rail,null);assert.ok(near(hero,stations[i],50));
   interact();assert.ok(rail&&!rail.aboard);
   tick(178,'S');assert.ok(rail.aboard);
   let n=0;
   while((!ride.open||rail.i===i)&&++n<1650)tick(1);
-  assert.equal(rail.i,(i+1)%8);assert.ok(ride.open)
+  assert.equal(rail.i,nextStop(i));assert.ok(ride.open)
  }
 }));
 test('All nine venues, all eight tapes, supply points, hostiles and 36 cars are accessible',()=>simulation((tick,walk)=>{
@@ -73,7 +73,7 @@ test('All nine venues, all eight tapes, supply points, hostiles and 36 cars are 
 test('Travel by car across districts and get back out',()=>simulation((tick,walk)=>{
  tick(380,'W');walk({x:vehicles[0].x-24,y:vehicles[0].y});interact();assert.ok(car);
  // Leave the lane clear for this long drive. Collisions have separate tests.
- traffic.length=0;fleet.length=vehicles.length;
+ traffic.length=0;fleet.splice(0,fleet.length,...vehicles);
  tick(46,'D');tick(435,'S');
  assert.ok(hero.y>DY);interact();assert.ok(!car);assert.ok(fits(hero.x,hero.y));
 }));
@@ -113,13 +113,13 @@ test('Waiting on the platform never boards without a player action',()=>simulati
  assert.equal(rail.i,0);assert.equal(rail.aboard,false);
  tick(850,'S');assert.equal(rail.aboard,true)
 }));
-test('Radio groups cover all 28 local MP3s, with Sperrkreis on Blackout 09',()=>{
+test('Radio groups cover all 31 local MP3s, with Sperrkreis on Blackout 09',()=>{
  const file=n=>fs.readFileSync(path.join(__dirname,'../src/'+n),'utf8');
  const album=vm.runInNewContext(file('club.js').split('const deck')[0]+';tracks');
  const groups=vm.runInNewContext(file('panels.js').split('let radioGroup')[0]+';radioGroups');
  const list=JSON.parse(fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8').match(/const recordings=(\[.*?\]);/)[1]);
  assert.equal(album[0].name,'LEERFAHRT');assert.equal(list[0],'music/fm/10.mp3');
- assert.equal(list.length,28);assert.equal(album.length,list.length);
+ assert.equal(list.length,31);assert.deepEqual(Array.from(groups[3]),['NIGHT AIR',28,31]);assert.equal(album.length,list.length);
  assert.equal(new Set(list).size,list.length);
  assert.deepEqual(Array.from(groups[2]),['BLACKOUT',19,28]);
  assert.equal(album[27].name,'SPERRKREIS');assert.equal(album[27].bpm,124);
@@ -187,7 +187,7 @@ test('Street residents react to hits, can be helped and never pay a bounty',()=>
 }));
 test('Traffic queues, yields to a pedestrian, resumes and can be taken over',()=>simulation(()=>{
  toStreet(0);
- assert.equal(fleet.length,108);
+ assert.equal(fleet.length,vehicles.length+traffic.length);assert.ok(fleet.length>=165);
  assert.ok(!people.some(n=>touchingAuto(n.x,n.y,6)));
  traffic.length=vehicles.length=fleet.length=people.length=enemies.length=0;
  const a={x:690,y:722,vx:99,vy:0,a:0},b={...a,x:616};
@@ -219,7 +219,7 @@ test('Off-centre collisions transfer momentum and spin, walls bounce, engines ca
  const old=b.x;trafficStep(1/120);assert.ok(b.x>old);
  a.impact=0;carHit(a,345,b);assert.ok(!car&&a.hull===0);
  assert.ok(nearbyAuto()===a);interact();assert.equal(a.hull,6);assert.ok(!car);
- Object.assign(a,{x:33,y:722,a:Math.PI,dx:-290,dy:0,spin:0,impact:0});
+ Object.assign(a,{x:west+37,y:722,a:Math.PI,dx:-290,dy:0,spin:0,impact:0});
  travelBody(a,1/120);assert.ok(a.dx>0&&a.hull<6&&roadClear(a))
 }));
 test('All patrol routes are walkable. Vipers and Bastions roam, engage and stand down',()=>simulation(()=>{
@@ -275,7 +275,7 @@ test('Every marked entrance is accessible and all floors connect the stairs, occ
   }
   restoreStreet()
  }
- assert.equal(floors,221)
+ assert.ok(floors>500);assert.equal(floors,open.reduce((sum,b)=>sum+b.high,0))
 }));
 test('Door animation swaps floors, preserves loot and restores the city on exit or recovery',()=>simulation((tick,walk)=>{
  toStreet(0);
@@ -489,7 +489,7 @@ test('Platform melee, rush, help and the witness job share a single resident',()
  assert.equal(nearbyRider(),n);
  interact();assert.equal(n.hp,2);assert.equal(mode,'play');
  tick(1);assert.ok(dist(n,hero)>=bodyGap);
- interact();assert.equal(talk.p,n);assert.match(talk.msg,/recorded/);
+ interact();assert.equal(talk.p,n);assert.match(talk.msg,/on tape/);
  endTalk(0);assert.equal(run.cell.ready,4);
  hitResident(n,0,'shot');assert.ok(n.down);
  toStreet(2);tickRiders(31);
@@ -509,7 +509,7 @@ test('U1 attacks respect the doors, walls and distinct train identities',()=>sim
  assert.ok(n.down&&heat>0);
  interact();assert.ok(!rail.aboard);
  const rolling=coachRiders()[1];hitResident(rolling,0,'shot');
- lineTime+=2*interval;ride=timetable(0);
+ lineTime+=headway;ride=timetable(0);
  assert.notEqual(coachRiders()[0],seat);
  assert.equal(coachRiders()[1].hp,2);
  assert.equal(commuters(0)[0],n);
@@ -576,4 +576,504 @@ test('Patch remembers purchases and the locker only restocks on a completed job'
  assert.equal(run.cell.opened,2);
  const saved=JSON.parse(localStorage.getItem(storageKey)).run;assert.equal(saved.cell.loadout,3);
  spawn(false);assert.equal(hero.weapon,3);assert.ok(!floorNow)
+}));
+
+test('Direct conversations are text only at every progression stage',()=>simulation(tick=>{
+ const requests=[];
+ globalThis.fetch=uri=>{requests.push(uri);return new Promise(()=>{})};
+ voices.init({createGain:()=>({connect(){},gain:{setTargetAtTime(){}}})},{},()=>{});
+ voices.frame();requests.length=0;
+ const readConversation=()=>{
+  assert.equal(mode,'talk');assert.ok(talk.msg&&talk.options.length>0);
+  voices.frame();voices.frame();assert.equal(voices.current,undefined);
+  const msg=talk.msg;endTalk(talk.options.length-1);voices.frame();return msg
+ };
+ const lineFor=n=>{talkTo(n);return readConversation()};
+ for(let i=0;i<8;i++){
+  const n=zones[i].contact;
+  assert.ok(lineFor(n).startsWith(contacts[i][1]));
+  run.open|=1<<i;
+  // Account for the new district radio message before inspecting the next reply.
+  data.voices=0;voices.frame();data.voices=8;
+  assert.ok(lineFor(n).startsWith(contacts[i][3]));
+  run.picked=1<<((i+7)%8);run.sent=1<<i;
+  assert.match(lineFor(n),/^You made it/);run.picked=run.sent=0;
+  assert.ok(voiceBank['next'+i][1].toUpperCase().includes(stations[i].name));
+  assert.ok(voiceBank['here'+i][1].toUpperCase().includes(stations[i].name));
+  for(const p of commuters(i))assert.equal(lineFor(p),rumors[p.line])
+ }
+ for(const j of coachIds)for(const p of coachRiders(j))assert.equal(lineFor(p),p.story);
+ supplies(zones[0]);assert.match(readConversation(),/clinic/);
+ for(let j=0;j<3;j++){
+  const p={cell:j,name:cellJobs[j].name,look:1};
+  run.cell={taken:1<<j,paid:0,ready:0,opened:0,stock:0};
+  assert.ok(lineFor(p).includes(cellJobs[j].brief));
+  run.cell.ready=1<<j;assert.equal(lineFor(p),cellJobs[j].result);
+  run.cell.paid=1<<j;assert.ok(lineFor(p).includes('The locker is yours.'))
+ }
+ lineFor({cell:3,name:'PATCH',look:1});
+ assert.deepEqual(requests,[])
+}));
+test('U1 and radio announcements survive reading a conversation, and the receiver still plays',()=>simulation(tick=>{
+ const requests=[];
+ globalThis.fetch=uri=>{requests.push(uri);return new Promise(()=>{})};
+ voices.init({createGain:()=>({connect(){},gain:{setTargetAtTime(){}}})},{},()=>{});
+ tick(144);voices.frame();ride.t=7.6;voices.frame();
+ assert.equal(voices.current,'next1');
+ const before=requests.length;
+ talkTo(coachRiders(0)[0]);voices.frame();assert.equal(voices.current,'next1');
+ endTalk(talk.options.length-1);voices.frame();
+ assert.equal(voices.current,'next1');assert.equal(requests.length,before);
+ tuneReceiver();voices.frame();assert.equal(voices.current,'decree1');
+ assert.ok(requests.includes('voice/decree1.mp3'))
+}));
+test('An overheard passenger goes quiet when addressed, including while loading',()=>simulation(tick=>{
+ const requests=[];
+ globalThis.fetch=uri=>{requests.push(uri);return new Promise(()=>{})};
+ voices.init({createGain:()=>({connect(){},gain:{setTargetAtTime(){}}})},{},()=>{});
+ tick(144);voices.frame();requests.length=0;
+ const p=coachRiders(0)[0];hero.x=p.x;hero.y=p.y+13;
+ p.cast=0;elapsed+=3;ride.t=2.8;voices.frame();
+ assert.equal(voices.current,'train0');
+ assert.match(voiceBank.train0[1],/missed my stop/i);
+ talkTo(coachRiders(0)[3]);voices.frame();assert.equal(voices.current,'train0');
+ endTalk(talk.options.length-1);voices.frame();
+ talkTo(p);voices.frame();assert.equal(voices.current,undefined);
+ assert.deepEqual(requests,['voice/train0.mp3'])
+}));
+test('Resistance meetings retain their overheard cast',()=>simulation(()=>{
+ run.cell={paid:0};
+
+ for(let e=0;e<8;e++)for(let j=0;j<16;j++){
+  elapsed=4.7*j+.1;run.cell.paid=e;
+  const [speaker,msg]=meetingLine();
+  const voice=Object.values(voiceBank).find(v=>v[1]===msg);
+  assert.equal(voice[0],['rook','vale','sena','patch'][speaker])
+ }
+}));
+test('Only ambient, broadcast and scene recordings ship in the build',()=>{
+ const files=fs.readdirSync(path.join(__dirname,'../docs/voice')).sort();
+ const rows=require('../src/dialogue.json');
+ assert.deepEqual(files,rows.map(d=>d.id+'.mp3').sort());
+ for(const row of rows)assert.doesNotMatch(row.id,/^(contact|free|courier|arrived|brief|result|locker|patch|moss|witness|rumor|passenger|reclaimed|window|inside|backwall)\d*$/);
+});
+test('All dialogue files are local, present and fit their intro and meeting windows',()=>{
+ const rows=require('../src/dialogue.json');
+ const line=new Map(rows.map(d=>[d.id,d]));
+ assert.equal(rows.length,line.size);
+ for(const d of rows){
+  assert.ok(fs.statSync(path.join(__dirname,'../docs/voice',d.id+'.mp3')).size>1000);
+  assert.ok(d.length>0&&d.who&&d.text);
+  if(/^hollow|^meeting/.test(d.id))assert.ok(d.length<4.6)
+ }
+ for(const [key,limit] of Object.entries({curfew:2.73,night:3.49,names:2.83,missing:2.67,sister:2.67})){
+  assert.ok(line.get(key).length<limit)
+ }
+});
+
+
+test('Dialogue keeps U1 ambience, follows the listener outside and observes mutes',()=>simulation(tick=>{
+ tick(144);
+ assert.equal(spaces.place(),'car');
+ const bed=spaces.levels(0);
+ assert.ok(bed.car&&bed.platform);
+ assert.ok(!bed.rails);
+ mode='talk';assert.ok(spaces.levels(.8).rails>0&&spaces.levels(0).car>bed.car);
+ mode='play';tick(225,'W');assert.equal(spaces.place(),'street');
+ mode='talk';assert.ok(spaces.levels(0).avenue&&spaces.levels(0).rain);
+ data.rain=0;assert.ok(!spaces.levels(0).rain);
+ data.voices=0;assert.ok(!spaces.levels(0).crowd);
+ mode='play';interact();assert.equal(spaces.place(),'platform');
+ mode='talk';assert.ok(spaces.levels(0).platform);
+ data.sfx=0;assert.equal(Object.keys(spaces.levels(0)).length,0);
+ data.sfx=7;mode='paused';assert.equal(Object.keys(spaces.levels(0)).length,0);
+ mode='play';data.mute=true;assert.equal(Object.keys(spaces.levels(0)).length,0)
+}));
+test('Interiors have a separate room sound, the Hollow has a receiver',()=>simulation(tick=>{
+ tick(360,'W');floorNow={hideout:false};mode='talk';
+ assert.equal(spaces.place(),'room');
+ const room=spaces.levels(0);assert.ok(room.shelter&&!room.avenue&&!room.rain&&!room.signal);
+ floorNow.hideout=true;assert.equal(spaces.place(),'hollow');
+ assert.ok(spaces.levels(0).signal)
+}));
+
+test('VEX sits between Zenith and Petal Row on a continuous U1 loop',()=>simulation(tick=>{
+ run.station=3;run.picked=4;spawn(true);tick(210);
+ const id=trainId();tick(1440);
+ assert.equal(rail.i,8);assert.equal(trainId(),id);assert.equal(run.station,8);
+ tick(213,'W');assert.equal(rail,null);assert.equal(av,null);assert.equal(avRegion(),'terminal');assert.equal(run.picked,4);
+ enterStation(uRail);assert.equal(rail.i,8);assert.equal(nextStop(8),4)
+}));
+test('Terminal east exit, private jet, rotation, gear, controls, cabin and recovery',()=>simulation(tick=>{
+ startAirport();run.licensed=true;Object.assign(hero,apron(0,0));tick(328,'D');assert.match(actions().text,/SCAN PILOT/);interact();tick(36);tick(123,'D');assert.match(avAct().text,/VELOCITY/);
+ interact();const p=av.p;assert.equal(p.type,1);tick(289,'W');
+ assert.ok(p.s>p.m.lift);assert.equal(p.z,0);keys.Space=true;for(let i=0;i<221;i++)update(1/120);clearInput();
+ assert.ok(p.z>105);avKey('KeyG');assert.equal(p.gear,false);const a=p.a;
+ tick(56,'A');assert.ok(p.a<a-.1);avKey('KeyC');assert.equal(av.zone,'cabin');
+ tick(124,'D');assert.ok(av.cabinX>110);avKey('KeyC');
+ Object.assign(p,{z:1,s:175,x:AX+1000,y:AY,gear:false,vz:-61});tick(7);
+ assert.equal(p.hp,0);avKey('KeyE');assert.equal(av,null);assert.equal(p.hp,100)
+}));
+test('A complete scheduled journey docks in Lumen with a walkable cabin and seats',()=>simulation(tick=>{
+ startAirport();tick(29,'W');tick(70,'A');interact();endTalk(0);
+ assert.equal(run.pass.id,5);assert.equal(run.credits,24);
+ tick(69,'D');tick(65,'W');interact();endTalk(0);tick(196);
+ assert.ok(run.pass.cleared);tick(90,'W');assert.match(actions().text,/NA 216/);
+ interact();assert.equal(heat,0);assert.ok(!run.pass);const p=av.p;assert.equal(p.type,2);assert.ok(av.sit&&p.scheduled);
+ avKey('KeyE');tick(180,'D');assert.ok(av.cabinX>190);
+ tick(5400);assert.ok(p.z>100);const x=p.x;tick(300);assert.notEqual(p.x,x);
+ tick(4550);assert.equal(p.dock,1);assert.equal(p.phase,'BOARDING');
+ av.cabinX=0;av.sit=false;avKey('KeyE');assert.equal(av,null);assert.ok(near(hero,ports[1],350));assert.ok(fits(hero.x,hero.y))
+}));
+test('Claiming a scheduled service in flight preserves position and renews the service',()=>simulation(tick=>{
+ startAirport();avBoard(airframes[5],true);tick(5900);const service=av.p;
+ avKey('KeyX');const p=av.p;assert.equal(p.z,service.z);assert.equal(p.x,service.x);assert.ok(!avVisible(service)&&!p.scheduled);
+ tick(87,'A');assert.ok(abs(service.a-p.a)>.1);
+ airFocus=1;avKey('KeyR');tick(7000);assert.equal(p.auto,null);assert.equal(p.z,0);assert.ok(avVisible(service));
+ avKey('KeyE');assert.equal(run.hangar[p.id].x,p.x);
+ assert.ok(near(hero,ports[1],920))
+}));
+test('Night Service links the three archives and pays out once',()=>simulation(tick=>{
+ startAirport();const cr=run.credits;avSera();endTalk(0);assert.equal(avMission(),1);
+ for(const j of [2,3,1,0]){
+  avBoard(airframes[1]);airFocus=j;toggleAuto();tick(6700);
+  assert.ok(!av.p.auto&&av.p.z===0);exitFlight();
+  if(j){
+   Object.assign(hero,{x:ports[j].x,y:ports[j].y+230});assert.match(actions().text,/TERMINAL/);interact();endTalk(0);endTalk(0)
+  }
+ }
+ assert.equal(avMission(),4);avSera();endTalk(0);assert.equal(avMission(),5);
+ assert.equal(completions.at(-1).title,'NIGHT SERVICE');assert.equal(completions.at(-1).detail,'+240 CR');
+ avSera();endTalk(0);assert.equal(run.credits,cr+360);assert.equal(JSON.parse(localStorage.getItem(storageKey)).run.skyJob,5)
+}));
+test('Every airframe can board, climb and switch cabin views',()=>simulation(tick=>{
+ startAirport();assert.equal(models.length,5);
+ for(let i=0;i<5;i++){
+  const p=airframes[i];Object.assign(p,{x:AX-600,y:AY+440});avBoard(p);
+  keys.KeyW=keys.Space=true;for(let n=0;n<489;n++)update(1/120);clearInput();assert.ok(p.z>4&&p.hp>0,p.m.name);
+  avKey('KeyC');assert.equal(av.zone,'cabin');avKey('KeyC');assert.equal(av.zone,'pilot');resetAirframe(p)
+ }
+}));
+test('The airport road runs both ways and includes the lounge and tower',()=>simulation(tick=>{
+ tick(366,'W');Object.assign(hero,{x:WX-72,y:1980});tick(98,'D');
+ assert.ok(hero.x>WX);assert.equal(av,null);tick(140,'A');assert.ok(hero.x<WX);assert.equal(av,null);
+ startAirport();Object.assign(hero,upperLift);interact();assert.equal(av.zone,'upper');avKey('KeyE');assert.equal(av,null);
+ Object.assign(hero,apron(862,-130));interact();assert.equal(av.zone,'tower');avKey('KeyE');assert.equal(av,null)
+}));
+
+test('VYR sightseeing passes over Veyra and lands back at VEX',()=>simulation(tick=>{
+ startAirport();avBoard(airframes[1]);airFocus=4;toggleAuto();tick(3300);
+ assert.ok(av.p.s>0&&av.p.z>175&&av.p.x<WX&&av.p.y<WY);
+ avSwitchCabin();tick(7400);assert.equal(av.p.auto,null);assert.equal(av.p.phase,'PARKED');
+ assert.ok(near(av.p,ports[0],1820)&&!airframes.some(q=>occupiedStand(av.p,q)));exitFlight();assert.equal(av,null)
+}));
+test('Boarding is driven by the timetable, even after waiting for the next service',()=>simulation(tick=>{
+ startAirport();const p=airframes[5];
+ assert.equal(airManifest(p),0);tick(2702);assert.equal(airManifest(p),6);
+ tick(242);Object.assign(hero,flightGate);assert.match(avAct().text,/WAIT/);
+ avAct().act();assert.equal(p.phase,'BOARDING');assert.equal(airManifest(p),0);
+ avAct().act();assert.equal(mode,'talk');endTalk(0);assert.equal(heat,3);assert.equal(av.zone,'cabin');assert.equal(av.p,p)
+}));
+test('Approach to a grounded airframe is clear, and rain respects settings',()=>simulation(tick=>{
+ startAirport();run.licensed=true;Object.assign(hero,apron(0,0));tick(328,'D');assert.match(actions().text,/SCAN PILOT/);interact();tick(36);tick(123,'D');assert.equal(avNearest(),airframes[1]);
+ assert.ok(airWeather(hero)>0);assert.ok(spaces.levels(0).rain>0);
+ data.rain=0;assert.equal(airWeather(hero),0);assert.ok(!spaces.levels(0).rain);
+ interact();toggleAuto();tick(5400);exitFlight();
+ const last=run.hangar[1];assert.equal(last.x,airframes[1].x);
+ assert.equal(airframes[1],avNearest());avBoard(avNearest());assert.equal(av.p.id,1)
+}));
+
+
+test('Highway reaches the forecourt in the same car in under 15 seconds',()=>simulation(tick=>{
+ toStreet(3);const v=vehicles[0];Object.assign(v,{x:3890,y:1980,a:0});enterCar(v);
+ tick(1500,'D');assert.equal(av,null);assert.ok(car===v&&v.hull===6);assert.ok(near(hero,taxiBay,138));
+ tick(166,'D');assert.equal(v.hull,6);assert.ok(near(hero,taxiBay,98));leaveCar();assert.ok(!car);
+ assert.ok(route(hero,checkIn).length);assert.ok(route(hero,stations[3]).length)
+}));
+test('Street and foot routes connect outer districts, towns and all three city missions',()=>simulation(()=>{
+ toStreet(0);const a={x:480,y:700};
+ for(const r of roads){
+  const n=Math.ceil(hypot(r.u-r.x,r.v-r.y)/24);
+  for(let j=0;j<=n;j++)assert.ok(fits(avLerp(r.x,r.u,j/n),avLerp(r.y,r.v,j/n),22),JSON.stringify(r))
+ }
+ for(const z of regions){
+  for(const opt of regionOptions(z)){
+   assert.ok(fits(opt.point.x,opt.point.y,7),opt.text);
+   assert.ok(route(a,opt.point).length,opt.text)
+  }
+  assert.ok(route(a,regionOptions(z)[0].point,terrain.length,true).length,z.name)
+ }
+ for(const h of hubs.slice(1)){
+  const i=h.i-9,j=cityJobs[i],cr=run.credits;
+  Object.assign(hero,{x:h.contact.x+23,y:h.contact.y});interact();assert.equal(talk.p,h.contact);endTalk(0);
+  for(let k=1;k<=j.steps.length;k++){
+   assert.equal(progress(i),k);const p=jobPin(i).point;
+   assert.ok(route(hero,p).length);Object.assign(hero,p);interact()
+  }
+  assert.equal(progress(i),j.steps.length+1);Object.assign(hero,{x:h.contact.x+24,y:h.contact.y});interact();endTalk(0);
+  assert.equal(run.credits,cr+90);interact();endTalk(0);assert.equal(run.credits,cr+90);
+  assert.equal(JSON.parse(localStorage.getItem(storageKey)).run.cityJobs[i],5)
+ }
+}));
+test('Frost gate, return pass and back to VEX without heat',()=>simulation(tick=>{
+ startAirport();Object.assign(hero,checkIn);interact();endTalk(1);
+ Object.assign(hero,apron(0,-25));interact();endTalk(0);tick(180);assert.ok(run.pass.cleared);
+ Object.assign(hero,gateTwo);interact();assert.equal(airframes[6].phase,'BOARDING');
+ interact();assert.equal(av.p.id,6);tick(10400);exitFlight();
+ assert.equal(av,null);assert.ok(fits(hero.x,hero.y));assert.ok(near(hero,ports[2],350));const p=ports[2];
+ Object.assign(hero,{x:p.x,y:p.y+230});interact();endTalk(1);
+ assert.equal(run.pass.from,2);Object.assign(hero,{x:p.x-150,y:p.y+223});interact();
+ assert.equal(av.p.dest,0);tick(10400);exitFlight();assert.ok(near(hero,gateTwo,48));assert.equal(heat,0)
+}));
+test('No unchecked crossing and no forced boarding without confirmation',()=>simulation(tick=>{
+ startAirport();tick(140,'W');assert.ok(hero.y>=AY-33);
+ interact();endTalk(2);assert.equal(heat,0);assert.ok(!clearance);
+ interact();endTalk(1);assert.equal(heat,3);assert.ok(clearance);
+ tick(90,'W');assert.ok(hero.y<AY-69);interact();assert.equal(mode,'talk');endTalk(2);
+ assert.equal(av,null);assert.equal(heat,3);interact();endTalk(0);assert.equal(av.p.id,5);assert.equal(heat,5);
+ avKey('KeyX');assert.ok(!av.p.scheduled);assert.equal(av.zone,'pilot')
+}));
+test('Every marked regional road joins the network at both ends',()=>simulation(()=>{
+ const joins=(r,x,y)=> x>=min(r.x,r.u)-1&&x<=max(r.x,r.u)+1&&y>=min(r.y,r.v)-1&&y<=max(r.y,r.v)+1;
+ for(const r of roads){
+  for(const [x,y] of [[r.x,r.y],[r.u,r.v]])assert.ok(roads.some(other=>other!==r&&joins(other,x,y)),'road ends at '+x+','+y)
+ }
+ const connected=new Set([roads[0]]);
+ for(const a of connected)for(const b of roads){
+  if(joins(b,a.x,a.y)||joins(b,a.u,a.v)||joins(a,b.x,b.y)||joins(a,b.u,b.v))connected.add(b)
+ }
+ assert.equal(connected.size,roads.length)
+}));
+test('Street chatter, U1 arrivals and regional gates have recorded audio',()=>simulation(()=>{
+ for(const id of ['next8','here8','sky18','sky19','sky20','sky21'])assert.ok(voiceBank[id],id);
+ for(let i=10;i<=12;i++)for(let n=0;n<8;n++)assert.ok(voiceBank['street'+i+'_'+n])
+}));
+test('A9 westbound returns to the city with no reset or tunnel transfer',()=>simulation(tick=>{
+ toStreet(8);const v=vehicles[0];Object.assign(v,{x:AX-489,y:1980,a:Math.PI});enterCar(v);
+ tick(1400,'A');assert.equal(av,null);assert.equal(car,v);assert.ok(hero.x<WX&&hero.x>3990);assert.equal(v.hull,6)
+}));
+test('Airport mesh, crew permit and boom impact affect the actual street simulation',()=>simulation(tick=>{
+ startAirport();
+ for(const f of perimeter){
+  const n=Math.ceil(hypot(f.u-f.x,f.v-f.y)/18);
+  for(let j=0;j<=n;j++)assert.ok(!fits(avLerp(f.x,f.u,j/n),avLerp(f.y,f.v,j/n),7))
+ }
+ for(const g of barriers)assert.ok(!fits(g.x,g.y,7));
+ Object.assign(hero,apron(340,0));tick(93,'D');assert.ok(hero.x<AX+376);assert.ok(!avNearest());
+ assert.match(actions().text,/LOCKED/);assert.equal(heat,0);
+ run.licensed=true;interact();tick(40);tick(70,'D');assert.ok(hero.x>AX+399);assert.equal(heat,0);
+ run.licensed=false;
+ for(const g of barriers.filter(g=>!g.vertical)){
+  const v=regionCar(g.x,g.y+42,gold);v.a=-Math.PI*.5;enterCar(v);v.dy=-172;
+  heat=0;
+  for(let j=0;j<20&&!g.broken;j++)travelBody(v,1/120);
+  assert.ok(g.broken);assert.equal(heat,3);assert.ok(g.until>airClock);
+  for(let j=0;j<57;j++)travelBody(v,1/120);
+  assert.ok(v.y<g.y);car=null
+ }
+}));
+test('No public lane crosses a building or a fence, including the ring bends and town streets',()=>simulation(()=>{
+ for(const r of roads){
+  const w=r.size;
+  for(const b of airStructures){
+   if(b.type==='city')continue;
+   assert.ok(b.x+b.w<=min(r.u,r.x)-w||b.x>=max(r.u,r.x)+w||b.y+b.h<=min(r.v,r.y)-w||b.y>=max(r.v,r.y)+w,'road and roof '+b.x+','+b.y)
+  }
+  const n=Math.ceil(hypot(r.u-r.x,r.v-r.y)/24);
+  for(let j=0;j<=n;j++)assert.ok(fits(avLerp(r.x,r.u,j/n),avLerp(r.y,r.v,j/n),22))
+ }
+ assert.ok(junctions.every(j=>j.rx>0&&j.ry>0))
+}));
+test('Live scheduled aircraft stay separated and private parking never reuses a full bay',()=>simulation(()=>{
+ startAirport();let visits=0;
+ for(let i=0;i<172*15;i++){
+  airportTick(1/15);
+  for(const p of airframes.slice(5,7)){
+   assert.ok(!airframes.some(q=>occupiedStand(p,q)),'blocked '+p.code+' at '+airClock);
+   assert.notEqual(p.phase,'HOLDING');if(p.phase==='BOARDING')visits++
+  }
+ }
+ assert.ok(visits>1200);
+ const p=airframes[1],other=airframes[2];
+ for(const dest of [0,1,2,3,4]){
+  avBoard(p);airApproach(p,dest);
+  for(let t=0;t<1500&&p.auto;t++)airportTick(1/12);
+  assert.ok(!p.auto);assert.ok(!airframes.some(q=>occupiedStand(p,q)));
+  const bay=spareBay(other,dest===4?0:dest);if(bay)assert.ok(!occupiedStand(bay,p));
+  exitFlight();assert.ok(fits(hero.x,hero.y));resetAirframe(p)
+ }
+ const duplicate=makePlane(2,AX,AY-336);Object.assign(duplicate,airframes[5].park);
+ repairHangar();assert.ok(!airframes.some(q=>occupiedStand(duplicate,q)))
+}));
+test('The boarding queue travels along the jet bridge and clears fixed terminal furnishings',()=>simulation(()=>{
+ startAirport();const p=airframes[5];let seen=new Set(),positions=new Map();
+ for(let i=0;i<23*60;i++){
+  airportTick(1/60);
+  for(const n of avFolks.filter(n=>!n.hide&&(n.i<10||n.i>=36))){
+   seen.add(n.i);const old=positions.get(n.i);if(old)assert.ok(near(n,old,3));
+   positions.set(n.i,{x:n.x,y:n.y});
+   const x=n.x-AX,y=n.y-AY;
+   if(y< -157)assert.ok(abs(x-92)<2&&y<=-202||abs(y+203)<2&&x>=0&&x<=92||abs(x)<2&&y>=-204);
+   for(const [u,v,w,h] of lobbyObstacles)assert.ok(!inside({x,y},{x:u,y:v,w,h},7))
+  }
+ }
+ assert.equal(seen.size,12);assert.equal(airManifest(p),6);
+ for(let i=0;i<6;i++)assert.equal(cabinPed(i,23,353).y,-35)
+}));
+test('All addresses have functional, distinct plans and walkable room fixtures',()=>simulation(()=>{
+ toStreet(0);const layouts=new Set(),names=new Set(),types=new Set(),roomKeys=new Set(),unitPlans=new Set();
+ for(const b of roofs){
+  assert.ok(b.door&&b.title&&!names.has(b.title));names.add(b.title);
+  if(/HOTEL|MOTEL/.test(b.title))assert.ok(b.high>=3&&['hotel','motel'].includes(b.use));
+  for(let i=0;i<b.high;i++){
+   loadFloor(b,i);const f=floorNow;
+   const sig=JSON.stringify([f.walls,f.props]);
+   assert.ok(!layouts.has(sig));layouts.add(sig);types.add(f.theme);
+   if(f.theme==='suite')assert.equal(f.units.length,6);
+   for(const [j,[kind,x,y,w,h]] of f.props.entries()){
+    const overlap=([u,v,a,b])=>x+w>u&&u+a>x&&y+h>v&&v+b>y;
+    assert.ok(!f.walls.some(overlap)&&!f.props.slice(j+1).some(p=>overlap(p.slice(1))),kind+' overlaps in '+f.id)
+   }
+   for(const r of f.units){
+    assert.ok(!roomKeys.has(r.key));roomKeys.add(r.key);
+    const props=f.props.filter(([,x,y,w,h])=>inside({x:x+w/2,y:y+h/2},r)).map(([q,x,y,w,h])=>[q,x-r.x,y-r.y,w,h]);
+    const plan=JSON.stringify([r.w,r.h,r.theme,props]);
+    assert.ok(!unitPlans.has(plan));unitPlans.add(plan);
+    for(const p of [r.center,r.spot,r.entry])assert.ok(fits(p.x,p.y)&&route(f.down,p).length,b.title+' '+r.no);
+    Object.assign(hero,r.spot);assert.ok(localFixture());assert.ok(clearLine(r.entry,r.spot,7))
+   }
+  }
+  restoreStreet()
+ }
+ assert.equal(names.size,222);assert.equal(types.size,26);assert.ok(roomKeys.size>2600)
+}));
+test('A hotel sound fades with distance and respects both the voice and privacy settings',()=>simulation(()=>{
+ toStreet(0);const b=roofs.find(q=>q.title==='HALO MOTEL');loadFloor(b,1);
+ const r=floorNow.units.find(q=>q.adjoining);
+ Object.assign(hero,r.entry);const close=spaces.levels(0).behindWall;assert.ok(close>0);
+ hero.x+=45;assert.ok(spaces.levels(0).behindWall<close);
+ data.privateRooms=0;assert.ok(!spaces.levels(0).behindWall);data.privateRooms=1;
+ data.voices=0;assert.ok(!spaces.levels(0).behindWall);data.voices=8;
+ Object.assign(hero,floorNow.down);assert.ok(!spaces.levels(0).behindWall)
+}));
+test('Every street story can be declined, accepted quietly, tracked and completed only once',()=>simulation(()=>{
+ toStreet(0);assert.equal(caseBook.length,21);
+ for(const j of caseBook){
+  const n=j.contact;assert.ok(route(stations[0],n).length);
+  streetTalk(j);endTalk(2);assert.equal(caseStage(j),0);assert.equal(pin,null);
+  streetTalk(j);endTalk(1);assert.equal(caseStage(j),1);assert.equal(pin,null);
+  followCase(j);assert.equal(pin.caseId,j.id);
+  for(const s of j.stops){
+   assert.equal(pin.point,s.b.door);
+   loadFloor(s.b,s.index);const p=s.person||s.unit.spot;
+   if(s.who)assert.equal(p.name,s.who);
+   assert.ok(route(floorNow.down,p).length);
+   Object.assign(hero,{x:p.x,y:p.y+14});assert.equal(actions().text,s.action);
+   interact();endTalk(0);restoreStreet();
+   assert.equal(completions.at(-1).tag,'OBJECTIVE COMPLETE')
+  }
+  const before=run.credits;streetTalk(j);endTalk(0);
+  assert.equal(completions.at(-1).tag,'QUEST COMPLETE');
+  assert.equal(completions.at(-1).title,j.title);
+  assert.equal(completions.at(-1).detail,'+'+j.reward+' CR');
+  const shown=completions.length;
+  assert.equal(run.credits,before+j.reward);assert.equal(pin,null);
+  streetTalk(j);endTalk(0);assert.equal(run.credits,before+j.reward);assert.equal(completions.length,shown);
+  assert.equal(JSON.parse(localStorage.getItem(storageKey)).run.street[j.id],4)
+ }
+}));
+test('A spontaneous order pays the time bonus and can be followed or hidden',()=>simulation(()=>{
+ toStreet(0);const n=people.find(offersWork);assert.ok(n);
+ orderOffer(n);endTalk(0);assert.ok(pin.order);toggleRoute();assert.equal(pin,null);
+ const {o,b}=deliveryPlace();loadFloor(b,o.index);
+ const {u}=deliveryPlace();Object.assign(hero,u.spot);interact();endTalk(0);
+ assert.ok(o.ready&&!pin&&lastPin.order);restoreStreet();toggleRoute();
+ const old=run.credits;Object.assign(hero,{x:pin.point.x,y:pin.point.y});interact();endTalk(0);
+ assert.ok(!run.delivery);assert.equal(run.credits,old+o.fare+10);assert.equal(run.delivered,1);
+ assert.equal(completions.at(-1).tag,'DELIVERY COMPLETE');
+ assert.equal(completions.at(-1).detail,'+'+(o.fare+10)+' CR')
+}));
+
+test('Seated views stay on the apron through boarding, taxi and touchdown',()=>simulation(()=>{
+ startAirport();
+ for(const p of airframes.slice(5,7)){
+  let previous=0;
+  for(let n=0;n<=172*20;n++){
+   airClock=n/20-p.offset;airSchedule(p);
+   const blend=viewFromSeat(p.z);
+   if(p.z<=26)assert.equal(blend,0);
+   if(p.z>=99)assert.equal(blend,1);
+   assert.ok(abs(previous-blend)<.12);
+   previous=blend
+  }
+  assert.equal(p.phase,'BOARDING');assert.equal(p.dock,0)
+ }
+}));
+test('Both services and automatic flight paths turn nose first, ease into stops and stay clear of structures',()=>simulation(()=>{
+ startAirport();
+ function verify(p,plan,bay){
+  const hz=30;
+  let previous={...p};
+  for(let j=0;j<=Math.ceil(plan.duration*hz);j++){
+   sampleFlight(plan,j/hz,p);
+   const d=dist(previous,p);
+   assert.ok(p.s>=0&&p.s<=p.m.top+.001&&p.z>=0);
+   assert.ok(abs(p.a-previous.a)<.048&&abs(p.b-previous.b)<.043);
+   assert.ok(abs(p.s-previous.s)<8);
+   assert.ok(abs(d*hz-(previous.s+p.s)/2)<.3||j/hz>plan.duration);
+   if(d>.00001)assert.ok(abs(yawDelta(angle(previous,p)-p.a))<.026);
+   assert.ok(p.z>=flightHeight(p.x,p.y),p.m.name+' / '+p.phase);
+   assert.ok(p.x>west&&p.x<east&&p.y>north&&p.y<south);
+   Object.assign(previous,p)
+  }
+  assert.ok(near(p,bay,.01));assert.equal(p.s,0);assert.equal(p.z,0);assert.ok(p.gear)
+ }
+ for(const service of airframes.slice(5,7))for(const t of [0,86]){
+  const p={...service};airClock=t-p.offset;airSchedule(p);
+  assert.equal(p.path.duration,63);
+  verify(p,p.path,serviceGate(p,p.dest))
+ }
+ for(const plane of airframes.filter(p=>!p.scheduled))for(let i=0;i<5;i++){
+  const p={...plane},index=i%4,bay=spareBay(p,index);
+  assert.ok(bay);verify(p,privatePlan(p,index,bay,i===4),bay)
+ }
+}));
+test('Changing the destination behind the aircraft keeps speed, heading, bank and altitude at takeover',()=>simulation(()=>{
+ const p={...airframes[1],x:4270,y:300,a:1.75,z:209,b:-.55,s:370};
+ const bay=spareBay(p,2),plan=privatePlan(p,2,bay,false);
+ const last={...p};sampleFlight(plan,0,p);
+ for(const key of ['x','y','a','s','z','b'])assert.equal(p[key],last[key]);
+ sampleFlight(plan,1/60,p);assert.ok(dist(p,last)>6&&abs(yawDelta(angle(last,p)-last.a))<.001);
+ assert.ok(abs(p.b-last.b)<.02);
+ sampleFlight(plan,plan.duration,p);assert.ok(near(p,bay,.01));assert.equal(p.s,0)
+}));
+test('Quiet turn-ins queue one visible reward each, independent of notices, pauses and routes',()=>simulation(tick=>{
+ toStreet(0);hero.inv=50;transition=0;
+ const before=run.credits;
+ const j=caseBook[0];(run.street??={})[j.id]=j.stops.length+1;
+ hero.hp=1;streetTalk(j);endTalk(1);
+ assert.equal(completions[0].detail,'HEALTH RESTORED');assert.equal(hero.hp,hero.maxHp);
+ assert.equal(run.credits,before);assert.equal(pin,null);
+ run.cell={taken:1,ready:0,paid:0};reportReady(0);
+ briefCell(0,(_,options)=>options[0][1]());
+ assert.equal(completions.length,3);assert.equal(completions[2].title,cellJobs[0].title);
+ const sounds=[];deck.fx=s=>sounds.push(s);
+ notify('ROUTE HIDDEN');announce('CINDER');tick(62);
+ const age=completions[0].age;assert.ok(age>.4);
+ mode='map';tick(600);assert.equal(completions[0].age,age);
+ mode='play';tick(362);assert.equal(completions[0].tag,'OBJECTIVE COMPLETE');
+ tick(245);assert.equal(completions[0].detail,'+75 CR');
+ tick(410);assert.equal(completions.length,0);
+ assert.equal(sounds.filter(s=>s==='quest').length,2);
+ assert.equal(sounds.filter(s=>s==='step').length,1)
+}));
+
+test('Arrival chimes and airport greetings only play after a trip, even when viewing from outside',()=>simulation(tick=>{
+ startAirport();const p=airframes[5];avBoard(p,true);tick(60);
+ assert.equal(av.say,null);assert.equal(completions.length,0);
+ avSwitchCabin();airClock=22.94;tick(18);assert.equal(av.say,6);
+ airClock=85.9;tick(22);assert.equal(av.say,20);
+ assert.equal(completions.length,1);assert.equal(completions[0].tag,'FLIGHT COMPLETE');
+ assert.equal(completions[0].title,ports[1].name);
+ avSwitchCabin();tick(55);assert.equal(completions.length,1)
 }));

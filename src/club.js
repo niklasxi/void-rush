@@ -2,17 +2,19 @@ const tracks=[['LEERFAHRT',100],['RÜCKSPIEGEL',108],['STÖRFREQUENZ',122],['REG
 tracks.push(...tracks.slice(11).map(song=>({...song})));
 const sperrkreis=tracks.length;
 tracks.push({name:'SPERRKREIS',bpm:124});
+const skyTracks=tracks.length;
+tracks.push({name:'LETZTER AUFRUF',bpm:78},{name:'ÜBER VEYRA',bpm:103},{name:'FLUGMODUS',bpm:129});
 let radioLock=false;
 const deck=(()=>{
  let ac,main,music,fxBus,noise,id=0,base=0,dimmer=false,limiter;
- let analyzer,bands,bed;
+ let analyzer,bands,bed,ducking=1;
  const hz=n=>440*2**((n-69)/12);
  function gain(dest,val=1){let g=ac.createGain();g.gain.value=val;g.connect(dest);return g}
  function volume(){
   if(!ac)return;
   main.gain.setTargetAtTime(data.mute?0:.79,ac.currentTime,.018);
-  music.gain.setTargetAtTime(data.volume*.056*(dimmer?.32:1),ac.currentTime,.045);
-  fxBus.gain.setTargetAtTime(data.sfx*.085,ac.currentTime,.01)
+  music.gain.setTargetAtTime(data.volume*.056*Math.min(dimmer?(mode==='talk'?.73:.32):1,ducking),ac.currentTime,mode==='talk'?.13:ducking<1?.036:.23);
+  fxBus.gain.setTargetAtTime(data.sfx*.085,ac.currentTime,.01);voices.level()
  }
  function init(){
   if(ac){if(ac.state==='suspended')ac.resume();return}
@@ -25,7 +27,8 @@ const deck=(()=>{
   noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
   const a=noise.getChannelData(0);
   for(let i=0;i<a.length;i++)a[i]=random()*2-1;
-  volume();play(id,true);makeAmbience()
+  spaces.init(ac,fxBus);
+  voices.init(ac,main,value=>{ducking=value;volume()});volume();play(id,true);makeAmbience()
  }
  // The offline build embeds base64 audio. Pages requests only the active mix.
  const recordings=/*RECORDINGS*/;
@@ -47,7 +50,7 @@ const deck=(()=>{
    blob=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}))
   }
   // The Axiom master is cut on the downbeat. Keep the same player across loops.
-  audio.loop=n===sperrkreis&&(radioLock||cityMixTrack()===sperrkreis);
+  audio.loop=(n>=skyTracks&&!radioLock)||n===sperrkreis&&(radioLock||cityMixTrack()===sperrkreis);
   audio.src=blob||src;
   const mix=gain(music,0),node=ac.createMediaElementSource(audio);
   node.connect(mix);
@@ -108,6 +111,14 @@ const deck=(()=>{
    case 'cut':hiss(1720,.15,.65);v(280,70,.15,.32,'triangle');break;
    case 'hit':hiss(275,.3,1.28);v(110,40,.2,.61);for(let i=0;i<5;i++)v(rand(300,820),85,.076,.17,'triangle',.021*i);break;
    case 'down':v(142,25,1.3,.57,'triangle');v(225,44,.69,.19,'sawtooth');hiss(500,.65,.76);break;
+   case 'quest':
+    v(138,44,.53,.21);hiss(1960,.16,.042);
+    [57,64,71,72,76].forEach((n,i)=>{
+     v(hz(n),0,.87,.135,'triangle',i*.079);
+     v(hz(n+12),0,.68,.054,'sine',.22+i*.079)
+    });break;
+   case 'step':
+    v(hz(69),0,.24,.135,'sine');v(hz(76),0,.43,.088,'triangle',.1);break;
    case 'clear':[0,7,12,15,19].forEach((x,i)=>v(hz(57+x),0,.8,.25,'triangle',i*.077));break;
   }
  }
@@ -124,15 +135,17 @@ const deck=(()=>{
  }
  function ambience(){
   if(!bed)return;
-  const t=ac.currentTime,live=mode==='play';
+  const t=ac.currentTime,live=mode==='play'||mode==='talk';
+  const plane=live&&av?.p,thrust=plane?min(1,plane.s/plane.m.top):0;
   const speed=live&&rail?.aboard?sin(Math.PI*clamp((ride.t-waitAtStop)/travel,0,1)):0;
+  spaces.update(speed);
   const driving=live&&car?car.speed/415:0;
-  const air=live&&!rail&&!floorNow&&data.rain&&(!activeSite||['market','river','square'].includes(activeSite.m.city));
+  const air=live&&(!av||avRegion()==='apron')&&!rail&&!floorNow&&data.rain&&(!activeSite||['market','river','square'].includes(activeSite.m.city));
   const set=(param,v)=>param.setTargetAtTime(v,t,.13);
-  set(bed.weather.gain,mode==='arrival'&&data.rain?.041:air ? .022 : 0);
-  set(bed.rumble.gain,mode==='arrival'?.18+.08*sin(arrival*.52):live ? (rail?.aboard ? .072+.29*speed : .053) : 0);
-  set(bed.engine.gain,live&&car ? .021+.012*driving : .014*speed);
-  const pitch=live&&car?41+driving*53:66+155*speed;
+  set(bed.weather.gain,mode==='arrival'&&data.rain?.041:air ? .022 : plane?.027*thrust : 0);
+  set(bed.rumble.gain,plane?.13+.42*thrust:mode==='arrival'?.18+.08*sin(arrival*.52):live ? (rail?.aboard ? .072+.29*speed : .053) : 0);
+  set(bed.engine.gain,plane?(.015+.036*thrust)*(av.zone==='cabin'?.56:1):live&&car ? .021+.012*driving : .014*speed);
+  const pitch=plane?[78,148,94,58,162][plane.type]*(.59+thrust*.78)+sin(T*6):live&&car?41+driving*53:66+155*speed;
   set(bed.motor.frequency,pitch);set(bed.motor2.frequency,pitch*2.013);
  }
  function spectrum(){

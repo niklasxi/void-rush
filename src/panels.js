@@ -1,7 +1,7 @@
 const menuList=()=>[run.played?'CONTINUE':'ENTER CITY','PIRATE RADIO','FIELD GUIDE','SETTINGS',...(run.played?['NEW GAME']:[])];
 const pauseList=['RESUME','CITY MAP','PIRATE RADIO','FIELD GUIDE','SETTINGS','SAVE AND QUIT'];
-const prefs=['volume','sfx','blood','shake','armor','rain'];
-const radioGroups=[['NACHTSCHICHT',0,10],['NIGHT EDITION',10,19],['BLACKOUT',19,28]];
+const prefs=['volume','sfx','blood','shake','armor','rain','voices','captions','privateRooms'];
+const radioGroups=[['NACHTSCHICHT',0,10],['NIGHT EDITION',10,19],['BLACKOUT',19,28],['NIGHT AIR',28,31]];
 let radioGroup=0,previous='menu',mapType=0;
 function textLines(str,x,y,limit,s,col,lineH){
  let row='';
@@ -30,7 +30,7 @@ function title(){
  rect(sx+31,sy+6,span,2,aqua);
  label('VEYRA  //  2089',sx+43+span,sy,1.98,aqua,'left',.4,2.35);
  rect(sx+271+span,sy+6,span,2,aqua);
- menuList().forEach((txt,i)=>menuItem(x-2,369+i*52,337,i,txt,select));
+ menuList().forEach((txt,i)=>menuItem(x-2,355+i*49,337,i,txt,select));
  footer(x);
  if(W>935||touchMode){
   const u=x+(touchMode?191:360);
@@ -58,12 +58,12 @@ function pages(){
    ['WASD','Move or steer a car'],['MOUSE','Aim   /   LMB fire   /   RMB slash'],['SPACE','Rush through Wardens or brake'],['E','Talk, help, drive, repair or swap'],['U1','Walk between cars. Exit at doors.'],['TAB  /  T','Map  /  toggle route'],['RELAY','Clear Wardens and press E at radio'],['Q  /  M','Next song  /  mute   F fullscreen']
   ];
   rows.forEach(([a,b],i)=>{label(a,x,276+i*41,2,aqua);label(b,x+151,276+i*41,1.84,white)});
-  label('WALK THROUGH DOORS     CYAN  /  LOCALS     PINK  /  WARDENS',x,608,1.55,gold);
+  label('N   NIGHT NOTES   /   V   VEX   /   TAB THEN R FOR REGION',x,608,1.55,gold);
   closeButton(x)
  }else if(mode==='settings'){
   const x=heading('SETTINGS','PREFERENCES  /  SAVED ON THIS DEVICE');
-  const val=[data.volume+' / 10',data.sfx+' / 10',['OFF','LOW','FULL'][data.blood],...['shake','armor','rain'].map(k=>data[k]?'ON':'OFF')];
-  ['MUSIC','SOUND FX','BLOOD','SHAKE','EXTRA ARMOR','RAIN','BACK'].forEach((s,i)=>menuItem(x,210+i*58,484,i,s,select,true,val[i]));
+  const val=[data.volume+' / 10',data.sfx+' / 10',['OFF','LOW','FULL'][data.blood],...['shake','armor','rain'].map(k=>data[k]?'ON':'OFF'),data.voices+' / 10',data.captions?'ON':'OFF',data.privateRooms?'ON':'OFF'];
+  ['MUSIC','SOUND FX','BLOOD','SHAKE','EXTRA ARMOR','RAIN','VOICES','AMBIENT CAPTIONS','HOTEL VOICES','BACK'].forEach((s,i)=>menuItem(x,169+i*46,484,i,s,select,true,val[i]));
   label(touchMode?'TAP A ROW TO CHANGE':'LEFT / RIGHT TO CHANGE',x,646,1.67,lilac)
  }else if(mode==='radio'){
   const [name,first,end]=radioGroups[radioGroup],x=heading('PIRATE RADIO','89.9 FM    /    '+(radioLock?'TRACK LOCKED':'CITY MIX')+'    /    '+tracks.length+' RECORDINGS');
@@ -97,6 +97,7 @@ function pages(){
  scans()
 }
 function mapOptions(z){
+ if(z.i>=9)return [...regionOptions(z),...caseOptions(z)];
  let options=[{point:z.gate,text:z.m.title}];
  if(run.cell){
   if(!z.i)options.push({point:redline().door,text:'THE HOLLOW',hint:'Walk through the 89.9 sign at the back of Redline in Cinder.'});
@@ -109,6 +110,7 @@ function mapOptions(z){
  }
  if(z.stop)options.push({point:z.stop,text:'U1  /  '+z.name},{point:z.contact,text:'FIND '+z.contact.name},{point:z.shop,text:'NIGHT CLINIC'});
  if(z.tape&&!(run.tapes&1<<z.i))options.push({point:z.tape,text:'LOST TAPE'});
+ options.push(...caseOptions(z));
  for(const b of z.structures)if(b.door)options.push({point:b.door,text:b.title+'  '+b.high+'F'});
  return options
 }
@@ -118,7 +120,7 @@ function cityMap(){
  loud('VEYRA',x+6,48,5.9,white);label('U1    /    ORBITAL LINE',x+245,65,1.77,aqua);
  label(count(run.open)+' / 8 ON AIR',x+w,65,1.83,gold,'right');
  rect(x,101,w,2,'#36374e');
- const q=p=>[x+p.x*k,top+p.y*k],player=rail?stations[rail.i]:floorNow?floorNow.b.door:hero;
+ const q=p=>p===uRail?[x+sz-67,top+1980*k]:[x+p.x*k,top+p.y*k],player=rail?stations[rail.i]:floorNow?floorNow.b.door:hero;
  for(let z of zones){
   const [a,b]=q(z),xx=DX*k,yy=DY*k,selected=z.i===choice,col=free(z)?aqua:z.color;
   rect(a,b,xx-2,yy-2,selected?'#39254c':'#10122b');
@@ -127,8 +129,8 @@ function cityMap(){
   if(selected){c.strokeStyle=gold;c.lineWidth=2;c.strokeRect(a+2,b+2,xx-5,yy-5)}
   btn(a,b,xx-1,yy-1,()=>{if(choice!==z.i)mapType=0;choice=z.i;deck.fx('tap')})
  }
- for(let i=0;i<8;i++){
-  const [a,b]=q(stations[i]),[d,e]=q(stations[(i+1)%8]);
+ for(const i of stopOrder){
+  const [a,b]=q(stations[i]),[d,e]=q(stations[nextStop(i)]);
   line(a,b,d,e,'#080620',9);line(a,b,d,e,'#397bff',5)
  }
  for(let z of zones){
@@ -142,43 +144,58 @@ function cityMap(){
   const mid=a+DX*k*.5,low=b+DY*k*.78;
   rect(mid-DX*k*.44,low-6,DX*k*.88,sc*7+13,'#0a0922ed');label(z.name,mid,low,sc,z.i===choice?gold:free(z)?aqua:white,'center');
  }
- for(let i=0;i<8;i++){
+ const [vx,vy]=q(uRail);
+ line(vx,vy,x+sz,vy,aqua,4);circ(vx,vy,7,white);
+ rect(vx-55,vy-37,123,27,'#123b54');label('A9   VEX  >',vx+5,vy-31,1.61,aqua,'center');
+ btn(vx-57,vy-41,126,56,()=>{bigMap=true;choice=9;mapType=0});
+ for(const i of stopOrder){
   const r=timetable(i);
   if(r.t<0||r.t>=interval)continue;
-  const [a,b]=q(stations[i]),[d,e]=q(stations[(i+1)%8]);
+  const [a,b]=q(stations[i]),[d,e]=q(stations[nextStop(i)]);
   const m=r.offset/spacing;
   rect(a+(d-a)*m-6,b+(e-b)*m-3,12,6,aqua)
  }
  let [a,b]=q(player);
+ a=clamp(a,x+8,x+sz-8);b=clamp(b,top+8,top+WY*k-8);
  if(rail?.aboard&&ride.offset>0){
-  const [dx,dy]=q(stations[(rail.i+1)%8]);a+=(dx-a)*ride.offset/spacing;b+=(dy-b)*ride.offset/spacing
+  const [dx,dy]=q(stations[nextStop(rail.i)]);a+=(dx-a)*ride.offset/spacing;b+=(dy-b)*ride.offset/spacing
  }
  circ(a,b,11+3*sin(T*4),'#ffc20065');circ(a,b,7,ink);circ(a,b,5,gold);
- const z=zones[choice],opts=mapOptions(z);mapType=wrap(mapType,opts.length);
+ atlasToggle(x+sz-137,54);
+ destinationCard(zones[choice],q,u,sz2,x)
+}
+function destinationCard(z,q,u,sz2,x){
+ const opts=mapOptions(z);mapType=wrap(mapType,opts.length);
  const tip=opts[mapType],[mx,my]=q(tip.point);c.strokeStyle=gold;c.lineWidth=2;c.beginPath();c.arc(mx,my,10+sin(5*T)*2,0,TAU);c.stroke();
  const small=sz2<293;
- label(z.i===8?'CORE  /  ROAD ONLY':'U1   /   '+pad(z.i+1),u,135,1.74,z.color);
- loud(z.name,u+3,174,min(4.2,sz2/71),white);
- label(free(z)?'FREE SIGNAL':'DIRECTORATE',u,224,1.73,free(z)?aqua:pink);
- textLines(tip.hint||(run.won?'Voss is off the air. The streets are yours.':run.open===255?'Take the Ministry in Axiom. Send the final broadcast.':'Clear the Wardens at each relay. Broadcast to free the district.'),u,266,small?21:30,small?1.46:1.66,lilac,20);
+ label(z.i>=9?'REGION   /   '+z.code:z.i===8?'CORE  /  ROAD ONLY':'U1   /   '+pad(z.i+1),u,135,1.74,z.color);
+ loud(z.name,u+3,174,min(4.2,sz2/(7*z.name.length)),white);
+ label(z.i>=9?z.subtitle:free(z)?'FREE SIGNAL':'DIRECTORATE',u,224,1.73,free(z)?aqua:pink);
+ textLines((tip.hint?.length>108?tip.hint.slice(0,104)+'...':tip.hint)||(run.won?'Voss is off the air. The streets are yours.':run.open===255?'Take the Ministry in Axiom. Send the final broadcast.':'Clear the Wardens at each relay. Broadcast to free the district.'),u,266,small?21:30,small?1.46:1.66,lilac,20);
  label('DESTINATION',u,369,1.55,aqua);
  rect(u,398,sz2,44,'#1c1b3d');
- label('<',u+8,411,2,aqua);label('>',u+sz2-13,411,2,aqua,'right');label(tip.text,u+sz2*.5,413,min(1.82,(sz2-49)/100),white,'center');
+ label('<',u+8,411,2,aqua);label('>',u+sz2-13,411,2,aqua,'right');label(tip.text,u+sz2*.5,413,min(1.82,(sz2-49)/(6.6*tip.text.length)),white,'center');
  btn(u,398,sz2/2,44,()=>mapType--);btn(u+sz2/2,398,sz2/2,44,()=>mapType++);
  slashbar(u,457,sz2,45,gold);label('SET WAYPOINT',u+sz2/2,472,2.1,ink,'center',.5);btn(u,453,sz2,53,()=>select(choice));
  label(pin?'HIDE ROUTE':lastPin?'RESUME ROUTE':'ROUTE OFF',u,523,1.65,pin||lastPin?gold:lilac);
  if(pin||lastPin)btn(u,510,sz2,37,()=>{toggleRoute();resume()});
  label('COURIER  '+count(run.sent)+'/8',u,577,1.69,white);label('TAPES    '+count(run.tapes)+'/8',u,603,1.69,white);
- label(touchMode?'TAP A DISTRICT':'↑ ↓  DISTRICT    < >  TARGET    ENTER  PIN',x,675,W>890?1.62:1.4,aqua);closeButton(u,652);
+ label(touchMode?'TAP A DISTRICT':'â†‘ â†“  DISTRICT    < >  TARGET    ENTER  PIN',x,675,W>890?1.62:1.4,aqua);closeButton(u,652);
 }
 function overlay(){
- if(mode==='map'){cityMap();return}
+ if(mode==='map'){if(av)airChart();else if(bigMap)regionalMap();else cityMap();return}
  if(mode==='talk'){
   const width=min(823,W-56),x=(W-width)/2,y=212;
   rect(0,0,W,H,'#05051c66');rect(x,y,width,458,'#070720f7');rect(x,y,width,4,coats[talk.p.look]);
-  portrait(talk.p,x+18,y+15);
+  if(talk.p.name==='NIGHT NOTES'){
+   rect(x+31,y+16,57,73,'#151834');rect(x+34,y+19,51,67,'#28516a');rect(x+36,y+20,47,63,'#0c182e');
+   for(let j=0;j<4;j++){
+    rect(x+41,y+35+j*10,3,3,j?lilac:aqua);rect(x+48,y+35+j*10,16+j%3*5,2,j?lilac:aqua)
+   }
+   rect(x+56,y+23,9,2,white);rect(x+53,y+77,14,2,aqua);glow(x+58,y+49,45,aqua,.29)
+  }else portrait(talk.p,x+18,y+15);
   loud(talk.p.name,x+122,y+31,3.35,white);
-  label(talk.p.cell!=null?'THE HOLLOW   /   '+(talk.p.cell===3?'QUARTERMASTER':'RESISTANCE'):talk.p.i!=null?'RESISTANCE   /   '+zones[talk.p.i].name:talk.p.name.includes('MOSS')?'NIGHT CLINIC':'RESIDENT   /   '+(rail?zones[rail.i]:tileAt(hero)).name,x+121,y+69,1.47,coats[talk.p.look]);
+  label(talk.p.name==='NIGHT NOTES'?'VEYRA   /   LOCAL LEADS':av||talk.p.air?'NIGHT AIR   /   '+(av?.zone==='cabin'?'CABIN':'VEX'):talk.p.cell!=null?'THE HOLLOW   /   '+(talk.p.cell===3?'QUARTERMASTER':'RESISTANCE'):talk.p.i!=null?'RESISTANCE   /   '+zones[talk.p.i].name:talk.p.name.includes('MOSS')?'NIGHT CLINIC':'RESIDENT   /   '+(rail?stopZone(rail.i):tileAt(hero)).name,x+121,y+69,1.47,coats[talk.p.look]);
   textLines(talk.msg,x+30,y+103,floor((width-58)/11.9),1.78,lilac,23);
   talk.options.forEach(([s],i)=>menuItem(x+26,448+i*52,min(width-78,532),i,s,select,true));
   return

@@ -7,7 +7,7 @@ function clearInput(){
  sticks.move=null;clearAttacks()
 }
 function stainDot(x,y,r,color){
- const z=floorNow||tileAt({x,y});if(!z.stains)z.stains=surface(z.w||DX,z.h||DY);const g=z.stains.getContext('2d');x-=z.x;y-=z.y;g.fillStyle=color;
+ const z=floorNow||tileAt({x,y});if(z.i>=9&&!floorNow)return;if(!z.stains)z.stains=surface(z.w||DX,z.h||DY);const g=z.stains.getContext('2d');x-=z.x;y-=z.y;g.fillStyle=color;
  for(let i=-r;i<=r;i++){
   const w=round(sqrt(r*r-i*i));g.fillRect(round(x)-w,round(y)+i,2*w+1,1)
  }

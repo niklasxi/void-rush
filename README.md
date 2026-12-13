@@ -1,55 +1,103 @@
-# Void Rush
+# VOID RUSH • VEX / After Hours
 
-[**Play Void Rush in your browser**](https://niklasxi.github.io/void-rush/)
+Open **Void-Rush-VEX.html** in a desktop browser. The offline file includes all music, announcements, ambience and game assets. Choose **Enter City** or **Continue**. Press **E** to skip the intro.
 
-![The courier and the night train above Veyra](src/art/cover.png)
+## The city after hours
 
-Veyra, 2089. Director Voss has taken over every broadcast in the city. Step off the U1 in Cinder and find Nix under the Redline sign, or stay on the train and start somewhere else.
+**N** opens Night Notes once you reach the street. Pick a lead, meet its contact and choose **Accept and track**, **Accept quietly** or **Leave**. Press **T** to hide or restore a route. The notebook keeps your active stories together. When none are active, it lists the nearest available contacts. The map also lists contacts under their home districts.
 
-## Playing offline
+- Start with **Mira** near Cinder station. A client kept her wages. Collect her bag and the missing envelope from a motel.
+- Find **Ori** near Switchyard station to investigate a missed train and a missing brother.
+- Each of the 21 street stories has two leads. Go back to the contact when you have both. Collect the reward or let them keep it and restore your health.
+- Residents with **Work ?** offer repeatable errands. Ask about work, collect the item and take it to the named recipient. Finishing within three game minutes adds 10 CR. The regular payment remains available after the bonus expires. Use **N** to review, track or drop a delivery.
 
-Open `dist/Void-Rush.html` in a desktop browser. This file includes the artwork and all 28 recordings. Enter or click to begin. New players arrive on the night train as Director Voss addresses the city. Press I at the title screen to replay the intro with an existing save. Enter or a tap skips the scene. The game also supports touch controls in landscape and rotates its canvas on portrait screens.
+A **gold checkmark** and five-note chime mark a completed quest or delivery. The card shows the title and the actual reward, including a delivery bonus or restored health. A smaller **cyan checkmark** and two notes mark progress, such as a lead, a pickup, a cleared floor or a completed flight. You still get these cues with the route hidden. Opening the map or pausing holds the card until you return.
 
-- Walk left or right through the lit passageways between all three U1 cars, even in transit. At a stop, walk up through any open door or press E beside it. Follow the street signs to the stairs opposite car 02. Walk down the steps to return and board through any open door. U1 has four trains on a clockwise loop and stops for about seven seconds per station.
-- Set a route by choosing a map destination, accepting a delivery or asking a resident for directions. Tracking starts off. Press T to hide or resume the route without dropping a job. Navigation dots disappear inside buildings and while clearing a venue.
-- Explore 76 buildings with 221 floors. Cyan entrances lead to civilian spaces and pink ones to Warden territory. Walk up through an illuminated doorway to enter. Follow the arrows up or down the stairs and walk down the ground-floor steps to leave. Walk into the clinic to open its counter. Look for stashes on the top floor. Redline, opposite the Cinder U1 exit, has three floors.
-- Residents can talk, flee, fight back or call attention to an incident. Use E to calm or help them. Hurt contacts recover so their jobs stay available. Vipers and Bastions patrol occupied districts and respond as heat rises. The U1 leaves street patrols behind. Attacks on the platform and aboard the train can injure passengers, frighten witnesses and raise fresh heat in occupied districts. Press E near an injured passenger to help them. Closed doors separate the platform from the carriage.
-- Talk to people on the U1 and listen for clues to the resistance meeting room. Three people there offer optional jobs. Choose **Accept only** to keep navigation off. After discovery, use the map to revisit the meeting room or see job details in the relevant district.
-- Patch sells gear for credits and remembers your last selection. The supply locker refills once per completed job.
-- All 108 cars can be driven. Traffic queues at lights and yields to pedestrians. Taking a car with a driver raises heat. Brake before a tight turn to avoid a spin. Crashes can disable the engine. Use E to repair it.
-- Clear each occupied venue and use its radio to put the resistance on air. Revisit liberated areas to see residents return. Once all eight signals are live, reach the Ministry in Axiom by road and make the last broadcast. You can keep roaming afterward.
+Walk up to a building's illuminated door. Keep moving up to enter. The same movement takes you upstairs, and walking down the bottom staircase takes you back. Try **Halo Motel** in Prism or **Pier Hotel** in Lumen. Reception is on 1F, guest rooms start on 2F. Sliding doors open as you approach. A tracked lead shows the floor and room number, and the indoor map outlines the room.
 
-| Input | Action |
-| --- | --- |
-| WASD or arrows | Walk, drive or navigate menus |
-| Mouse | Aim |
-| Left or right click, or J or K | Fire or slash |
-| Space | Rush on foot or brake while driving |
-| E | Talk, help, open stashes, repair, board, drive or use nearby objects |
-| G | Use the nearest car or get out, even when another prompt is visible |
-| Tab | City map and waypoint planner |
-| T | Hide or resume the route, or open the map to choose one |
-| B | Pirate radio |
-| Q | Next recording |
-| M or F | Mute or toggle fullscreen |
-| Esc | Back or pause |
-| R after defeat | Recover at the last station |
+All 222 building addresses have names, including the eight outer settlements. Their 578 floors contain 2,701 rooms and activity areas. Layouts are generated from each address with shared, hand-authored furniture and materials. Use **E** near a bed, tea tray, arcade cabinet, record deck or other furnishing to interact. A tea break or rest can restore health. Explore the top floors for supplies.
 
-## Music and saves
+Sound changes with distance. **Settings → Hotel Voices** turns off the muffled adult sounds behind hotel walls while retaining the other ambience. Direct conversations stay text-only.
 
-Leerfahrt is the main theme. The lower-left display shows the current track. Click or tap it to open Pirate Radio. City Mix follows the journey. Radio selection locks a song on repeat until you choose City Mix or skip with Q. Switch tapes using the left and right arrows to browse Nachtschicht, Night Edition and Blackout.
+## Finding VEX
 
-City Mix starts **Sperrkreis** as you cross into occupied Axiom. It keeps playing through the Ministry gates until you leave the district or make the final broadcast. For a manual listen, press B during play and select **Blackout → 09**.
+Press **V** during play to track the airport. This sets a waypoint and keeps you in your current vehicle or train. Use **T** to hide or restore a route.
 
-The game saves in this browser under `voidrush.veyra.1`. Continue starts on the train at the last saved station. Districts, defeated venue guards, secured floors, collected stashes, contacts, deliveries, credits, jacket upgrades and tapes persist. Street traffic, loose items, the current car and temporary effects reset on a fresh page load. Clearing browser data or changing the browser or file location can affect local saves.
+- **Drive** east along the main avenue in Zenith. The A9 runs straight to the airport. Stay on the middle stretch of road past the Lumen turnoff. Allow about 12–14 seconds from the Zenith junction at full speed in clear traffic. Brake at the crosswalk, leave your car and walk into the west entrance just north of the taxi bays.
+- **Ride the U1** one stop past Zenith. Walk up through an open door and continue up the stairs into the terminal. The next stop after VEX is Petal Row. To go back down, take the blue stairs in the south of the hall.
+- **Walk** the same road network and bridges as the cars. The airport is always on the ground map.
 
-## Local development
+Press **Tab** to open the map. **R** switches between the city and the region. Use the up and down arrows to select a district or city, left and right to browse its destinations, and Enter to pin one. You can also click the region button and location names. The map shows the orbital line, moving trains and your position. The cockpit has its own flight chart.
 
-Use Node.js 20 or newer. No packages are required.
+## Night Air
 
-```sh
-npm test
-npm run build
-```
+1. Walk to **Check In** just west of the central cyan aisle and press **E**. A one-way ticket costs 6 CR. A permanent private pilot permit costs 12 CR.
+2. With a ticket, walk north to the cyan arch. Press **E**, select **Scan Pass** and wait for the lights to turn green.
+3. **Gate 01** is straight ahead for Lumen. **Gate 02** is to the left for Frost. Press **E** to board. If your flight is away, press **E** to wait and **E** again to board. Both choices operate on the live timetable.
+4. Press **E** to leave your seat, then walk along the aisle. When parked, use **E** near the middle of the cabin to disembark. Lumen and Frost sell screened return passes at their regional check-in counters. The return gate is immediately to the left. West Harbour is a freight field with private aircraft.
+5. The separate **Force Entry** and **Force Boarding** choices each add three heat, up to five. They require a choice in the interaction menu. Taking control of a scheduled service with **X** also raises heat. Your wanted level carries back onto the street.
 
-The build produces a self-contained game in `dist/` and a smaller version in `docs/` with relative soundtrack paths for local HTTP preview. Source lives in `src/`. Audio masters for playback are under `docs/music/`. The optional Blackout synthesizer in `scripts/render.cjs` requires FFmpeg with libmp3lame.
+From a window seat, look for the gate number and departure countdown while boarding. The terminal, apron lights and skyline pass the window during taxi. The aerial view fades in during the climb and returns to a ground view before touchdown. Press **C** to watch the turn from outside without taking over. Press **C** again to return to the aisle, then **E** away from the exit to sit down.
+
+The east exit is for private aircraft. Buy a pilot permit at Check In, walk east past the kiosk, then use **E** at the striped gate. Wait for the green lights. The blue Velocity X9 is straight ahead. Approach the aircraft and press **E**. Oslo at the hangar desk can recall or repair the fleet.
+
+All four airfields have fenced perimeters. VEX has a service entrance on the north side of the A9 opposite the taxi bays. At the regional fields, look east of the terminal. Use **E** at the boom with a permit, or use the exit from the inside. In the game, driving through a closed boom at speed immediately adds **3 heat** up to the maximum of five. A broken boom is repaired once the crossing is clear.
+
+Watch the passengers change over at the two enclosed jet bridges. Private arrivals park separately from the scheduled services. A full apron requires choosing another destination. Aircraft from older saves that share a stand can be moved to a free stand on load.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| WASD | Walk or steer a car |
+| E | Interact, talk, board, exit or confirm |
+| G | Take or leave a car |
+| Space | Dash on foot or brake while driving |
+| Tab | Map on the ground or chart in an aircraft |
+| R | Switch map scale while the map is open, or toggle auto flight in the cockpit |
+| V / T | Pin VEX or toggle your current route |
+| N | Night Notes, current delivery and street leads |
+| W / S in flight | Increase or reduce thrust |
+| A / D in flight | Turn, bank or walk along the cabin aisle |
+| Space / Shift in flight | Climb or descend |
+| G in flight | Toggle landing gear |
+| C / X | Switch aircraft view or take control of a scheduled service |
+| B / Q / M | Browse radio, next track or mute |
+| Escape | Pause or back |
+
+For an automatic flight, choose a destination with **Tab** and **Enter**, then press **R**. Select **VYR** for a night tour that returns to the airport. To change a route already in progress, disengage auto flight and re-engage it after selecting the new destination.
+
+For manual flight, hold **W** and **Space** to take off. The white mark on the thrust bar indicates lift speed. The Horizon VT can climb from rest. Release the controls to hold thrust and level out. Press **E** to recover at VEX after a wreck.
+
+## The outer cities
+
+Choose the city on the regional map to find its contact. Jobs are optional. Each pays 90 CR once you return to the person who gave it to you. A completed job changes the local scenery.
+
+| City | Contact | Job |
+|---|---|---|
+| Lumen | Ina | Light three lanterns along the north promenade to guide the night ferry home. Reach the island by the southern causeways or fly from Gate 01. |
+| Frost | Jon | Record the two dish arrays north of town and restore the local forecast. Take the road north of Veyra or fly from Gate 02. |
+| West Harbour | Mara | Recover the missing shift records from the gantries and stamp the payroll at the union hall. Drive west from Halo. |
+
+Thirty new buildings have 71 floors between them. Walk up through a marked entrance to go inside. The eight smaller settlements are accessible by road and appear under Ring Road on the regional map.
+
+**Night Service** is a separate story. Ask Sera at the west desk inside VEX about her sister, then look for the archive counter south of each regional runway. You can reach the records by road or air.
+
+## Audio and progress
+
+Direct conversations remain text-only. Overheard remarks, the U1, terminal announcements and cabin messages have recorded voices. Pirate Radio includes all 31 tracks. The Night Air collection includes LETZTER AUFRUF, ÜBER VEYRA and FLUGMODUS.
+
+Progress is saved in browser local storage. This includes the city campaign, airport story, regional jobs, street stories, active delivery, tickets, pilot permit and parked aircraft. A new play session starts at the most recently saved U1 stop. In-flight position is temporary. Some browsers isolate saves between local files. Keep the offline file at the same path for the best chance of maintaining an existing local save.
+
+## Source and verification
+
+The `src/addresses.js` and `src/plans.js` modules assign businesses and construct interiors. `src/fixtures.js` paints furniture and room details. `src/errands.js` and `src/shift.js` supply the local stories and recurring deliveries. `src/asphalt.js` constructs junctions. `src/airside.js` and `src/ramp.js` manage perimeter geometry, passenger paths, stand reservations and airport equipment.
+
+The eleven new environmental sound loops are included. To render them again, use Python with NumPy, SciPy and SoundFile and run `python scripts/rooms.py`. The muffled hotel vocals are synthesized with oscillators, harmonic filters and filtered noise. The voice recordings catalog covers the spoken lines.
+
+Use Node.js 20 or later. Run `node build.cjs` to build `docs/index.html` for static hosting and `dist/Void-Rush-VEX.html` for offline play. Run `node --test scripts/world.test.cjs` for the simulations. The build uses pre-rendered music and speech and has no package dependencies.
+
+Regional geometry, traffic links, navigation and jobs live in `src/region.js`. The map and regional scenery are in `src/atlas.js`. Airport access, aircraft, timetables and cabin interaction are in `src/departures.js`, `src/flight.js` and `src/terminal.js`. Aircraft and passengers use arcade physics and timed animations. The aerial view simplifies distant streets and traffic. The window uses a stylized side view keyed to the nearest airport. Flight paths and speed profiles are in `src/course.js`, the window view is in `src/window.js`, and the progress and reward cards are in `src/completion.js`.
+
+The spoken voice recordings are synthetic and were created locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) using [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). See `docs/Transcripts.csv` for the catalog. The optional `score.py` uses NumPy, SciPy and SoundFile to render the Night Air music and airport background loops.
+

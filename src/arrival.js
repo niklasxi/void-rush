@@ -181,7 +181,7 @@ function arrivalFrame(dt){
  label('2089    /    03.17',W-38,30,1.77,lilac,'right');
  const sub=t<3.25?'THE DIRECTORATE HAS DECLARED A CURFEW.':
   t<7?'ONLY THE NIGHT LINE IS STILL RUNNING.':
-  t<10||t>=19.15?'NEXT STOP   /   '+maps[run.station].name:
+  t<10||t>=19.15?'NEXT STOP   /   '+(run.station===8?'VEX':maps[run.station].name):
   t<13.2?'AT MIDNIGHT YOU HEARD A LIST OF NAMES.':
   t<16?'NO ONE IS MISSING IN VEYRA.':'THEN WHERE IS MY SISTER?';
  label(sub,38,H-45,min(1.88,(W-260)/(7*sub.length)),t<7||interruption&&t<16?white:aqua);

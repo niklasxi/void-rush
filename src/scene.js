@@ -86,7 +86,7 @@ function drawImpacts(){
  for(let e of fx)rect(e.x,e.y,e.size,e.size,e.col);
 }
 function drawRoads(){
- if(floorNow)paintFloor(false);
+ if(floorNow)paintFloor(false);else regionGround();
  const visible=floorNow?[]:zones.filter(z=>cam.x<z.x+DX&&cam.y<z.y+DY&&cam.x+vw>z.x&&cam.y+vh>z.y);
  for(let z of visible){
   if(!z.pavement)districtTile(z);
@@ -99,6 +99,11 @@ function drawRoads(){
    rect(56,56,11,12,ink);rect(58,57,7,5,col);glow(61,59,19,col,.62);c.restore()
   }
  }
+ if(!floorNow){
+  if(inView({x:WX-136,y:1980},150))avSign('VEX AIRPORT  >',WX-133,1946,aqua,1.36);
+  if(ports.some(p=>!p.flyby&&near(hero,p,1400)))drawTravellers();
+  for(const p of airframes)if(avVisible(p)&&inView(p,224)&&p.z<16)avPlane(p,p.x,p.y,1)
+ }
  for(let b of bodies)if(inView(b))sprite(b,true);
  for(let d of drops)if(inView(d))drawDrop(d);
  if(!floorNow)for(const p of skids)if(inView(p)){
@@ -106,9 +111,11 @@ function drawRoads(){
  }
  if(!floorNow)for(const v of fleet)if(v!==car&&inView(v,93))autoSprite(v);
  for(const p of people)if(p.i==null&&inView(p))drawResident(p);
+  storyPeople();
  const available=nearbyAuto();
  if(available)floatingMark(available,available.hull===0?'REPAIR':available.cruise?(touchMode?'TAKE':'G TAKE'):(touchMode?'CAR':'G CAR'),gold);
  for(const z of visible){detail(z);drawEntrances(z)}
+ if(!floorNow)for(const h of regions)drawEntrances(h)
  let from=hero;
  if(pin&&!activeSite&&!floorNow)for(let i=0;i<min(gps.length,4);i++){
   const q=gps[i],a=angle(from,q),d=dist(from,q);
@@ -170,7 +177,7 @@ function drawRoads(){
  drawImpacts();
  for(let z of visible)drawVenue(z,true);
  if(floorNow)paintFloor(true);
- if(!floorNow&&data.rain&&(!activeSite||['square','river','market'].includes(activeSite.m.city))){
+ if(!floorNow&&data.rain&&avRegion()!=='terminal'&&tileAt(hero).i!==11&&(!activeSite||['square','river','market'].includes(activeSite.m.city))){
   for(let i=0;i<135;i++){
    const x=cam.x+wrap(i*638-100*T,vw),y=cam.y+wrap(i*127+T*210,vh);
    line(x,y,x-2,y+5,i%6?'#799be353':'#71cbff83',.6)
@@ -183,6 +190,7 @@ function drawRoads(){
  }
 }
 function world(){
+ if(av)return airWorld();
  const s=shock*data.shake,ox=round(cam.x+rand(-s,s)),oy=round(cam.y+rand(-s,s));
  c=scene.getContext('2d');c.imageSmoothingEnabled=false;
  c.save();rect(0,0,vw,vh,ink);
@@ -196,5 +204,5 @@ function world(){
   const u=(p.x-ox)*2.5,v=(p.y-oy)*2.5;
   c.globalAlpha=min(1,p.t*6);loud(p.str,u,v,2.1,p.col,'center');c.globalAlpha=1
  }
- if(mode==='play')hud()
+ if(mode==='play'){hud();drawCompletion()}
 }

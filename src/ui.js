@@ -92,7 +92,7 @@ function keycap(x,y,txt){
 function footer(x){
  let y=663;
  if(touchMode){label('TAP TO SELECT',x,y+5,1.75,lilac);return}
- keycap(x,y,'↑');keycap(x+28,y,'↓');label('SELECT',x+62,y+6,1.65,lilac);
+ keycap(x,y,'â†‘');keycap(x+28,y,'â†“');label('SELECT',x+62,y+6,1.65,lilac);
  x+=149;x+=keycap(x,y,'ENTER')+11;label('CONFIRM',x,y+6,1.65,lilac);
 }
 function iconButton(x,y,type){
@@ -152,6 +152,7 @@ function radar(){
    else circ(r,t,3.8,obj===z.goal&&!free(z)?pink:aqua)
   }
  }
+ regionRadar(pt,k);
  for(const v of fleet)if(v!==car&&near(v,hero,660)){const [x,y]=pt(v);rect(x-2,y-2,5,5,v.cruise?'#8a99d1':v.hull?lilac:'#65577a')}
  let from=hero;
  if(pin&&!activeSite)for(let p of gps){line(...pt(from),...pt(p),gold,1.6);from=p}
@@ -191,25 +192,26 @@ function controls(){
  }
 }
 function hud(){
- const z=rail?zones[rail.i]:tileAt(hero),col=free(z)?aqua:z.color;
+ if(!rail&&!floorNow)regionalHud();
+ const z=rail?stopZone(rail.i):tileAt(hero),col=free(z)?aqua:z.color;
  slashbar(15,18,262,57,'#050417f2');slashbar(9,18,18,57,col);
  if(rail){
-  const next=stations[(rail.i+1)%8],moving=rail.aboard&&!ride.open&&ride.t>waitAtStop-.28;
+  const next=stations[nextStop(rail.i)],moving=rail.aboard&&!ride.open&&ride.t>waitAtStop-.28;
   rect(38,31,44,29,cobalt);label('U1',60,38,2,white,'center',.35);
   label(moving?next.name:z.name,96,29,1.92,white);
   label(moving?'NEXT STOP':ride.open?'DOORS OPEN':'U-BAHN',96,52,1.63,aqua);
   const fromDoor=hero.x-doorX(hero.x);
-  const exit=abs(fromDoor)<34?'↑  EXIT AT '+z.name:fromDoor<0?'TRAIN EXIT  >':'<  TRAIN EXIT';
-  const board=abs(fromDoor)<34?'↓  BOARD U1':fromDoor<0?'BOARD U1  >':'<  BOARD U1';
-  const title=rail.aboard?moving?'IN TRANSIT':ride.open?exit:'ARRIVING':atStairs(hero)?'↑  TO STREET':ride.open?board:'TRAIN IN '+Math.ceil(ride.eta)+'S';
+  const exit=abs(fromDoor)<34?'â†‘  EXIT AT '+z.name:fromDoor<0?'TRAIN EXIT  >':'<  TRAIN EXIT';
+  const board=abs(fromDoor)<34?'â†“  BOARD U1':fromDoor<0?'BOARD U1  >':'<  BOARD U1';
+  const title=rail.aboard?moving?'IN TRANSIT':ride.open?exit:'ARRIVING':atStairs(hero)?'â†‘  TO STREET':ride.open?board:'TRAIN IN '+Math.ceil(ride.eta)+'S';
   const sub=rail.aboard&&ride.open?'STAY FOR '+next.name+'  /  '+Math.ceil(ride.eta)+'S':moving?'ARRIVAL IN '+Math.ceil(interval-ride.t)+'S':!rail.aboard&&abs(hero.x)>45?(hero.x>0?'<<  STREET EXIT':'STREET EXIT  >>'):'CLOCKWISE  /  '+next.name;
   const y=W<992?83:18;
   slashbar(W/2-167,y,334,57,'#050417f2');
   label(title,W/2,y+10,1.95,gold,'center',.31);label(sub,W/2,y+34,1.5,white,'center');
   if(rail.aboard&&ride.open)rect(W/2-156,y+54,300*ride.eta/waitAtStop,3,aqua);
-  if(pin){const d=tileAt(pin.point);const count=wrap(d.i-rail.i,8);const clue=d.i===8?'AXIOM  /  BY ROAD':count?d.name+'  /  '+count+(count===1?' STOP':' STOPS'):moving?d.name+'  /  NEXT LOOP':'EXIT HERE  /  '+d.name;slashbar(W/2-171,y+65,342,36,ink);label(clue,W/2,y+77,1.76,aqua,'center')}
+  if(pin){const d=tileAt(pin.point);const count=wrap(stopIndex(d.stop?.i)-stopIndex(rail.i),stopOrder.length);const clue=!d.stop?d.name+'  /  BY ROAD':count?d.name+'  /  '+count+(count===1?' STOP':' STOPS'):moving?d.name+'  /  NEXT LOOP':'EXIT HERE  /  '+d.name;slashbar(W/2-171,y+65,342,36,ink);label(clue,W/2,y+77,1.76,aqua,'center')}
   if(noticeTime>0){
-   const width=min(W-56,notice.length*10.6+54),ny=y+(pin?110:68);
+   const width=min(W-56,notice.length*10.6+54),ny=afterCompletion(y+(pin?110:68));
    slashbar(W/2-width/2,ny,width,34,ink);label(notice,W/2,ny+11,min(1.6,(width-38)/(notice.length*6.6)),gold,'center')
   }
   if(!touchMode){
@@ -238,13 +240,14 @@ function hud(){
   }
   musicBar(17,H-68,W>970?259:222)
  }else{
-  label(z.name,40,28,2.22,white);label((free(z)?'FREE':'OCCUPIED')+'  /  '+count(run.open)+' OF 8',40,53,1.53,col);
+  const locality=floorNow?.b.town||(!floorNow&&z.i>=9?avTowns.find(t=>hero.x>=t.x-51&&hero.y>=t.y-51&&hero.x<t.x+t.w*260-51&&hero.y<t.y+t.h*230-51)?.name:null);
+  label(locality||z.name,40,28,2.22,white);label(locality?'VEYRA   /   OUTER BELT':z.i>=9?z.subtitle:(free(z)?'FREE':'OCCUPIED')+'  /  '+count(run.open)+' OF 8',40,53,1.53,col);
   const task=floorNow?.hideout?{text:'THE HOLLOW'}:floorNow?{text:floorNow.b.title+'  /  '+(floorNow.index+1)+'F'}:activeSite&&!free(z)?{text:ready(z)?'RELAY READY':'WARDENS  /  '+z.guards.filter(e=>e.hp>0).length}:focus;
   if(task){
    const y=W<989?83:18;
    slashbar(W/2-156,y,312,55,'#050417ed');
    label(task.text,W/2,y+11,1.85,gold,'center',.31);
-   const detail=floorNow?.hideout?'RESISTANCE   /   '+count(run.cell.paid)+' OF 3':floorNow?floorNow.style+'   /   '+(floorNow.hostile?'WARDENS '+enemies.filter(e=>e.hp>0).length:(floorNow.index+1)+' OF '+floorNow.b.high):activeSite&&!free(z)?(z.i===8&&run.open!==255?'LINK ALL 8 DISTRICTS':ready(z)?'USE THE RELAY':'FREE THE SIGNAL'):round(dist(hero,task.point)*.12)+' M  /  '+(touchMode?'WAYPOINT':'T HIDE');
+   const detail=floorNow?.hideout?'RESISTANCE   /   '+count(run.cell.paid)+' OF 3':floorNow?trackedRoom()||floorNow.style+'   /   '+(floorNow.hostile?'WARDENS '+enemies.filter(e=>e.hp>0).length:(floorNow.index+1)+' OF '+floorNow.b.high):activeSite&&!free(z)?(z.i===8&&run.open!==255?'LINK ALL 8 DISTRICTS':ready(z)?'USE THE RELAY':'FREE THE SIGNAL'):round(dist(hero,task.point)*.12)+' M  /  '+(touchMode?'WAYPOINT':'T HIDE');
    label(detail,W/2,y+34,1.42,white,'center')
   }
   if(floorNow?.hideout)meetingHUD();else if(floorNow)floorRadar();else radar();
@@ -270,10 +273,10 @@ function hud(){
    const scale=min(1.63,(W-92)/(notice.length*6.6));
    const span=notice.length*scale*6.6+36;
    // Leave the Redline facade visible on arrival at Cinder.
-   const ny=!floorNow&&bannerTime<=0&&z.i===0&&near(hero,z.stop,138)?H-208:151;
+   const ny=afterCompletion(!floorNow&&bannerTime<=0&&z.i===0&&near(hero,z.stop,138)?H-208:151);
    slashbar(W/2-span/2,ny,span,34,ink);label(notice,W/2,ny+11,scale,gold,'center')
   }else if(!touchMode&&W>1020&&!floorNow?.hideout){
-   label('E USE   SPACE RUSH   TAB MAP   T ROUTE   Q RADIO',W/2,H-26,1.41,white,'center')
+   label('E USE   SPACE RUSH   TAB MAP   T ROUTE   N NOTES   Q RADIO',W/2,H-26,1.41,white,'center')
   }
  }
  iconButton(W-40,44,'pause');

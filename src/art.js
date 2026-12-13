@@ -74,6 +74,7 @@ function bake(){
   }
   c.restore();
  }
+ if(l.units)interiorTrim(l);
  for(let b of l.blocks){
   for(let n of [1,4,8,13])rect(b.x-n,b.y-n,b.w+2*n,b.h+2*n,'#0803211f')
   rect(b.x+3,b.y+5,b.w,b.h,'#05021891');
@@ -99,7 +100,7 @@ function bake(){
   let horiz=a>b,n=horiz?a:b;
   if(n<50)continue;
   for(let k=28;k<n-14;k+=104){
-   let X=x+(horiz?k:4),Y=y+(horiz?4:k),color=[['#ff0a62','#0bd8ff'],['#ff8b16','#0befff'],['#ff0a73','#8d50ff'],['#ff2041','#23f1c1']][chapter%4][R()<.48?0:1];
+   let X=x+(horiz?k:4),Y=y+(horiz?4:k),color=l.units?l.b.tone:[['#ff0a62','#0bd8ff'],['#ff8b16','#0befff'],['#ff0a73','#8d50ff'],['#ff2041','#23f1c1']][chapter%4][R()<.48?0:1];
    l.lights.push([X,Y,horiz,color]);glow(X,Y,62,color,.28);glow(X,Y,31,color,.33)
   }
  }
@@ -129,6 +130,7 @@ function bake(){
  c=before;
 }
 function furniture(kind,x,y,w,h,R){
+ if(bespoke(kind,x,y,w,h,R))return;
  c.save();c.translate(x,y);
  const vertical=h>w;
  if(vertical){c.translate(w,0);c.rotate(Math.PI/2);[w,h]=[h,w]}

@@ -60,9 +60,9 @@ function openPanel(name){
  previous=mode;
  if(mode==='play')clearInput();
  mode=name;choice=0;deck.dim(false);deck.fx('tap');
- if(name==='map'){choice=rail?rail.i:tileAt(hero).i;mapType=0}
+ if(name==='map'){choice=av?airFocus:rail?stopZone(rail.i).i:tileAt(hero).i;bigMap=choice>=9;mapType=0}
  if(name==='radio'){
-  radioGroup=deck.id<10?0:deck.id<19?1:2;
+  radioGroup=deck.id<10?0:deck.id<19?1:deck.id<28?2:3;
   choice=deck.id-radioGroups[radioGroup][1]
  }
 }
@@ -70,7 +70,7 @@ function pause(){if(mode!=='play')return;mode='paused';clearInput();choice=0;dec
 function resume(){mode='play';clearInput();deck.dim(false);choice=0;guidance=0}
 function retry(){if(mode==='dead'){pin=null;spawn(false);deck.fx('ok')}}
 function toMenu(){
- save();clearInput();mode='menu';choice=0;deck.dim(false);radioLock=false;deck.play(0)
+ if(av)airStore(av.p);av=null;save();clearInput();mode='menu';choice=0;deck.dim(false);radioLock=false;deck.play(0)
 }
 function back(){
  deck.fx('tap');
@@ -83,29 +83,30 @@ function back(){
   else{mode=previous;choice=0;deck.dim(mode==='paused')}
  }
 }
-function group(d){radioGroup=wrap(radioGroup+d,3);choice=0;deck.fx('tap')}
+function group(d){radioGroup=wrap(radioGroup+d,radioGroups.length);choice=0;deck.fx('tap')}
 function listen(n,lock=true){
  radioLock=lock;data.mute=false;if(!data.volume)data.volume=7;deck.volume();deck.play(n,true);save()
 }
 function adjust(i,d){
- const field=prefs[i],n=[11,11,3,2,2,2][i];
+ const field=prefs[i],n=[11,11,3,2,2,2,11,2,2][i];
  if(!field)return;
  data[field]=wrap(data[field]+d,n);
  if(i===4&&hero){const v=5+run.bonus+(data.armor?4:0);hero.hp=clamp(hero.hp+v-hero.maxHp,1,v);hero.maxHp=v}
- if(i<2)data.mute=false;
+ if(i<2||field==='voices')data.mute=false;
  save();deck.volume();deck.fx('tap')
 }
 function pageCount(){
  if(mode==='radio'){const [,a,b]=radioGroups[radioGroup];return b-a+1}
- return {menu:menuList().length,paused:pauseList.length,how:1,settings:7,talk:talk?.options.length,map:9,confirm:2,victory:1}[mode]||1
+ return {menu:menuList().length,paused:pauseList.length,how:1,settings:prefs.length+1,talk:talk?.options.length,map:av?ports.length:zones.length+regions.length,confirm:2,victory:1}[mode]||1
 }
 function select(i){
- if(mode==='menu'){if(!i){if(run.played)start();else arrive()}else openPanel(['','radio','how','settings','confirm'][i]);return}
+ if(mode==='menu'){if(i===4)return openPanel('confirm');if(!i){if(run.played)start();else arrive()}else openPanel(['','radio','how','settings','confirm'][i]);return}
  if(mode==='paused'){
   if(!i)resume();else if(i===5)toMenu();else openPanel(['','map','radio','how','settings'][i]);return
  }
  if(mode==='map'){
-  const opts=mapOptions(zones[i]);track(opts[wrap(mapType,opts.length)]);
+  if(av){airFocus=i;resume();notify('DESTINATION   /   '+ports[i].name);return}
+  const opts=mapOptions(mapZone(i));track(opts[wrap(mapType,opts.length)]);
   if(rail)notify('WAYPOINT   /   '+pin.text);deck.fx('ok');resume();return
  }
  if(mode==='confirm'&&i){data.run=fresh();save();location.reload();return}
@@ -124,6 +125,7 @@ window.addEventListener('keydown',e=>{
  if(['Space','Enter','Escape','Tab','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(k))e.preventDefault();
  if(e.repeat)return;
  unlock();touchMode=false;
+
  if(mode==='menu'&&k==='KeyI')return arrive();
  if(mode==='arrival'&&['Enter','KeyE','Space','Escape','KeyW','ArrowUp'].includes(k)){
   endArrival();if(k==='KeyW'||k==='ArrowUp')keys[k]=true;return
@@ -133,6 +135,10 @@ window.addEventListener('keydown',e=>{
  if(k==='Escape'||k==='KeyP'&&(mode==='play'||mode==='paused'))return back();
  if(k==='Tab'&&(mode==='play'||mode==='map'))return mode==='play'?openPanel('map'):back();
  if(mode==='play'){
+  if(avKey(k))return;
+  if(av&&k==='KeyG')return;
+  if(k==='KeyV'&&!av)return track(vexStops()[0]);
+  if(k==='KeyN'&&!av&&!rail&&!doorMove)return streetNotes();
   if(k==='Space'){keys.Space=true;dash()}
   else if(k==='KeyE')interact();
   else if(k==='KeyG'&&!rail&&!doorMove){const v=nearbyAuto();if(car)leaveCar();else if(v)takeAuto(v)}
@@ -142,10 +148,11 @@ window.addEventListener('keydown',e=>{
   else if(['KeyW','KeyS','KeyA','KeyD','KeyJ','KeyK','ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(k))keys[k]=true;
   return
  }
- if(mode==='map'&&k==='KeyT'&&(pin||lastPin)){toggleRoute();resume();return}
+ if(mode==='map'&&!av&&k==='KeyR')return flipAtlas();
+ if(mode==='map'&&!av&&k==='KeyT'&&(pin||lastPin)){toggleRoute();resume();return}
  if(mode==='dead'){if(['KeyR','Space','Enter'].includes(k))retry();return}
  if(['ArrowUp','KeyW','ArrowDown','KeyS'].includes(k)){
-  choice=wrap(choice+(k==='KeyW'||k==='ArrowUp'?-1:1),pageCount());mapType=0;deck.fx('tap')
+  choice=wrap(choice+(k==='KeyW'||k==='ArrowUp'?-1:1),pageCount());mapType=0;if(mode==="map"&&choice>=9)bigMap=true;deck.fx('tap')
  }else if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(k)){
   const d=k==='ArrowLeft'||k==='KeyA'?-1:1;
   if(mode==='radio')group(d);
@@ -163,15 +170,16 @@ function frame(now){
  let n=max(1,Math.ceil(dt*120));
  for(let j=0;j<n;j++)update(dt/n);
  if(T>audioClock){audioClock=T+.06;deck.ambience()}
+ voices.frame();
  if(rotate)ctx.setTransform(0,px,-px,0,screenEl.width,0);
  else ctx.setTransform(px,0,0,px,0,0);
  buttons.length=0;
  if(mode==='menu')title();
  else if(mode==='arrival')arrivalFrame(dt);
  else if(['play','paused','dead','victory','talk','map'].includes(mode)){
-  world();if(mode!=='play')overlay()
+  world();if(mode!=='play')overlay();else voices.caption()
  }else pages();
- screenEl.style.cursor=mode==='play'&&!car?'none':hit(ptr.x,ptr.y)?'pointer':'default';
+ screenEl.style.cursor=mode==='play'&&!av&&!car?'none':hit(ptr.x,ptr.y)?'pointer':'default';
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);

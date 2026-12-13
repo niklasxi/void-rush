@@ -10,8 +10,13 @@ const atDoor=x=>doorDistance(x)<22;
 const atStairs=p=>p.y<143&&abs(p.x)<=31;
 let lineTime=0,ride=null,transition=0;
 const wrap=(n,m)=>(n%m+m)%m;
+// Save IDs remain stable when VEX joins between Zenith and the bazaar.
+const stopOrder=[0,1,2,3,8,4,5,6,7],headway=interval*stopOrder.length/4;
+const stopIndex=i=>stopOrder.indexOf(i);
+const nextStop=(i,d=1)=>stopOrder[wrap(stopIndex(i)+d,stopOrder.length)];
+const stopZone=i=>i===8?regions[0]:zones[i];
 function timetable(i){
- const t=wrap(lineTime-i*interval+interval-waitAtStop/2,interval*2)-interval+waitAtStop/2;
+ const t=wrap(lineTime-stopIndex(i)*interval+interval-waitAtStop/2,headway)-interval+waitAtStop/2;
  return service(i,t)
 }
 function service(i,t){
@@ -19,15 +24,16 @@ function service(i,t){
  const pos=travelPhase*travelPhase*(3-2*travelPhase);
  const offset=t<0?(pos-1)*spacing:t>waitAtStop?pos*spacing:0;
  const gap=clamp(min(t,waitAtStop-t)*3,0,1);
- const eta=t<0?-t:t<=waitAtStop?waitAtStop-t:interval*2-t;
+ const eta=t<0?-t:t<=waitAtStop?waitAtStop-t:headway-t;
  return {i,t,offset,gap,eta,open:gap>.78}
 }
 function onboard(){
  let t=lineTime-rail.due;
- while(t>=interval){started=true;rail.due+=interval;rail.i=(rail.i+1)%8;t-=interval}
+ while(t>=interval){started=true;rail.due+=interval;rail.i=nextStop(rail.i);t-=interval}
  return service(rail.i,t)
 }
 function spawn(aboard){
+ av=null;
  restoreStreet();doorMove=null;
  const i=run.station;
  hero={x:0,y:0,a:-Math.PI/2,walk:0,gait:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:run.cell?.loadout||1,ammo:gear[run.cell?.loadout||1].max};
@@ -36,18 +42,19 @@ function spawn(aboard){
  fx=[];shots=[];trails=[];floaters=[];heat=cooling=patrolTime=freeze=sting=shock=delay=meter=0;
  deck.dim(false);started=false;guidance=0;bannerTime=noticeTime=0;
  if(aboard){
-  lineTime=i*interval-.78;
-  rail={i,aboard:true,due:i*interval};hero.y=243;ride=onboard();deck.fx('trainIn')
+  lineTime=stopIndex(i)*interval-.78;
+  rail={i,aboard:true,due:stopIndex(i)*interval};hero.y=243;ride=onboard();deck.fx('trainIn')
  }else{rail=null;toStreet(i)}
 }
 function start(){
- buildCity();spawn(true);if(!radioLock)deck.play(0);
+ completions.length=0;
+ buildCity();airportInit();spawn(true);if(!radioLock)deck.play(0);
  run.played=true;save()
 }
 function saveStop(i){if(i!==run.station){run.station=i;save()}}
 function enterStation(s){
  // The neighbourhood crews restore a freed district between visits.
- const z=zones[s.i];
+ const z=stopZone(s.i);
  if(free(z)){
   z.stains=null;bodies=bodies.filter(b=>!inside(b,z.site));
   pools=pools.filter(p=>!inside(p,z.site))
@@ -59,13 +66,14 @@ function enterStation(s){
 }
 function toStreet(i){
  if(rail){shots=[];fx=[];hero.rush=hero.fire=hero.swing=0}
- rail=ride=null;transition=.24;
+ rail=ride=null;transition=.24;lastZone=-1;
  const s=stations[i];saveStop(i);
  Object.assign(hero,{...safeLanding({x:s.x,y:s.y-34},s),a:-Math.PI/2,inv:1,rush:0});
  activeSite=null;clearInput();guidance=0;updateGPS();moveCamera(1);
  clearDestination(s);
  if(run.won&&!pin)notify('FREE VEYRA   /   U1 NIGHT SERVICE');
- if(!run.met&&!run.open&&!pin)notify(touchMode?'TAP MAP TO CHOOSE A DESTINATION':'TAB   /   CHOOSE A DESTINATION',2.4)
+ if(i===8)notify('VEX   /   CHECK IN  <     GATES  ↑     APRON  >',4);
+ else if(!run.met&&!run.open&&!pin)notify(touchMode?'TAP MAP TO CHOOSE A DESTINATION':'TAB   /   CHOOSE A DESTINATION',2.4)
 }
 function commuters(i){
  const s=stations[i];
@@ -76,25 +84,26 @@ function commuters(i){
  }))
 }
 const seatPositions=[[-134,222],[-109,222],[-76,222],[78,222],[119,222],[-124,264],[-64,264],[55,264],[105,264],[131,264]];
+const passengerCast=[6,5,4,2,1,3,7,0];
 const passengerStories=[
- 'There is a radio playing behind the back wall at Redline. Always the same frequency. 89.9.',
- 'We used to count how many windows stayed lit between stops. My kid still does it.',
- 'Three years on this shift and I still wake up just before my stop.',
- 'The man on the screen says nobody is missing. My brother has been gone eleven nights.',
- 'You hear that tune? My mother used to play it on our little kitchen radio.',
- 'I repair the signs. The next time I climb up there I might change a few words.',
- 'I take the long way home. This is the only place the Wardens leave us alone.',
- 'The first thing I will do when they lift the curfew is take a walk.'
+ "You know Redline? Put your ear to the back wall. There's a radio in there. 89.9.",
+ "My kid counts all the lit windows on the way home. Used to take him the whole ride.",
+ "I fall asleep right here every night. Somehow I always wake up one stop early.",
+ "He keeps saying nobody's missing. My brother's been gone eleven nights.",
+ "Wait, that song... My mum used to play it in the kitchen.",
+ "I fix those signs. One night I'm gonna climb up there and change what they say.",
+ "Yeah, I missed my stop. On purpose. Wardens don't come down here.",
+ "You know what I'll do when the curfew ends? Go for a walk. That's it."
 ];
 // Identify a physical train by its Cinder departure, not its current stop.
 const coaches=new Map(),transfers=new Map();
-function trainId(){return wrap(round((lineTime-ride.t)/interval)-rail.i,8)}
+function trainId(){return wrap(round((lineTime-ride.t-stopIndex(rail.i)*interval)/headway),4)}
 function coachRiders(carIndex=0){
  const train=trainId(),key=train*3+carIndex,seed=train+carIndex*5+10;
  if(!coaches.has(key))coaches.set(key,seatPositions.map(([x,y],j)=>{
   const k=wrap(seed+j*5,handles.length),a=y<240?Math.PI/2:-Math.PI/2;
   return resident({x:x+carIndex*coachWidth,y,look:k%8,walk:0,a,heading:a,
-   station:rail.i,name:handles[k],story:passengerStories[(k+3)%8],seat:true,prop:k%4})
+   station:rail.i,name:handles[k],cast:passengerCast[(k+3)%8],story:passengerStories[(k+3)%8],seat:true,prop:k%4})
  }));
  const seats=coaches.get(key);
  for(const n of seats)n.station=rail.i;
@@ -107,7 +116,7 @@ const outerPath=[[49,222],[21,222],[21,169],[46,165],[91,167],[146,166]];
 function exchangingRiders(){
  const riders=[],train=trainId();
  for(const car of coachIds)for(const boarding of [false,true]){
-  const i=wrap(rail.i+(boarding?0:-1),8),side=i%2?-1:1;
+  const i=nextStop(rail.i,boarding?0:-1),side=i%2?-1:1;
   const phase=clamp((ride.t-(boarding?3.12:.52)-car*.14)/2.54,0,1);
   const progress=boarding?1-phase:phase;
   const path=car?outerPath:middlePath;
@@ -115,11 +124,11 @@ function exchangingRiders(){
   const x=car*coachWidth+side*(a[0]+(b[0]-a[0])*(u-j)),y=a[1]+(b[1]-a[1])*(u-j);
   const heading=atan2(b[1]-a[1],side*(b[0]-a[0]));
   const seat=progress===0;
-  const key=(train*8+i)*3+car;
+  const key=(train*stopOrder.length+i)*3+car;
   if(!transfers.has(key)){
    const k=wrap(i+car*4,8);
    transfers.set(key,resident({train,crossing:true,station:rail.i,
-    look:(k+2)%8,name:handles[k+(car<0?0:8)],story:passengerStories[k],prop:k%3}))
+    look:(k+2)%8,name:handles[k+(car<0?0:8)],cast:passengerCast[k],story:passengerStories[k],prop:k%3}))
   }
   const n=transfers.get(key);
   if(n.down)continue;
@@ -180,7 +189,7 @@ function riderHit(n,a){
  affectedRiders.add(n);
  // Carry the report up to the street without using carriage coordinates
  // to alert unrelated residents, vehicles or patrols in the city.
- if(!free(zones[rail.i])&&!run.won){
+ if(!free(stopZone(rail.i))&&!run.won){
   heat=min(5,heat+2);cooling=11;patrolTime=min(.65,patrolTime)
  }
  startleRiders(n);
@@ -384,7 +393,7 @@ function gangway(x){
  }
 }
 function drawRail(){
- const s=stations[rail.i],next=stations[(s.i+1)%8],r=ride;
+ const s=stations[rail.i],next=stations[nextStop(s.i)],r=ride;
  if(!s.bg)paintStation(s);
  if(!next.bg)paintStation(next);
  const off=round(r.offset),pan=rail.aboard?-off:0,cx=railCameraX(),cy=railCameraY();

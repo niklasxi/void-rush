@@ -43,27 +43,27 @@ function contactNormal(v,o){
  return normal
 }
 function roadClear(v){
- if(place(v)||!fits(v.x,v.y,11))return false;
+ if(inside(v,terminalBox,23)||place(v)||!fits(v.x,v.y,11))return false;
  for(const d of [-1,1])if(!fits(v.x+11*d*cos(v.a),v.y+11*d*sin(v.a),11))return false;
  return true
 }
 function outsideDoor(v,avoidHero=false){
  for(const radius of [26,35,47])for(let n=0;n<16;n++){
   const a=v.a+Math.PI/2+n*TAU/16,x=v.x+cos(a)*radius,y=v.y+sin(a)*radius;
-  if(fits(x,y)&&!touchingAuto(x,y,7)&&!occupiedByActor(x,y)&&clearLine(v,{x,y},7)&&(!avoidHero||!near(hero,{x,y},19)))return {x,y}
+  if(fits(x,y)&&!touchingAuto(x,y,7)&&!occupiedByActor(x,y)&&clearLine(v,{x,y},7)&&clearGateLine(v,{x,y})&&(!avoidHero||!near(hero,{x,y},19)))return {x,y}
  }
 }
 function evacuate(v){
  if(!v.cruise)return;
  traffic.splice(traffic.indexOf(v),1);vehicles.push(v);
- v.cruise=0;v.braking=false;v.speed=v.vx=v.vy=0;
+ v.shuttle=false;v.cruise=0;v.braking=false;v.speed=v.vx=v.vy=0;
  const p=outsideDoor(v,true);
  if(!p)return;
  const n=resident({...p,look:v.id%8,name:handles[v.id%handles.length],walk:0,a:angle(v,p),line:v.id%8,home:p,dest:{x:p.x,y:p.y+60},wait:0});
  frighten(n,v,4);note(n,'HEY!',gold)
 }
 function takeAuto(v){
- if(car||rail||!near(hero,v,49))return;
+ if(car||rail||!near(hero,v,49)||!clearGateLine(hero,v))return;
  if(v.hull<=0){
   v.hull=6;v.dx=v.dy=v.spin=0;v.damage=0;
   deck.fx('swap');notify('ENGINE REPAIRED   /   USE AGAIN TO DRIVE');return
@@ -76,7 +76,7 @@ function takeAuto(v){
 function nearbyAuto(){
  if(rail||car||floorNow)return null;
  let best=null,dd=48;
- for(const v of fleet)if(near(v,hero,dd)&&clearLine(hero,v)){
+ for(const v of fleet)if(near(v,hero,dd)&&clearLine(hero,v)&&clearGateLine(hero,v)){
   best=v;dd=dist(v,hero)
  }
  return best
@@ -89,7 +89,7 @@ function redLight(x,y,horizontal){
  return horizontal?phase>=5:phase<6||phase>=11
 }
 function laneRoom(v){
- const east=v.vx!==0,sign=Math.sign(east?v.vx:v.vy),width=east?WX:WY;
+ const east=v.vx!==0,sign=Math.sign(east?v.vx:v.vy),width=v.lineEnd?v.lineEnd-v.lineStart:east?WX:WY;
  const axis=east?v.x:v.y,cross=east?v.y:v.x;
  let gap=245;
  const limit=(p,front,breadth)=>{
@@ -109,7 +109,7 @@ function laneRoom(v){
  const j=floor(axis/(east?DX:DY))*(east?DX:DY)+(east?480:700);
  const d=(j-axis)*sign;
  // Do not enter a junction unless there is also room to leave it.
- if(d>=76&&d<213&&(redLight(east?j:v.x,east?v.y:j,east)||gap<d+68))gap=min(gap,d-76);
+ if(!v.lineEnd&&d>=76&&d<213&&(redLight(east?j:v.x,east?v.y:j,east)||gap<d+68))gap=min(gap,d-76);
  return max(0,gap)
 }
 function trafficStep(dt){
@@ -127,7 +127,11 @@ function trafficStep(dt){
   v.gap-=step;
   if(step<.0001)v.speed=0;
   v.braking=v.speed<old-.001||v.speed<3;
-  const x=wrap(v.x+step*Math.sign(v.vx),WX),y=wrap(v.y+step*Math.sign(v.vy),WY);
+  const cycle=n=>v.lineStart+wrap(n-v.lineStart,v.lineEnd-v.lineStart);
+  let x=v.x+step*Math.sign(v.vx),y=v.y+step*Math.sign(v.vy);
+  if(v.lineEnd){if(v.vx)x=cycle(x);else y=cycle(y)}
+  else{x=wrap(x,WX);y=wrap(y,WY)}
+  if((abs(x-v.x)>80||abs(y-v.y)>80)&&fleet.some(o=>o!==v&&abs(o.x-x)<49&&abs(o.y-y)<28)){v.speed=0;continue}
   if(!rail&&!car&&abs(hero.x-x)<34&&abs(hero.y-y)<34&&footprint({x,y,a:v.a},hero.x,hero.y,8)){
    v.speed=0;v.braking=true;continue
   }
@@ -183,6 +187,7 @@ function travelBody(v,dt){
   carHit(v,abs(v.dx),{x:x+Math.sign(v.dx)*18,y});v.dx*=-.34;v.spin*=.48
  }
  v.y+=v.dy*dt;
+ strikeBoom(v);
  if(!roadClear(v)){
   v.y=y;v.a=a;
   carHit(v,abs(v.dy),{x,y:y+Math.sign(v.dy)*18});v.dy*=-.34;v.spin*=.48
@@ -216,7 +221,9 @@ function drive(dt){
  v.dx+=slip*uy*grip;v.dy-=slip*ux*grip;
  if(throttle){v.dx+=ux*dt*370*direction;v.dy+=uy*dt*370*direction}
  const sp=hypot(v.dx,v.dy);
- const scale=sp?clamp(sp-(throttle?0:dt*(keys.Space?910:282)),0,415)/sp:0;
+ // The last section of the airport forecourt is a slow drop-off zone.
+ const limit=v.dx>0&&v.x>AX-754&&v.x<AX-390&&abs(v.y-1980)<63?clamp((AX-443-v.x)*1.66,35,415):415;
+ const scale=sp?clamp(sp-(throttle?0:dt*(keys.Space?910:282)),0,limit)/sp:0;
  v.dx*=scale;v.dy*=scale;
  if(sp>110&&(keys.Space||abs(slip)>88)&&(!v.mark||dist(v,v.mark)>4)){
   if(v.mark&&dist(v,v.mark)<16)for(const d of [-8,8]){

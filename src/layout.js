@@ -6,17 +6,18 @@ const hues=['#ff3475','#ff8a30','#b262ff','#15e8e4','#ff64ad','#40b7ff','#f4bd44
 const shops=['REDLINE','COIL WORKS','HALO MOTEL','VECTOR LAB','SOFT PINK','LOW TIDE','CINDER CO','AFTERLIFE','MINISTRY'];
 const stations=[],zones=[],roofs=[],vehicles=[],traffic=[],caches=[];
 let people=[],blocks=[],spatial=new Map();
-const grid=10,cols=WX/grid,rows=WY/grid,motorGrid=new Uint8Array(cols*rows);
+const grid=10,west=-2300,north=-2900,east=12500,south=7500,cols=(east-west)/grid,rows=(south-north)/grid,motorGrid=new Uint8Array(cols*rows);
 let terrain=new Uint8Array(cols*rows);
 const near=(a,b,d)=>abs(a.x-b.x)<d&&abs(a.y-b.y)<d&&dist(a,b)<d;
 const inside=(p,b,m=0)=>p.x>b.x-m&&p.y>b.y-m&&p.x<b.x+b.w+m&&p.y<b.y+b.h+m;
-const tileAt=p=>floorNow?.z||zones[[0,1,2,7,8,3,6,5,4][clamp(floor(p.y/DY),0,2)*3+clamp(floor(p.x/DX),0,2)]];
-const free=z=>z.i===8?run.won:!!(run.open&1<<z.i);
+const tileAt=p=>floorNow?.z||regionAt(p)||zones[[0,1,2,7,8,3,6,5,4][clamp(floor(p.y/DY),0,2)*3+clamp(floor(p.x/DX),0,2)]];
+const free=z=>z.i>=8?run.won:!!(run.open&1<<z.i);
 const count=n=>n.toString(2).split('1').length-1;
 const ready=z=>!z.guards.some(e=>e.hp>0);
-const place=p=>{if(floorNow)return null;const z=tileAt(p);return inside(p,z.site)?z:null};
+const place=p=>{if(floorNow)return null;const z=tileAt(p);return z.i<9&&inside(p,z.site)?z:null};
 let activeSite=null,car=null,rail=null,heat=0,cooling=0,patrolTime=0,pin=null,focus=null,gps=[],guidance=0;
 function obstruct(gridMap,x,y,w,h,r){
+ x-=west;y-=north;
  const l=max(0,Math.ceil((x-5-r)/grid)),end=min(cols-1,floor((x+w+r-5)/grid));
  for(let j=max(0,Math.ceil((y-5-r)/grid));j<=min(rows-1,floor((y+h+r-5)/grid));j++)gridMap.fill(1,j*cols+l,j*cols+end+1)
 }
@@ -25,13 +26,14 @@ function solid(x,y,w,h){
  // Overlap adjacent bins by the largest collision radius.
  for(let i=floor((x-26)/96);i<=floor((x+w+26)/96);i++)
   for(let j=floor((y-26)/96);j<=floor((y+h+26)/96);j++){
-   const k=i+j*100;if(!spatial.has(k))spatial.set(k,[]);spatial.get(k).push(b)
+   const k=i+j*180;if(!spatial.has(k))spatial.set(k,[]);spatial.get(k).push(b)
   }
  obstruct(terrain,x,y,w,h,7);if(!floorNow)obstruct(motorGrid,x,y,w,h,22)
 }
 function fits(x,y,r=7){
- if(x<r||x>WX-r||y<r||y>WY-r)return false;
- const a=spatial.get(floor(x/96)+floor(y/96)*100);
+ if(x<west+r||x>east-r||y<north+r||y>south-r)return false;
+ if(!floorNow&&airReady&&r>=6&&!groundClear(x,y,r))return false;
+ const a=spatial.get(floor(x/96)+floor(y/96)*180);
  if(a)for(const b of a)if(x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r)return false;
  return true
 }
@@ -60,6 +62,7 @@ function move(p,dx,dy,r=7){
  if(!p.hp||rail||car||(p.x===x&&p.y===y))return;
  const u=p.x,v=p.y;
  if(p===hero){
+  if(!floorNow&&ports.some(p=>!p.flyby&&near(hero,p,1100)))for(const n of [...avFolks,...avContacts])if(!n.hide)slidePast(p,n);
   for(const group of [people,enemies])for(const q of group)if(q.hp>0)slidePast(p,q)
  }else slidePast(p,hero);
  if(p.x===u&&p.y===v)return;
@@ -72,7 +75,7 @@ function clearLine(a,b,r=0){
  const dx=b.x-a.x||.00001,dy=b.y-a.y||.00001;
  const steps=Math.ceil(max(abs(dx),abs(dy))/28);
  for(let j=0;j<=steps;j++){
-  const bin=spatial.get(floor((a.x+dx*j/steps)/96)+floor((a.y+dy*j/steps)/96)*100);
+  const bin=spatial.get(floor((a.x+dx*j/steps)/96)+floor((a.y+dy*j/steps)/96)*180);
   if(!bin)continue;
   for(const o of bin){
    const x=(o.x-r-a.x)/dx,u=(o.x+o.w+r-a.x)/dx,y=(o.y-r-a.y)/dy,v=(o.y+o.h+r-a.y)/dy;
@@ -84,9 +87,9 @@ function clearLine(a,b,r=0){
 // Shared navigation field. Reuse queues to avoid allocations on crowded streets.
 const prev=new Int32Array(terrain.length),queue=new Int32Array(terrain.length),seen=new Int32Array(terrain.length);
 let search=0;
-function cellPoint(n){return {x:n%cols*grid+5,y:floor(n/cols)*grid+5}}
+function cellPoint(n){return {x:west+n%cols*grid+5,y:north+floor(n/cols)*grid+5}}
 function nodeAt(p,field,r){
- const m=floor(p.x/grid)+cols*floor(p.y/grid);
+ const m=floor((p.x-west)/grid)+cols*floor((p.y-north)/grid);
  for(let d=0;d<6;d++)for(let y=-d;y<=d;y++)for(let x=-d;x<=d;x++){
   const k=m+x+y*cols;
   if(!field[k]&&clearLine(p,cellPoint(k),r))return k
@@ -98,6 +101,7 @@ function route(a,b,limit=terrain.length,driving=false){
  if(clearLine(a,b,r))return [b];
  let start=nodeAt(a,field,r),end=nodeAt(b,field,r);
  if(start<0||end<0)return [];
+ if(limit>10000)return longRoute(a,b,field,r,start,end);
  let tail=1;queue[0]=start;seen[start]=++search;
  for(let h=0;h<tail&&h<limit;h++){
   let k=queue[h];
@@ -133,7 +137,8 @@ function ministry(){
 function buildCity(){
  if(zones.length)return;
  maps.push(ministry());
- solid(0,0,WX,10);solid(0,WY-10,WX,10);solid(0,0,10,WY);solid(WX-10,0,10,WY);
+ solid(west,north,east-west,14);solid(west,south-14,east-west,14);
+ solid(west,north,14,south-north);solid(east-14,north,14,south-north);
  for(let i=0;i<9;i++){
   const [col,row]=positions[i],x=col*DX,y=row*DY,m=maps[i],pos=[268,64,391,478,209,255,164,245,219][i];
   const sx=x+664,sy=y+(i===1?204:clamp(400-pos,108,596-m.h));

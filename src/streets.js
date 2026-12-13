@@ -167,10 +167,6 @@ function districtTile(z){
  c.restore();
  const l=z.site;
  rect(l.x-5,l.y-5,l.w+10,l.h+10,ink);
- if(x===0)tube(x+3,y,4,DY,pink);
- if(x+DX===WX)tube(WX-8,y,4,DY,pink);
- if(y===0)tube(x,y+3,DX,4,pink);
- if(y+DY===WY)tube(x,WY-8,DX,4,pink);
  c=old
 }
 function pedSprite(p){

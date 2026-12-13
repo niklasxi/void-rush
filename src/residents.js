@@ -6,7 +6,7 @@ function resident(p){
  return p
 }
 function speak(n,word,time=.92){
- n.word=word;n.voice=time;
+ n.word=word;n.voice=time;voices.react(n,word);
  if(n.station!=null)affectedRiders.add(n)
 }
 function frighten(n,source,time){
@@ -37,7 +37,7 @@ function hitResident(n,a,how){
  const transit=n.station!=null;
  if(n.down||!!rail!==transit||mode!=='play')return;
  n.hp=max(0,n.hp-(how==='shot'||how==='car'?2:1));
- const call=n.i!=null||n.cell!=null;
+ const call=n.i!=null||n.cell!=null||!!n.regional||n.errand!=null||n.witness!=null;
  n.flinch=.2;n.a=a+Math.PI;n.umbrella=false;n.reply=0;
  if(!call&&!transit){
   for(let j=0;j<5;j++)move(n,cos(a)*2,sin(a)*2,6)
@@ -86,7 +86,7 @@ function advanceResident(n,dt,distant){
   for(const k of residentTimers)if(n[k]>0)n[k]=max(0,n[k]-dt);
   if(n.flinch>0||distant&&n.i!=null)return;
   if(n.cell!=null){n.a=near(hero,n,52)?angle(n,hero):angle(n,{x:238,y:139});return}
-  const anchored=n.i!=null;
+  const anchored=n.i!=null||!!n.regional||n.errand!=null||n.witness!=null;
   if(!distant&&n.reply>0&&!car&&near(n,hero,85)&&clearLine(n,hero,5)){
    n.a=angle(n,hero);
    if(near(n,hero,25)){
@@ -155,5 +155,7 @@ function drawResident(n,local=true){
  if(n.shove>0)line(n.x,n.y,n.x+cos(n.a)*19,n.y+sin(n.a)*19,gold,2);
  if(n.voice>0)floatingMark(n,n.word,n.reply?pink:gold);
  else if(n.fear>0&&n.i==null)label('!',n.x,n.y-21,1.15,gold,'center');
+ else if(offersWork(n)&&near(hero,n,91))floatingMark(n,'WORK ?',aqua);
+ else if(n.errand!=null&&caseStage(caseBook[n.errand])<=3&&near(hero,n,139))floatingMark(n,n.name+'  ?',aqua);
  else if(n.station==null&&n.i==null&&n.cell==null&&!touchMode&&!car&&near(n,{x:ptr.x/2.5+cam.x,y:ptr.y/2.5+cam.y},12))floatingMark(n,n.name,white)
 }

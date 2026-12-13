@@ -1,28 +1,34 @@
 // The last eight pirate broadcasters. Each has a story and an optional delivery.
 const contacts=[
- ['NIX','Voss cut the feed when my sister read the names. Take Ember Bar to put her back on air. Looking for our people? Listen for 89.9 at Redline.','A spare microphone for Sol. He dropped his on the tracks.','I heard her laugh over the speakers. I forgot what that sounded like.'],
- ['SOL','They call it the Ghost Depot. Half the missing people clocked in there that night. Their shift records are still on the transmitter.','These are the names from the night shift. Get them to Uma.','We read every name twice. People came out on the balconies to answer.'],
- ['UMA','Club Ion used to shake the apartment upstairs. Now they use the booth to loop speeches by Voss. Give us one song of our own.','Miro left me the only copy of his first record. Take it back to him.','We turned the speakers to the street. Nobody has gone home.'],
- ['MIRO','The Spire sends the curfew tone to every home in Veyra. Go east, then around to the south door. Let the morning crew sleep in.','I found a packet of seeds under the console. Eve will know what to do.','No siren. Just a hundred little alarm clocks going off at different times.'],
- ['EVE','The Directorate froze our food accounts for striking. The bazaar relay holds a copy of every ration card in the city.','This insulin needs to reach Fen with the next train.','Nobody showed a card at the stalls today. We ran out of bowls.'],
- ['FEN','The old canal archive holds the footage of the first arrests. My father was holding the camera. The patrol took him too.','Deliver this roll of film to Kit. He has a projector in the hall.','For ten seconds at the end he turns the camera on himself. I keep rewinding it.'],
- ['KIT','The union voted against the curfew. Voss sent the Wardens to close the hall. They never found the radio behind the stage.','A box of blank ballots. Take it to Yara in Halo.','The machinists are back. The first thing they built was a dance floor.'],
- ['YARA','Voss broadcasts his face across the plaza every minute. Replace it with the faces he made disappear.','Take the original curfew decree to Nix. The signature is a forgery.','The whole square has gone quiet. People keep pointing at the screen.']
+ ['NIX',"My sister was reading the names when Voss cut the feed. Get Ember Bar back on air. Our people are at Redline. Listen for 89.9.","Hey, could you get this mic to Sol? His fell on the tracks.",'I heard her laugh over the speakers. I forgot what that sounded like.'],
+ ['SOL',"Half the people on that list worked at Ghost Depot. Their shift records are still on the transmitter.","Can you get these names to Uma? It's the night shift.",'We read every name twice. People came out on the balconies to answer.'],
+ ['UMA',"I used to feel Club Ion through my floor. Now it's Voss on a loop. Give us one song of our own.","This is Miro's first record. Only copy. Get it back to him, yeah?",'We turned the speakers to the street. Nobody has gone home.'],
+ ['MIRO',"That curfew tone in every flat? Comes from the Spire. Head east. Use the south door.","Found these seeds under the console. Would you take them to Eve?",'No siren. Just a hundred little alarm clocks going off at different times.'],
+ ['EVE',"We went on strike. They froze our food accounts. The bazaar relay's got a copy of every ration card.","Fen needs this insulin. Can you catch the next train?",'Nobody showed a card at the stalls today. We ran out of bowls.'],
+ ['FEN',"My dad filmed the first arrests. They took him too. The footage is still at the canal archive.","Take this film to Kit, would you? He's got a projector.",'For ten seconds at the end he turns the camera on himself. I keep rewinding it.'],
+ ['KIT',"We voted against the curfew. Voss shut the hall. They missed the radio behind the stage, though.","These are blank ballots. Yara needs them over in Halo.",'The machinists are back. The first thing they built was a dance floor.'],
+ ['YARA',"Every minute, his face fills that plaza. Put the missing people up there instead.","Get this decree to Nix. Somebody forged the signature.",'The whole square has gone quiet. People keep pointing at the screen.']
 ];
-const rumors=['The U1 circles the city. Stay aboard and it will bring you right back here.','They tore up the last bus route. I use the yellow cars by the station.','I used to take this street home with my eyes shut. Now every sign is his face.','Check the alleys south of the avenue. Someone hid a tape in each district.','The Wardens leave the underground alone. Even they need a ride home.','I never knew how loud the rain was until they cut the music.','The little blue shops near the stairs have supplies. Tell them Nix sent you.','The Ministry is right in the middle. You have to get there by road.'];
+const rumors=["Wrong train? Just stay on. The U1 goes all the way around.","They cut the last bus. See those yellow cars by the station? That's how I get home.","I used to know this street by the shop signs. Now it's just his face.","Try the alleys south of the avenue. Word is, there's a tape in every district.","Down here, the Wardens leave you alone. Guess they've gotta get home too.","Funny. I never heard the rain till they cut the music.","Need supplies? Little blue shop by the stairs. Tell 'em Nix sent you.","The Ministry? Right in the middle of town. You'll have to take the road."];
 const coats=['#22bfb9','#658ef5','#fe8f58','#e472e9','#acdb6c','#81b6e4','#bf8cff','#ff7e99'];
 const handles=['RIO','VIKA','CY','KOU','RUE','DAX','ELI','SIA','SOREN','IX','LIN','ASH','ORI','KAI','TEO','PAX'];
 let talk=null,banner='',bannerTime=0,lastZone=-1,notice='',noticeTime=0;
 let beforeAxiom=0;
 function cityMixTrack(){
+ if(av)return av.song>=0?av.song:28;
  if(rail||!hero)return 0;
  const z=tileAt(hero);
+ if(z.i>=9)return z.song;
  if(z.i===8)return run.won?0:sperrkreis;
  return car||activeSite?z.i+1:0
 }
 // Let the intro build on the approach. Crossing the Ministry gate or switching
 // cars should not restart it. A manually selected track always takes priority.
 function districtMusic(z){
+ if(z.i>=9||lastZone>=9){
+  if(!radioLock)deck.play(cityMixTrack());
+  return
+ }
  if(z.i===8){
   beforeAxiom=radioLock||deck.id===sperrkreis?0:deck.id;
   if(!radioLock&&!run.won)deck.play(sperrkreis)
@@ -48,18 +54,22 @@ function populate(z,g){
  }
  for(let k=0;k<4;k++){
   const v=(k%2?1:-1);
-  traffic.push({x:x+[144,324,930,1325][k],y:y+700+v*22,a:v>0?0:Math.PI,vx:v*(70+R()*33),vy:0,color:coats[(i+k)%8]});
+  traffic.push({x:x+[144,324,930,1325][k],y:y+700+v*(y===DY?34:22),a:v>0?0:Math.PI,vx:v*(70+R()*33),vy:0,color:coats[(i+k)%8]});
   traffic.push({x:x+480-v*22,y:y+[170,344,921,1105][k],a:v*Math.PI/2,vy:v*(74+R()*35),vx:0,color:coats[(i+k+4)%8]})
  }
  if(!free(z))staffDistrict(z)
 }
 function talkTo(p){
  const z=p.station!=null?zones[p.station]:tileAt(p),i=p.i;
- const done=(msg,options=[])=>{mode='talk';choice=0;talk={p,msg,options:[...options,['LEAVE',()=>{}]]};clearInput();deck.dim(true);deck.fx('tap')};
+ const done=(msg,options=[])=>{mode='talk';choice=0;talk={p,msg,options:[...options,['LEAVE',()=>{}]]};clearInput();deck.dim(true)};
  if(p.cell!=null)return p.cell===3?quartermaster(done):briefCell(p.cell,done);
+ if(p.errand!=null)return streetTalk(caseBook[p.errand]);
+ if(p.regional)return regionalTalk(p);
+ if(offersWork(p))return done(localVoices(p,z)||'I could use a hand with a job.',[['ASK ABOUT WORK',()=>orderOffer(p)],['DIRECTIONS',()=>streetNotes()]]);
+ if(p.station===8)return done('We stop right under VEX. The west counter sells passes for Lumen and Frost. I always take the window seat.',[['MARK CHECK IN',()=>track(vexStops()[1])]]);
  if(p.station!=null){
   if(onJob(2)&&p===commuters(2)[0]){
-   return done('I saw them load the radio crew onto the midnight train. They were still alive. I recorded everything. Will you take this to Sena?',
+   return done("I saw them put the radio crew on the midnight train. They were alive. I got it all on tape. Can you take this to Sena?",
     [['TAKE RECORDING',()=>reportReady(2)]])
   }
   return done(p.story||rumors[p.line],[
@@ -67,6 +77,7 @@ function talkTo(p){
    ['MARK '+z.m.title,()=>track({point:z.gate,text:z.m.title})]
   ])
  }
+ if(i==null&&z.i>=9)return done(p.story||rumors[p.line],[["MARK VEX",()=>track(vexStops()[0])]]);
  if(i==null){
   const area=z.stop?z:zones[nearestStop(floorNow?.b.door||p).i];
   return done(localVoices(p,z),[
@@ -78,7 +89,7 @@ function talkTo(p){
  const actions=[];
  const accepted=!!(run.picked&b);
  if(run.picked&1<<prev)actions.push(['DELIVER  +60 CR',()=>{
-  run.picked&=~(1<<prev);run.sent|=1<<prev;run.credits+=60;clearDestination(p);announce('DELIVERED   /   +60 CR');deck.fx('clear')
+  run.picked&=~(1<<prev);run.sent|=1<<prev;run.credits+=60;clearDestination(p);finishJob('COURIER TO '+z.name,60,'DELIVERY COMPLETE')
  }]);
  if(!free(z))actions.push(['MARK '+z.m.title,()=>{track({point:z.gate,text:z.m.title})}]);
  if(!(run.sent&b))actions.push([(accepted?'TRACK ':'COURIER TO ')+dest.name,()=>{
@@ -103,22 +114,25 @@ function transmit(z){
   run.won=true;pin=lastPin=focus=null;gps=[];radioLock=false;deck.play(0);mode='victory';choice=0;clearInput()
  }else{
   run.open|=1<<z.i;run.credits+=100;hero.hp=hero.maxHp;saveStop(z.i);
-  announce(z.name+' IS FREE   /   +100 CR',4);
+  finishJob(z.name+' IS FREE',100,'DISTRICT LIBERATED');
   if(!radioLock)deck.play(run.open===255?0:9);
   if(run.open===255){notify('THE MINISTRY IS EXPOSED   /   REACH AXIOM',6)}
  }
  for(const e of enemies)if(e.patrol&&(e.area===z||run.won))e.hp=0;
- reclaim(z);heat=0;shots=[];guidance=0;deck.fx('clear');save()
+ reclaim(z);heat=0;shots=[];guidance=0;if(z.i===8)deck.fx('clear');save()
 }
 function defeated(e){
  alarm(hero,1);run.credits+=e.patrol?2:5;
  if(floorNow&&e.tenant&&!enemies.some(o=>o.hp>0)){
-  (run.secured??=[]).push(floorNow.id);notify('FLOOR CLEAR')
+  (run.secured??=[]).push(floorNow.id);stepDone(floorNow.b.title,(floorNow.index+1)+'F','FLOOR CLEAR')
  }
  if(e.zone){
-  if(e.director){announce('VOSS HAS FALLEN');deck.fx('clear')}
+  if(e.director)finishJob('VOSS HAS FALLEN','AXIOM','DIRECTOR DEFEATED')
   run.defeated.push(e.id);
-  if(ready(e.zone)){deck.fx('ok');notify('RELAY EXPOSED   /   E TO BROADCAST');guidance=0}
+  if(ready(e.zone)){
+   if(!e.director)stepDone(e.zone.m.title,'RELAY EXPOSED','SITE CLEAR');
+   notify('RELAY EXPOSED   /   E TO BROADCAST');guidance=0
+  }
  }
  save()
 }
@@ -136,19 +150,28 @@ function enterCar(v){
  deck.fx('swap');if(!radioLock)deck.play(cityMixTrack());notify('WASD DRIVE   /   SPACE BRAKE   /   E EXIT')
 }
 function actions(){
+ if(av)return avAct();
  if(rail)return null;
+ if(!floorNow&&airReady){const gate=airAccess();if(gate)return gate}
  if(car)return {text:'EXIT CAR',act:leaveCar};
+ const parcel=deliveryAction();if(parcel)return parcel;
+ if(floorNow){const errand=storyAction();if(errand)return errand}
  const z=tileAt(hero),p=hero;
  const use=(text,act)=>({text,act});
+ if(!floorNow){
+  const special=regionalAction();
+  if(special)return special;
+ }
  const access=buildingAction();if(access)return access;
- if(!floorNow&&!free(z)&&near(p,z.goal,32)&&clearLine(p,z.goal))return use('BROADCAST',()=>transmit(z));
- if(!floorNow&&z.stop){
+ if(!floorNow&&z.i<9&&!free(z)&&near(p,z.goal,32)&&clearLine(p,z.goal))return use('BROADCAST',()=>transmit(z));
+ if(!floorNow&&z.i<9&&z.stop){
   if(near(p,z.contact,41)&&clearLine(p,z.contact))return residentAction(z.contact);
   if(abs(p.x-z.stop.x)<59&&p.y-z.stop.y>=-51&&p.y-z.stop.y<=20)return use('U1  /  PLATFORM',()=>enterStation(z.stop));
   if(!(run.tapes&1<<z.i)&&near(p,z.tape,37))return use('RECOVER TAPE',()=>{
-   run.tapes|=1<<z.i;run.credits+=40;deck.play(z.i+1);announce(tracks[z.i+1].name+'   /   +40 CR');save();clearDestination(z.tape)
+   run.tapes|=1<<z.i;run.credits+=40;deck.play(z.i+1);stepDone(tracks[z.i+1].name,40,'TAPE RECOVERED');save();clearDestination(z.tape)
   })
  }
+ if(!floorNow){const errand=storyAction();if(errand)return errand}
  const d=getDrop();
  if(d)return use('SWAP  /  '+gear[d.w].name+' '+d.n,swap);
  const v=nearbyAuto();
@@ -160,6 +183,7 @@ function actions(){
 }
 function interact(){
  if(mode!=='play'||doorMove)return;
+ if(av)return avAct()?.act();
  if(rail)return railAction();
  const a=actions();
  if(a)a.act();else notify('MOVE CLOSER TO INTERACT',1.25)
@@ -181,7 +205,7 @@ function toggleRoute(){
 function updateGPS(){
  guidance=.32;if(rail||floorNow){focus=null;gps=[];return}
  const z=tileAt(hero);
- if(pin&&near(hero,pin.point,23)){pin=null;lastPin=null}
+ if(pin&&!pin.job&&near(hero,pin.point,car?38:23)){pin=null;lastPin=null}
  // Navigation is opt-in. The radar and objective header take over indoors.
  focus=activeSite?null:pin;
  gps=[];
@@ -189,12 +213,16 @@ function updateGPS(){
   const dest=tileAt(focus.point);
   let stop=focus.point;
   if(car){
-   if(stop===dest.gate||inside(stop,dest.site,12)){
+   if(dest.i>=9){
+    if(stop===dest.stop)stop=taxiBay;
+    for(const q of ports.slice(1,4))if(near(stop,{x:q.x,y:q.y+239},48))stop={x:q.x-129,y:q.y+309};
+    if(inside(stop,terminalBox,4))stop=taxiBay
+   }else if(stop===dest.gate||inside(stop,dest.site,12)){
     stop={x:dest.gate.x-(dest.i===3?0:52),y:dest.gate.y+(dest.i===3?50:0)}
    }else if(stop===dest.stop)stop={x:dest.stop.x,y:dest.stop.y-39};
    else if(stop===dest.shop)stop={x:dest.shop.x,y:dest.shop.y+31}
   }
-  gps=route(hero,stop,terrain.length,!!car);
+  gps=navigate(hero,stop,!!car);
   if(stop!==focus.point)gps.push(focus.point)
  }
  if(focus&&!gps.length)gps=[focus.point]
@@ -212,14 +240,17 @@ function moveCamera(dt){
   cam.x+=(center(hero.x+u*.48,vw,floorNow.w)-cam.x)*k;
   cam.y+=((floorNow.hideout?(floorNow.h-vh)*.5:center(hero.y+v*.48,vh,floorNow.h))-cam.y)*k;return
  }
- cam.x+=(clamp(hero.x+u-vw/2,-22,WX-vw+22)-cam.x)*k;
- cam.y+=(clamp(hero.y+v-vh/2,-22,WY-vh+22)-cam.y)*k
+ cam.x+=(clamp(hero.x+u-vw/2,west-22,east-vw+22)-cam.x)*k;
+ cam.y+=(clamp(hero.y+v-vh/2,north-22,south-vh+22)-cam.y)*k
 }
 function update(dt){
  delay=max(0,delay-dt);
  if(mode==='dead'){animateFx(dt);return}
  if(mode!=='play')return;
  lineTime+=dt;elapsed+=dt;transition=max(0,transition-dt);bannerTime-=dt;noticeTime-=dt;
+ tickCompletion(dt);
+ airportTick(dt);
+ if(av){avStep(dt);return}
  if(doorMove){crossDoor(dt);return}
  streetLife(dt);tickRiders(dt);
  if(rail){stepTrain(dt);return}
@@ -230,7 +261,7 @@ function update(dt){
  const z=tileAt(hero),site=place(hero);
  if(z.i!==lastZone){
   districtMusic(z);
-  lastZone=z.i;if(z.stop)saveStop(z.i);
+  lastZone=z.i;if(z.stop&&(z.i<9||near(hero,z.stop,630)))saveStop(z.stop.i);
   if(!z.stop||dist(hero,z.stop)>130)announce(z.name,1.8);
   guidance=0
  }
@@ -292,6 +323,6 @@ function localVoices(n,z){
   'I always thought that screen would look good with the lights off.',
   'I never thought I would get to walk through this door.'
  ][n.local.i];
- if(free(z))return 'The loudspeakers play real voices now. My neighbors have started leaving their windows open.';
+ if(free(z))return "My neighbors leave their windows open now. They want to hear who's on the radio.";
  return rumors[n.line]
 }
