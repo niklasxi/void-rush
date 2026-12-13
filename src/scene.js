@@ -81,7 +81,8 @@ function detail(z){
 function drawImpacts(){
  for(let b of shots){
   const u=b.x,v=b.y,col=b.enemy?'#ff2050':gold;
-  line(u,v,u-b.vx*.028,v-b.vy*.028,col,2);circ(u,v,b.enemy?3:1.55,white);glow(u,v,9,col,.6)
+  const tail=b.enemy?.026:.018;
+  line(u,v,u-b.vx*tail,v-b.vy*tail,col,2);circ(u,v,b.enemy?3:1.55,white);glow(u,v,9,col,.6)
  }
  for(let e of fx)rect(e.x,e.y,e.size,e.size,e.col);
 }

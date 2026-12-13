@@ -38,4 +38,10 @@ const maps=[
  foes:[[255,407,0],[513,402,0],[125,353,1],[46,389,2],[610,394,0],[702,354,1],[99,225,2,102,286],[662,236,2],[248,298,1],[514,282,1],[389,313,0,381,215],[377,189,2],[107,127,0,102,31],[164,24,1],[657,112,1],[598,137,0],[271,113,2],[484,119,0],[331,49,1],[428,47,2]],
  loot:[[417,395,3],[30,294,2],[729,292,3],[320,193,2],[261,198,3],[498,191,1]]}
 ];
-const gear=[{name:'BLADE',max:0,rate:.24},{name:'VOLT',max:8,rate:.19},{name:'ECHO',max:4,rate:.46},{name:'STORM',max:17,rate:.091}];
+// Attack intervals in seconds. Power applies only to Wardens, never bystanders.
+const gear=[
+ {name:'BLADE',max:0,rate:.165,power:2},
+ {name:'VOLT',max:8,rate:.125,power:2,speed:816,range:810,sound:'fire'},
+ {name:'ECHO',max:4,rate:.31,power:2,speed:744,range:252,sound:'blast'},
+ {name:'STORM',max:17,rate:.065,power:1,speed:864,range:810,sound:'storm'}
+];

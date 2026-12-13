@@ -95,6 +95,12 @@ function slashbar(x,y,w,h,col){
 function btn(x,y,w,h,act,index=-1){buttons.push({x,y,w,h,act,index})}
 function hit(x,y){return buttons.findLast(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)}
 
+// VEX seats are inside solid benches. Listen from the facing edge of the
+// bench so it does not silence its occupant or hide the walls beyond it.
+function audiblePath(n,listener){
+ if(!n.bench)return clearLine(n,listener);
+ return clearLine({x:n.x,y:n.y+(listener.y>n.y?14:-14)},listener)
+}
 // The same loops run under exploration and speech. All gains feed the effects
 // slider. Dialogue cues only change perspective, never restart an ambience.
 const spaces=(()=>{
@@ -119,7 +125,8 @@ const spaces=(()=>{
    if(z==='express'){a.car=.139;a.rails=.242}
    if(z==='apron'){a.apron=.226;if(data.rain)a.rain=.094*airWeather(av?.p||hero)}
    if(z==='sky')a.apron=.15;
-   if(data.voices&&['terminal','cabin','express'].includes(z))a.crowd=.077*min(1,data.voices/8);
+   if(data.voices&&['terminal','cabin','express'].includes(z)&&
+      !(z==='terminal'&&(heat||avFolks.some(p=>p.startledUntil>elapsed))))a.crowd=.077*min(1,data.voices/8);
    return a
   }
   const here=place(),chat=mode==='talk',a={};
@@ -145,9 +152,14 @@ const spaces=(()=>{
    }
   }
   // Murmurs only in an actual crowd, never a solitary conversation.
-  if(data.voices&&!heat&&(rail?localRiders():people).some(p=>
-    p!==talk?.p&&!p.down&&(!rail||rail.aboard===(p.y>205))&&near(p,hero,151))){
-   a.crowd=(rail?.126:here==='street'?.098:.051)*min(1,data.voices/8)
+  if(data.voices&&!heat){
+   let count=0;
+   for(const p of rail?localRiders():people){
+    if(p===talk?.p||p.down||p.fear||!near(p,hero,151))continue;
+    if(rail?rail.aboard!==(p.y>205):!clearLine(hero,p))continue;
+    if(++count===6)break
+   }
+   if(count>1)a.crowd=(rail?.126:here==='street'?.098:.051)*min(1,data.voices/8)*(.4+count*.1)
   }
   if(!chat)for(const key in a)a[key]*=.53;
   return a
@@ -366,15 +378,29 @@ const deck=(()=>{
    case 'tap':v(560,890,.09,.12,'square');break;
    case 'ok':v(440,440,.17,.19,'triangle');v(880,880,.33,.2,'triangle',.064);break;
    case 'swap':v(980,320,.1,.18,'square');v(1210,680,.08,.18,'triangle',.07);hiss(5000,.085,.4);break;
-   case 'warn':v(810,1190,.17,.18,'square');break;
-   case 'fire':case 'blast':case 'foe':
-    v(type==='foe'?360:200,35,.23,.7,'triangle');hiss(type==='foe'?1100:2250,.22,.93);hiss(480,.29,.88);
-    if(type==='blast'){hiss(850,.44,1.5);v(132,28,.46,.74)}break;
+   case 'warn':
+    v(1180,940,.155,.19,'triangle');v(1540,1330,.11,.099,'triangle',.036);
+    hiss(2760,.126,.19);break;
+   case 'foe':
+    v(360,35,.21,.53,'triangle');air(fxBus,t,1390,.21,.74,'bandpass',.8,.019);hiss(480,.23,.65);break;
+   case 'fire':case 'storm':case 'blast':{
+    const rapid=type==='storm',heavy=type==='blast';
+    const pitch=rand(.95,1.05),snap=rapid?.012:heavy?.029:.019;
+    // Keep a bright attack above the score, with a shorter decay on STORM.
+    air(fxBus,t,(rapid?3900:heavy?2400:3200)*pitch,snap*5,.84,'bandpass',.82,snap);
+    air(fxBus,t+.004,rapid?1240:heavy?590:890,snap*10,heavy?1.31:.87,'bandpass',.66,snap*1.6);
+    v((rapid?335:heavy?174:266)*pitch,44,snap*10,.69,'triangle');
+    v(rapid?148:heavy?92:115,38,snap*10,heavy?.76:.47,'sine',.009);
+    // A passing electronic overtone and a late, darker room reflection.
+    v((rapid?1720:heavy?660:2110)*pitch,rapid?410:193,snap*7,.158,'sine',.003);
+    air(fxBus,t+(rail?.028:floorNow?.042:.081),heavy?535:927,heavy?.53:.31,rapid?.20:.37,'bandpass',.67,.031);
+    break
+   }
    case 'door':v(70,32,.43,.13,'triangle');hiss(580,.41,.19);v(126,52,.21,.08,'sine',.34);air(fxBus,t+.32,970,.38,.14,'bandpass');break;
    case 'crash':v(136,23,.39,.45,'triangle');hiss(260,.31,.8);hiss(2600,.17,.31);break;
    case 'rush':hiss(900,.34,.62);v(175,960,.25,.24,'triangle');break;
-   case 'cut':hiss(1720,.15,.65);v(280,70,.15,.32,'triangle');break;
-   case 'hit':hiss(275,.3,1.28);v(110,40,.2,.61);for(let i=0;i<5;i++)v(rand(300,820),85,.076,.17,'triangle',.021*i);break;
+   case 'cut':air(fxBus,t,2170,.143,.54,'bandpass',.98,.024);v(356,72,.172,.34,'triangle');v(2410,1270,.203,.087);break;
+   case 'hit':air(fxBus,t,484,.226,1.15,'bandpass',.83,.022);v(125,40,.22,.59);for(let i=0;i<3;i++)v(rand(300,820),85,.076,.16,'triangle',.018*i);break;
    case 'down':v(142,25,1.3,.57,'triangle');v(225,44,.69,.19,'sawtooth');hiss(500,.65,.76);break;
    case 'quest':
     v(138,44,.53,.21);hiss(1960,.16,.042);
@@ -591,7 +617,13 @@ const maps=[
  foes:[[255,407,0],[513,402,0],[125,353,1],[46,389,2],[610,394,0],[702,354,1],[99,225,2,102,286],[662,236,2],[248,298,1],[514,282,1],[389,313,0,381,215],[377,189,2],[107,127,0,102,31],[164,24,1],[657,112,1],[598,137,0],[271,113,2],[484,119,0],[331,49,1],[428,47,2]],
  loot:[[417,395,3],[30,294,2],[729,292,3],[320,193,2],[261,198,3],[498,191,1]]}
 ];
-const gear=[{name:'BLADE',max:0,rate:.24},{name:'VOLT',max:8,rate:.19},{name:'ECHO',max:4,rate:.46},{name:'STORM',max:17,rate:.091}];
+// Attack intervals in seconds. Power applies only to Wardens, never bystanders.
+const gear=[
+ {name:'BLADE',max:0,rate:.165,power:2},
+ {name:'VOLT',max:8,rate:.125,power:2,speed:816,range:810,sound:'fire'},
+ {name:'ECHO',max:4,rate:.31,power:2,speed:744,range:252,sound:'blast'},
+ {name:'STORM',max:17,rate:.065,power:1,speed:864,range:810,sound:'storm'}
+];
 
 // Outdoor districts and the union hall.
 maps.push({
@@ -863,8 +895,8 @@ function freeArm(p,m,shade,base,light){
 }
 function sprite(p,fallen=false){
  const me=p.kind<0,pal=rankColors[p.role]||suits[p.kind+1],[shade,base,light,dark,eye]=pal;
- const relaxed=me&&!fallen&&p.swing<=0&&(doorMove||!p.ammo||(!activeSite&&!floorNow?.hostile&&(!heat||rail)&&p.attack<=0));
- let shot=!fallen&&(me?!relaxed&&p.ammo>0&&p.swing<=0:p.kind===1);
+ const relaxed=me&&!fallen&&p.swing<=0&&(doorMove||(!p.ammo&&p.fire<=0)||(!activeSite&&!floorNow?.hostile&&(!heat||rail)&&p.attack<=0));
+ const shot=!fallen&&(me?!relaxed&&p.swing<=0:p.kind===1);
  c.save();c.translate(round(p.x),round(p.y));c.rotate(p.a);
  if(!fallen){circ(-1,2,11,'#06042186');circ(-4,1,10,'#03031da6')}
  if(p.kind===2||p.role==='bastion')c.scale(1.13,1.13);
@@ -885,10 +917,16 @@ function sprite(p,fallen=false){
    rect(stride+3,m*5-2,1,3,light)
   }
   rect(-7,-9,12,18,ink);rect(-6,-8,9,16,shade);
+  // Follow the flash with a brief kick in both hands, even on the last round.
+  if(shot){
+   c.save();
+   const kick=clamp(p.fire/.085,0,1)**2;
+   c.translate(-round(kick*(me&&p.weapon===2?4:2.5)),0)
+  }
   for(let m of [-1,1]){
    if(relaxed){freeArm(p,m,shade,base,light);continue}
    c.save();c.translate(0,m*8);
-   if(m===1&&p.swing>0)c.rotate(-2+p.swing*12);
+   if(m===1&&p.swing>0)c.rotate(-2+p.swing*(me?15:12));
    else c.rotate(m*(shot?-.42:-.25));
    rect(-5,-4,16,8,ink);rect(-4,-3,11,6,shade);rect(-4,-3,8,5,base);rect(-3,-3,5,1,light);
    if(me||p.kind===2||p.role){rect(0,-3,2,6,dark);rect(-3,-3,1,6,dark)}
@@ -900,6 +938,7 @@ function sprite(p,fallen=false){
    let len=me&&p.weapon===2?14:me&&p.weapon===3?12:9;
    rect(8,-3,len,6,ink);rect(9,-2,len-1,2,'#9394ab');rect(10,0,len-4,2,'#383357');rect(9,-2,3,2,eye);
    if(p.fire>.025){poly([8+len,-4,12+len,-1,22+len,0,13+len,2,8+len,5],gold);rect(len+8,-2,7,4,white)}
+   c.restore()
   }
   if(p.swing>0){
    c.beginPath();c.arc(0,0,28,-1.45,1.5);c.strokeStyle=me?'#a5fff2':'#ffce94';c.lineWidth=2;c.stroke();
@@ -1827,7 +1866,7 @@ function route(a,b,limit=terrain.length,driving=false){
 }
 function shortPath(a,b){return route(a,b,5600)[0]||b}
 function agent(x,y,kind,tx,ty,pace,patrol=false){
- const e={x,y,kind,home:{x,y},dest:tx?{x:tx,y:ty}:null,a:tx?atan2(ty-y,tx-x):rand(0,TAU),hp:kind===2?2:1,walk:0,alert:0,fire:0,attack:0,cd:.22,wind:0,stun:0,notify:0,swing:0,inv:0,pace,patrol};
+ const e={x,y,kind,home:{x,y},dest:tx?{x:tx,y:ty}:null,a:tx?atan2(ty-y,tx-x):rand(0,TAU),hp:kind===2?2:1,walk:0,alert:0,fire:0,attack:0,cd:.14,wind:0,stun:0,notify:0,swing:0,inv:0,pace,patrol};
  enemies.push(e);return e
 }
 function ministry(){
@@ -2095,14 +2134,13 @@ function railSight(a,b){
  return true
 }
 function startleRiders(p){
- let called=false;
+ const fresh=[];
  for(const n of localRiders()){
   if(n===p||n.down||!near(n,p,148)||!railSight(p,n))continue;
-  if(!called&&!n.fear&&!n.voice){
-   speak(n,pick(['RUN!','LOOK OUT!','GET DOWN!']));called=true
-  }
+  if(!n.fear&&!n.voice)fresh.push(n);
   frighten(n,p,rand(1.6,3))
  }
+ voices.panic(fresh,p===hero?null:p)
 }
 function riderHit(n,a){
  affectedRiders.add(n);
@@ -2150,12 +2188,7 @@ function hitRiderTarget(b){
 function stepRailCombat(dt,rush){
  if(rush)closeRiderAttack(true);
  else attackInput(hero);
- for(const b of shots){
-  b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
-  if(!railSpace(b.x,b.y)){b.t=0;sparks(b,4)}
-  else if(hitTarget(b))b.t=0
- }
- shots=shots.filter(b=>b.t>0);
+ stepShots(dt);
  for(const f of fx){
   f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=1-4*dt;f.vy*=1-4*dt
  }
@@ -2402,16 +2435,17 @@ function sparks(p,n=8){
  for(let j=0;j<n;j++)particle(p,random()*TAU,rand(22,146),pick([gold,white,'#ff8151']),rand(.08,.27),rand(.8,2))
 }
 function note(p,str,col=white){floaters.push({x:p.x,y:p.y-14,t:.68,str,col})}
-function damage(p,a,how){
+function damage(p,a,how,power=1){
  if(p.inv>0||p.hp<=0||rail||mode!=='play')return;
- p.hp--;const me=p===hero;
+ const me=p===hero;
+ p.hp=max(0,p.hp-(me?1:power));
  if(p.patrol){alarm(hero,1);p.target={x:hero.x,y:hero.y}}
  splatter(p,a,p.hp<=0);
- shock=max(shock,me?6:3);freeze=max(freeze,me?.056:.034);
+ shock=max(shock,me?6:3);freeze=max(freeze,me?.056:p.hp?.008:.016);
  deck.fx('hit');
  if(p.hp>0){
   if(me){p.inv=1.25;sting=.5}
-  else {p.stun=p.director?.145:p.role?.22:.38;p.wind=p.burst=0;p.alert=3;note(p,p.director?'VOSS':units[p.role]?.name||'BREAK',gold);sparks(p)}
+  else {p.stun=p.director?.11:p.role?.16:.23;p.wind=p.burst=0;p.alert=3;p.target={x:hero.x,y:hero.y};note(p,p.director?'VOSS':units[p.role]?.name||'BREAK',gold);sparks(p)}
   return
  }
  if(bodies.length>160)bodies.shift();bodies.push({x:p.x,y:p.y,a:a+rand(-.45,.45),kind:p.kind,role:p.role,bend:random()>.5?1:-1,slide:how==='RUSH'?188:112,dir:a,spin:rand(-2,2)});
@@ -2427,30 +2461,49 @@ function damage(p,a,how){
  defeated(p);
 }
 function scatter(p,a,enemy){
- let n=enemy?(p.role==='bastion'?3:1):p.weapon===2?6:1;
- for(let j=0;j<n;j++){
-  let ang=a+(n===3?(j-1)*.172:n===6?(j-2.5)*.084:(!enemy&&p.weapon===3?rand(-.048,.048):0));
-  const speed=enemy?(p.role?209:155+(p.pace||0)*9):508;
-  shots.push({x:p.x,y:p.y,a:ang,vx:cos(ang)*speed,vy:sin(ang)*speed,enemy,t:n===6?.47:1.6})
+ const item=enemy?null:gear[p.weapon];
+ const wings=enemy?(p.role==='bastion'?1:0):p.weapon===2?3:0;
+ const speed=enemy?(p.role?244:192+min(8,p.pace||0)*8):item.speed;
+ // Resolve the centre hit first. ECHO's outer hits each chip one point.
+ for(let j=0;j<=wings*2;j++){
+  const offset=j%2?-(j+1)/2:j/2;
+  const ang=a+(wings?offset*(enemy?.172:.073):!enemy&&p.weapon===3?rand(-.038,.038):0);
+  shots.push({x:p.x,y:p.y,a:ang,vx:cos(ang)*speed,vy:sin(ang)*speed,enemy,
+   power:enemy||j?1:item.power,t:enemy?1.4:item.range/speed})
  }
- p.fire=.09;
+ p.fire=enemy?.09:min(.087,item.rate);
  if(!enemy){
-  p.ammo--;p.attack=gear[p.weapon].rate;shock=max(shock,p.weapon===2?2.7:1.25);
+  p.ammo--;p.attack=item.rate;shock=max(shock,p.weapon===2?3.4:p.weapon===3?1.1:1.85);
   if(rail)startleRiders(p);
   else{
    alarm(p,1);scareStreet(p,140);
    for(let e of enemies)if(e.hp>0&&dist(e,p)<(p.weapon===2?135:96)&&!e.alert){e.target={x:p.x,y:p.y};e.alert=1.6}
   }
+ }else if(near(hero,p,295))scareStreet(p,128);
+ deck.fx(enemy?'foe':item.sound)
+}
+// Check short segments even at full speed. Street walls and narrow U1 doors
+// must both stop a shot before it can hit a body on the other side.
+function stepShots(dt){
+ for(const b of shots){
+  const travel=min(b.t,dt);
+  const steps=Math.ceil(max(abs(b.vx),abs(b.vy))*travel/3);
+  for(let i=0;i<steps;i++){
+   b.x+=b.vx*travel/steps;b.y+=b.vy*travel/steps;
+   if(!(rail?railSpace(b.x,b.y):fits(b.x,b.y,.6))){sparks(b,4);b.t=0;break}
+   if(hitTarget(b)){b.t=0;break}
+  }
+  b.t-=dt
  }
- deck.fx(enemy?'foe':n===6?'blast':'fire')
+ shots=shots.filter(b=>b.t>0)
 }
 function strike(){
- hero.swing=.17;hero.attack=.235;deck.fx('cut');
+ hero.swing=.14;hero.attack=gear[0].rate;deck.fx('cut');
  if(rail)return closeRiderAttack(false);
  for(const n of people)if(!n.down&&near(n,hero,36)&&cos(angle(hero,n)-hero.a)>-.08&&clearLine(hero,n))hitResident(n,hero.a,'CUT');
  const v=nearbyAuto();
  if(v&&cos(angle(hero,v)-hero.a)>.05){carHit(v,65,hero);incident(v)}
- for(let p of enemies)if(p.hp>0&&dist(p,hero)<36&&cos(angle(hero,p)-hero.a)>-.08&&clearLine(hero,p))damage(p,hero.a,'CUT')
+ for(let p of enemies)if(p.hp>0&&dist(p,hero)<36&&cos(angle(hero,p)-hero.a)>-.08&&clearLine(hero,p))damage(p,hero.a,'CUT',gear[0].power)
 }
 function getDrop(){
  let best=null,dd=25;
@@ -2465,7 +2518,7 @@ function swap(){
  const d=getDrop();if(!d)return;
  drops.splice(drops.indexOf(d),1);
  if(hero.ammo)drops.push({x:hero.x,y:hero.y,w:hero.weapon,n:hero.ammo});
- hero.weapon=d.w;hero.ammo=d.n;hero.attack=.08;deck.fx('swap');note(hero,gear[d.w].name,aqua)
+ hero.weapon=d.w;hero.ammo=d.n;hero.attack=.042;deck.fx('swap');note(hero,gear[d.w].name,aqua)
 }
 function vec(){
  let x=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),y=+(keys.KeyS||keys.ArrowDown||0)-(keys.KeyW||keys.ArrowUp||0);
@@ -2540,11 +2593,11 @@ function guard(e,dt){
  const visible=d<(e.alert?224:unit?unit.reach:ranged?169:125)&&clearLine(e,hero);
  if(e.burst>0){
   e.follow-=dt;
-  if(e.follow<=0){scatter(e,e.lock,true);e.burst--;e.follow=.114}
+  if(e.follow<=0){scatter(e,e.lock,true);e.burst--;e.follow=.095}
   return
  }
  if(visible){
-  if(!e.alert){e.notify=.48;e.cd=max(.26,e.cd)}
+  if(!e.alert){e.notify=.36;e.cd=max(.14,e.cd);e.route=0}
   e.alert=2.2;e.target={x:hero.x,y:hero.y};e.a=a
  }else e.alert=max(0,e.alert-dt);
  if(e.patrol){
@@ -2555,26 +2608,26 @@ function guard(e,dt){
   e.wind-=dt;
   if(e.wind<=0){
    if(ranged)discharge(e);
-   else {e.swing=.17;e.attack=.57;if(d<26&&visible)hurt(a,'CUT')}
+   else {e.swing=.17;e.attack=.43;if(d<26&&visible)hurt(a,'CUT')}
   }
   return
  }
  if(visible&&e.cd<=0&&e.attack<=0&&(ranged||d<21)){
-  e.wind=unit?unit.charge:ranged?.50-(e.pace||0)*.04:.138;e.lock=a;
+  e.wind=unit?unit.charge:ranged?max(.22,.37-(e.pace||0)*.023):.11;e.lock=a;
   if(ranged)deck.fx('warn');return
  }
  let target=e.alert?e.target:e.dest;
- if(!target||visible&&((ranged&&d<105)||d<15)||e.notify>.25)return;
+ if(!target||visible&&((ranged&&d<86)||d<15))return;
  if(dist(e,target)<3){
   if(!e.alert){const tmp=e.dest;e.dest=e.home;e.home=tmp}
   return
  }
  e.route=(e.route||0)-dt;
  if(e.route<=0||!e.next||dist(e,e.next)<2){
-  e.route=.135;e.next=shortPath(e,target);
+  e.route=.10;e.next=shortPath(e,target);
  }
  const dir=angle(e,e.next);if(!visible)e.a=dir;
- const sp=(e.alert?(unit?unit.speed:e.kind===0?64+(e.pace||0)*5:e.director?99:e.kind===2?55:e.patrol?61:39):21)*dt;
+ const sp=(e.alert?chaseSpeed(e):28)*dt;
  let dx=cos(dir)*sp,dy=sin(dir)*sp;
  for(let o of enemies)if(o!==e&&o.hp>0&&near(o,e,16)){
   let away=angle(o,e);dx+=cos(away)*dt*27;dy+=sin(away)*dt*27
@@ -2946,12 +2999,7 @@ function update(dt){
   if(e.zone&&e.zone!==activeSite&&!e.alert)continue;
   guard(e,dt)
  }
- for(let b of shots){
-  b.t-=dt;b.x+=dt*b.vx;b.y+=dt*b.vy;
-  if(!fits(b.x,b.y,.6)){sparks(b,4);b.t=0;continue}
-  if(hitTarget(b))b.t=0;
- }
- shots=shots.filter(b=>b.t>0);
+ stepShots(dt);
  if(pools.length>130)pools.splice(0,20);
  if(mode==='play'&&!rail&&!av)mixStep(dt,z);
 
@@ -3005,13 +3053,21 @@ function frighten(n,source,time){
  n.wait=0
 }
 function scareStreet(p,r,except=null){
- let called=false;
+ const fresh=[];
  for(const n of people){
   if(n!==except&&!n.down&&near(n,p,r)&&clearLine(n,p)){
+   if(!n.fear&&!n.voice)fresh.push(n);
    frighten(n,p,rand(1.7,3.8));
-   if(!called&&n.voice<=0){speak(n,pick(['RUN!','LOOK OUT!','GET BACK!']));called=true}
   }
  }
+ // Terminal passengers have a timetable of their own. Keep their place in
+ // the queue while they react, without putting them on the street roster.
+ if(atVex()&&inside(p,terminalBox))for(const n of avFolks){
+  if(n.i<10||n.i>=32||n.hide||!near(n,p,r)||!audiblePath(n,p))continue;
+  if(!(n.startledUntil>elapsed))fresh.push(n);
+  n.startledUntil=elapsed+3.1;n.avoid=angle(p,n)
+ }
+ voices.panic(fresh,except)
 }
 function incident(p){
  if(!run.won&&!free(tileAt(p))){
@@ -3038,7 +3094,7 @@ function hitResident(n,a,how){
  }
  if(n.hp){
   n.reply=!transit&&(call||n.look%3===0)?1.9:0;
-  frighten(n,hero,3);speak(n,n.reply?'BACK OFF!':'STOP!');
+  frighten(n,hero,3);
  }else{
   n.down=call?16:30;n.fear=n.voice=0;n.shove=0;
   guidance=0;if(!transit)note(n,'DOWN',pink)
@@ -3115,7 +3171,7 @@ function hitTarget(b){
  for(const p of enemies)if(p.hp>0&&near(p,b,range)&&clearLine(b,p)){target=p;range=dist(p,b)}
  for(const n of people)if(!n.down&&near(n,b,min(range,9))&&clearLine(b,n)){target=n;range=dist(n,b);civilian=true}
  if(!target)return false;
- if(civilian)hitResident(target,b.a,'shot');else damage(target,b.a,'shot');
+ if(civilian)hitResident(target,b.a,'shot');else damage(target,b.a,'shot',b.power);
  return true
 }
 function drawResident(n,local=true){
@@ -3405,9 +3461,16 @@ function leaveCar(){
 
 // The same two specialist types can be posted at relays or sent out on patrol.
 const units={
- viper:{name:'VIPER',hp:2,pace:3,charge:.35,reload:1.04,speed:71,reach:191,accent:'#ff6849'},
- bastion:{name:'BASTION',hp:3,pace:2,charge:.64,reload:1.46,speed:48,reach:181,accent:'#75baff'}
+ viper:{name:'VIPER',hp:2,pace:3,charge:.29,reload:.84,speed:124,reach:191,accent:'#ff6849'},
+ bastion:{name:'BASTION',hp:3,pace:2,charge:.49,reload:1.13,speed:83,reach:181,accent:'#75baff'}
 };
+function chaseSpeed(e){
+ if(e.role)return units[e.role].speed;
+ if(e.director)return 141;
+ if(e.kind===0)return 108+min(8,e.pace||0)*4;
+ if(e.kind===2)return 93;
+ return e.patrol?107:84
+}
 function specialize(e,role){
  const u=units[role];
  Object.assign(e,{kind:1,role,hp:u.hp,pace:u.pace,burst:0});
@@ -3463,7 +3526,7 @@ function walkBeat(e,dt){
   aim=e.next
  }
  e.a=angle(e,aim);
- const pace=(e.role==='viper'?43:e.role==='bastion'?30:36)*dt,x=e.x,y=e.y;
+ const pace=(e.role==='viper'?54:e.role==='bastion'?38:46)*dt,x=e.x,y=e.y;
  move(e,cos(e.a)*pace,sin(e.a)*pace);
  if(abs(x-e.x)+abs(y-e.y)<pace*.2){
   e.blocked=(e.blocked||0)+dt;
@@ -3506,8 +3569,8 @@ function patrol(dt){
 }
 function discharge(e){
  scatter(e,e.lock,true);
- if(e.role==='viper'){e.burst=2;e.follow=.114}
- e.attack=units[e.role]?.reload??(1.07-(e.pace||0)*.08)
+ if(e.role==='viper'){e.burst=2;e.follow=.095}
+ e.attack=units[e.role]?.reload??max(.47,.81-(e.pace||0)*.05)
 }
 
 // Every street address owns its floor plans and residents. The active floor
@@ -5032,7 +5095,8 @@ function detail(z){
 function drawImpacts(){
  for(let b of shots){
   const u=b.x,v=b.y,col=b.enemy?'#ff2050':gold;
-  line(u,v,u-b.vx*.028,v-b.vy*.028,col,2);circ(u,v,b.enemy?3:1.55,white);glow(u,v,9,col,.6)
+  const tail=b.enemy?.026:.018;
+  line(u,v,u-b.vx*tail,v-b.vy*tail,col,2);circ(u,v,b.enemy?3:1.55,white);glow(u,v,9,col,.6)
  }
  for(let e of fx)rect(e.x,e.y,e.size,e.size,e.col);
 }
@@ -6483,100 +6547,350 @@ function privatePlan(p,idx,bay,scenic){
  return flightPlan([...legs,flight,brake,park])
 }
 
-// The window sits just above the apron. Height controls the transition,
-// including manual landings and taking a window seat partway through a leg.
+// The cabin faces +X on the map. A right-hand window looks along +Y,
+// so forward is screen LEFT. The two sides share a world, not a mirrored
+// image: signs stay readable and only landmarks on the visible side appear.
 const viewFromSeat=z=>eased((z-26)/73);
-let lowView;
-function sideView(p){
- const port=ports.slice(0,4).reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);
- const i=ports.indexOf(port),h=117-p.z*.44,scroll=av.travel||0;
- const haze=['#a54186','#e57a75','#6688c7','#bb5b67'][i],col=port.col;
- const sky=c.createLinearGradient(0,0,0,h+25);
- sky.addColorStop(0,'#080d2c');sky.addColorStop(.46,'#232258');sky.addColorStop(.84,haze);sky.addColorStop(1,'#e9988e');
- rect(0,0,vw,vh,sky);
+const seatSide=()=>av.cabinY<0?-1:1;
+const seatDirection=(heading,side,target)=>yawDelta(target-heading-(side+1)*halfTurn);
+function seatCamera(p,side=seatSide(),row=av.cabinX/avCabinLength()){
+ const x=cos(p.a),y=sin(p.a),height=viewFromSeat(p.z);
+ const ahead=clamp(row,-1,1)*p.m.len*.35;
+ const focal=clamp(vw*.53,206,356);
+ return {side,row,height,focal,eye:32+p.z*1.16,
+  x:p.x+x*ahead,y:p.y+y*ahead,dx:-side*y,dy:side*x,rx:-side*x,ry:-side*y,
+  horizon:round(116-height*39-side*p.b*69),
+  tilt:-side*clamp(p.vz/max(120,p.s),-.3,.3)*.51,
+  bearing:p.a+side*halfTurn}
+}
+function seatProject(cam,x,y,z=0){
+ const u=x-cam.x,v=y-cam.y,depth=u*cam.dx+v*cam.dy;
+ if(depth<0||depth>5100)return null;
+ const scale=cam.focal/(depth+34);
+ return {x:vw/2+(u*cam.rx+v*cam.ry)*scale,y:cam.horizon+(cam.eye-z)*scale,scale,depth}
+}
+const runwayStrips=()=>[[AX,AY-663,1640],[AX,AY+517,1690],[AX+1310,AY,548],
+ ...[1,2,3].map(i=>[ports[i].x,runwayY(i),i===3?753:810])];
+
+// A small night chart baked once from the game's coastline, road graph,
+// towns and runways. No labels, HUD or overhead aircraft in the passenger view.
+let nightChart,seatPixels;
+function makeNightChart(){
+ const unit=7,w=round((east-west)/unit),h=round((south-north)/unit);
+ const g=surface(w,h).getContext('2d',{willReadFrequently:true});
+ const rng=prng(170027);
+ g.scale(1/unit,1/unit);g.translate(-west,-north);
+ function fill(x,y,w,h,tone){g.fillStyle=tone;g.fillRect(x,y,w,h)}
+ function stroke(x,y,u,v,size,tone){
+  g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=tone;g.lineWidth=size;g.stroke()
+ }
+ fill(west,north,east-west,south-north,'#151931');
+ for(let i=0;i<4200;i++){
+  const x=west+rng()*14900,y=north+rng()*10400;
+  fill(x,y,55+rng()*289,85+rng()*155,rng()>.55?'#1e2544':'#12162e')
+ }
+ for(let x=west;x<east;x+=14){
+  const y=max(3970,coast(x));
+  fill(x,y,15,south-y,'#09162e');fill(x,y,15,12,'#24789a')
+ }
+ for(const [x,y,a,b] of [[7200,5980,1830,717],[2730,5620,742,489],[-480,6570,1010,439],[9540,4960,402,321]]){
+  g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fillStyle='#192940';g.fill();
+  g.lineWidth=18;g.strokeStyle='#35a6ba';g.stroke()
+ }
+ for(let j=0;j<3900;j++){
+  const x=west+rng()*14750,y=3970+rng()*3500;
+  if(sea(x,y))fill(x,y,19+rng()*72,5,'#2c5276')
+ }
+ function roadLights(x,y,u,v){
+  stroke(x,y,u,v,48,'#080e23');stroke(x,y,u,v,8,'#97664b');
+  const steps=hypot(u-x,v-y)/58;
+  for(let j=0;j<steps;j++)fill(avLerp(x,u,j/steps),avLerp(y,v,j/steps),13,10,rng()<.8?'#ffd291':'#c3eeff')
+ }
+ for(const r of roads)roadLights(r.x,r.y,r.u,r.v);
+ for(const z of zones){
+  roadLights(z.x,z.y+700,z.x+DX,z.y+700);
+  roadLights(z.x+480,z.y,z.x+480,z.y+DY)
+ }
+ for(const b of airStructures){
+  const {x,y,w,h,col}=b;
+  fill(x-10,y-10,w+20,h+20,'#0e1229');fill(x,y,w,h,'#252441');
+  fill(x,y,w,8,col);
+  for(let i=0;i<12;i++){
+   const j=i%6;
+   fill(x+j*w/6,y+(i>=6?h:0),rng()*27+9,10,rng()>.6?col:'#fdaf7a')
+  }
+ }
+ for(const [i,p] of ports.slice(0,4).entries()){
+  const x=i?p.x:AX,y=i?p.y:AY,l=i?900:1940;
+  fill(x-l,y-(i?320:740),l*2,i?688:1350,'#2b3251');
+  for(let j=-l;j<l;j+=54)fill(x+j,y+(i?91:-254),21,8,p.col)
+ }
+ for(const [x,y,len] of runwayStrips()){
+  fill(x-len,y-79,len*2,158,'#0d1127');
+  for(const s of [-1,1])fill(x-len,y+s*65,len*2,7,'#405285');
+  for(let j=-len;j<len;j+=48)fill(x+j,y-3,24,7,'#d7dcff')
+ }
+ return {unit,w,h,pixels:new Uint32Array(g.getImageData(0,0,w,h).data.buffer)}
+}
+// Invert seatProject for one horizontal scanline at a time. Even in a turn,
+// a field, runway stripe and its lights all move in the same coordinate frame.
+function seatGround(cam,margin){
+ const atlas=nightChart??=makeNightChart(),{unit,w,h,pixels}=atlas;
+ const width=vw+2*margin,height=vh+margin-cam.horizon;
+ if(!seatPixels||seatPixels.width!==width||seatPixels.sheet.height<height){
+  const sheet=surface(width,vh+120),g=sheet.getContext('2d');
+  const image=g.createImageData(width,sheet.height);
+  seatPixels={sheet,g,image,width,dst:new Uint32Array(image.data.buffer)}
+ }
+ const {sheet,g,image,dst}=seatPixels;
+ for(let j=0,index=0;j<height;j++){
+  const step=cam.overhead||cam.eye/(j+1);
+  const d=cam.overhead?(j-vh/2)*step:cam.focal*step-34;
+  const dx=step*cam.rx/unit,dy=step*cam.ry/unit;
+  let x=(cam.x+cam.dx*d-west)/unit-width*.5*dx;
+  let y=(cam.y+cam.dy*d-north)/unit-width*.5*dy;
+  for(let i=0;i<width;i++,x+=dx,y+=dy){
+   dst[index++]=x>=0&&y>=0&&x<w&&y<h?pixels[(y|0)*w+(x|0)]:0xff2e170e
+  }
+ }
+ g.putImageData(image,0,0,0,0,width,height);
+ c.save();c.globalAlpha=.88*cam.height;
+ c.drawImage(sheet,0,0,width,height,-margin,cam.horizon,width,height);c.restore()
+}
+function seatSky(cam,p,i,margin){
+ const h=cam.horizon,high=cam.height,left=-margin,width=vw+margin*2;
+ const sky=c.createLinearGradient(0,-25,0,h+7);
+ sky.addColorStop(0,'#040820');sky.addColorStop(.41,'#152153');sky.addColorStop(.8,'#59366b');
+ sky.addColorStop(1,'#ff836f');rect(left,-margin,width,h+margin+1,sky);
  const dots=prng(2723);
- for(let j=0;j<82;j++)rect(dots()*vw,dots()*92,1,1,j%5?'#b3c4ff47':'#ffcead90');
- for(let j=0;j<32;j++){
-  const x=wrap(dots()*(vw+240)-scroll*.009+airClock*.6,vw+240)-120;
-  rect(x,29+dots()*74,32+dots()*120,1+dots()*3,'#937db225')
+ const at=bearing=>vw/2+cam.focal*Math.tan(yawDelta(bearing-cam.bearing));
+ for(let j=0;j<370;j++){
+  const angle=dots()*TAU,y=h-22-dots()*152;
+  if(cos(angle-cam.bearing)>.47)rect(at(angle),y,1,1,j%5?'#b3c4ff63':'#ffcead90')
  }
- const moon=vw*.69;
- glow(moon,h-63,36,'#ffb5ce',.35);circ(moon,h-63,10,'#ffc6ce');circ(moon+3,h-66,9,'#8273a3');
- if(i===2)for(let j=-1;j<9;j++){
-  const x=j*94-wrap(scroll*.031,94);
-  poly([x-90,h,x,h-71,x+76,h],'#515185');poly([x-32,h-45,x,h-71,x+21,h-51,x+4,h-55,x-9,h-48,x-12,h-53],'#a2b7d5')
+ if(cos(cam.bearing-1.91)>.48){
+  const moon=at(1.91);
+  glow(moon,h-61,39,'#ffb5ce',.48);circ(moon,h-61,10,'#ffc6ce');circ(moon+3,h-64,9,'#8273a3')
  }
- // Two continuous layers of windows, with distinct skylines at each port.
+ // Distant layers follow bearing continuously across north and both sides.
+ const arc=TAU*cam.focal;
+ for(let j=0;j<110;j++){
+  const x=wrap(dots()*arc-cam.bearing*cam.focal+airClock*.95+200,arc)-200;
+  rect(x,h-12-dots()*95,29+dots()*98,1+dots()*2,'#ac84cd2e')
+ }
+ const frost=eased((3000-dist(p,ports[2]))/2000);
+ if(frost>0){
+  c.save();c.globalAlpha=frost;
+  for(let j=0;j<20;j++){
+   const x=wrap(j*arc/20-cam.bearing*cam.focal+130,arc)-130;
+   poly([x-90,h,x,h-71,x+76,h],'#515185');poly([x-32,h-45,x,h-71,x+21,h-51,x+4,h-55,x-9,h-48,x-12,h-53],'#a2b7d5')
+  }
+  c.restore()
+ }
  for(let k=0;k<2;k++){
-  const u=scroll*(k?.039:.016)+sin(p.a)*53,step=k?18:12;
-  for(let n=floor(u/step)-1;n<=(vw+u)/step;n++){
-   const r=prng(55471+i*781+n*37+k*2889),x=n*step-u;
-   const roof=h-9-floor(r()*(k?32:59)*(i===2?.51:1)),w=step-2;
-   rect(x,roof,w,h-roof,k?'#171a3c':'#3e3467');
-   rect(x+2,roof-4,w-5,5,k?'#242146':'#46396c');
-   if(n%7===0){rect(x+w/2,roof-16,1,15,'#433964');lamp(x+w/2,roof-16,pink,2,.56)}
+  const count=k?103:147,step=arc/count;
+  const u=(cam.bearing*cam.focal-vw*.5)/step;
+  for(let n=floor(u-margin/step)-1;n<=(vw+margin)/step+u;n++){
+   const rand=prng(55201+wrap(n,count)*887+k*2889),x=(n-u)*step;
+   const roof=h-3-floor((8+rand()**2*(k?32:44))*(1-.74*high)*(1-.46*frost)),w=step-1;
+   rect(x,roof,w,h-roof,k?'#171a3c':'#483863');
+   rect(x+2,roof-3,w-5,4,k?'#252448':'#4b416e');
+   if(wrap(n,count)%7===0){
+    rect(x+w/2,roof-12,1,12,'#433964');lamp(x+w/2,roof-12,pink,2,.56)
+   }
    for(let j=roof+3;j<h;j+=5){
-    if(r()<.48)rect(x+2,j,2+r()*(w-5),1,r()>.56?'#ffb98a99':'#96aeef90')
+    if(rand()<.55)rect(x+2,j,2+rand()*(w-5),1,rand()>.56?'#ffba93ba':'#96aeef90')
    }
-   if(k&&n%4===0)rect(x+1,roof+3,1,h-roof-8,col+'a1')
+   if(k&&n%4===0)rect(x+1,roof+3,1,max(0,h-roof-8),ports[i].col+'a1')
   }
  }
- const asphalt=c.createLinearGradient(0,h,0,vh);
- asphalt.addColorStop(0,'#59648c');asphalt.addColorStop(.2,'#262d50');asphalt.addColorStop(1,'#0e122c');rect(0,h,vw,vh-h+1,asphalt);
- for(let j=0;j<12;j++){
-  const depth=1+j*j*.85,y=h+depth;
-  rect(0,y,vw,j<5?1:2,j%2?'#151c38':'#4a5470');
-  if(j===4||j===7)for(let k=-1;k<vw/55+1;k++)rect(k*55-wrap(scroll*depth*.004,55),y,31,2,'#cfdbec')
+ const ground=c.createLinearGradient(0,h,0,vh);
+ ground.addColorStop(0,'#444a73');ground.addColorStop(.33,'#20294c');ground.addColorStop(1,'#0c1128');
+ rect(left,h,width,vh+margin-h,ground);
+ if(high>0)seatGround(cam,margin);
+ const haze=c.createLinearGradient(0,h-21,0,h+14+high*62);
+ haze.addColorStop(0,'#ae497800');haze.addColorStop(.2,'#ed818737');
+ haze.addColorStop(21/(35+high*62),'#765384');haze.addColorStop(1,'#42376a00');
+ rect(left,h-21,width,35+high*62,haze)
+}
+function windowPavement(cam,p,i){
+ const {horizon:h,height:high}=cam;
+ // On the ground, use the same world axes for the concrete joints and paint.
+ // Clip the near end before projecting instead of sliding a flat overlay.
+ function stripe(x,y,u,v,col,size){
+  const a=(x-cam.x)*cam.dx+(y-cam.y)*cam.dy,b=(u-cam.x)*cam.dx+(v-cam.y)*cam.dy;
+  if(max(a,b)<1)return;
+  const t=a<1?(a-1)/(a-b):0,q=b<1?(a-1)/(a-b):1;
+  const start=seatProject(cam,avLerp(x,u,t),avLerp(y,v,t)),end=seatProject(cam,avLerp(x,u,q),avLerp(y,v,q));
+  if(!start||!end)return;
+  line(start.x,start.y,end.x,end.y,col,size)
  }
- // Project fixed landmarks onto the side of the aircraft that faces them.
- function project(x,y,paint){
-  const u=x-p.x,v=y-p.y,depth=v*cos(p.a)-u*sin(p.a);
-  if(depth<=0||depth>3400)return;
-  const scale=clamp(296/(depth+116),.09,1.36),cx=vw*.5+scale*(u*cos(p.a)+v*sin(p.a));
-  if(cx<-235*scale||cx>vw+235*scale)return;
-  c.save();c.globalAlpha=eased(depth/60)*eased((3400-depth)/760);
-  c.translate(round(cx),round(h+(28+p.z*1.35)*scale));c.scale(scale,scale);paint();c.restore()
+ c.save();
+ if(high<1){
+  c.globalAlpha=1-high;
+  const x=floor(cam.x/84)*84,y=floor(cam.y/84)*84;
+  for(let k=-8;k<=8;k++){
+   stripe(x+k*84,y-780,x+k*84,y+780,'#1115319c',.85);
+   stripe(x-780,y+k*84,x+780,y+k*84,'#1115319c',.85)
+  }
+  const port=ports[i],u=i?port.x:AX,v=i?port.y+105:AY-265;
+  stripe(u-1150,v,u+1150,v,'#e3944f',2);
+  stripe(u-1150,v+4,u+1150,v+4,'#e3944f',1)
  }
- const anchor=i?port.x-200:AX,front=i?port.y+198:AY-157;
- project(anchor+205,front+137,()=>{
-  rect(-7,-94,14,94,'#171938');rect(-3,-93,4,91,'#575485');
-  rect(-1,-130,2,34,'#1c2041');lamp(0,-130,pink,3,.44+.34*cos(T*3));
-  poly([-22,-107,22,-107,15,-87,-15,-87],ink);rect(-24,-108,48,3,col);
-  for(let x=-17;x<19;x+=6)rect(x,-102,4,8,'#6be3f8');
-  rect(-13,-85,26,2,pink);glow(0,-101,37,col,.27)
- });
- for(let n=-1;n<=1;n++){
-  if(i&&n!==0)continue;
-  const gx=anchor+(n<0?-562:n*558);
-  project(gx,front,()=>windowTerminal(port,n===-1?2:n===1?3:1))
- }
- // Taxiway lamps pass the window at the speed of the aircraft. Reflections
- // stay rooted to each light in the wet concrete.
- for(const j of [0,1]){
-  const spacing=j?94:33,y=h+(j?78:39)+p.z*.84;
-  for(let t=-1;t<=vw/spacing+1;t++){
-   const x=t*spacing-wrap(scroll*(j?.83:.41),spacing),tone=j?gold:'#73caff';
-   rect(x-3,y-2,7,3,ink);lamp(x,y-2,tone,j?4:3,.74);
-   if(data.rain)for(let m=0;m<7;m++)rect(x-1+sin(m+x)*1.5,y+2+m*m*.7,3+m%3,2,tone+(m<4?'60':'27'))
+ c.restore();
+ const wet=airWeather(p);
+ function groundLamp(x,y,tone){
+  const q=seatProject(cam,x,y);
+  if(!q||q.x< -30||q.x>vw+30||q.y>vh+30||q.depth>2550)return;
+  const s=clamp(q.scale*1.63,.88,4.2);
+  if(s<1.38){rect(q.x,q.y,1,1,tone);return}
+  rect(q.x-s*.86,q.y-s*.55,s*1.96,s*.71,ink);
+  lamp(q.x,q.y-s*.7,tone,s,.73);
+  if(wet>.03&&high<1){
+   c.save();c.globalAlpha=wet*(1-high)*.64;
+   for(let j=1;j<=6;j++){
+    rect(q.x+sin(j*3+x)*1.5,q.y+j*j*.27*s,s*.95+cos(j),1+s*.44,tone);
+    c.globalAlpha*=.78
+   }
+   c.restore()
   }
  }
- const ground=h+54+p.z;
- for(let j=-1;j<vw/111+1;j++){
-  const x=j*111-wrap(scroll*.64,111);
-  line(x,ground-14,x+(x-vw/2)*2.1,vh,'#141a34',1);
-  rect(x,ground,73,3,'#ce9658')
+ for(const [x,y,len] of runwayStrips()){
+  if(abs(p.x-x)>len+2600||abs(p.y-y)>2690)continue;
+  for(let d of [-1,1]){
+   const v=y+65*d;
+   if(high<1)stripe(x-len,v,x+len,v,'#abb8ca',1);
+   for(let j=-len;j<=len;j+=48)groundLamp(x+j,v,abs(j)>len-176?pink:'#70ccff')
+  }
+  if(high<1)for(let j=-len+110;j<len-160;j+=72)stripe(x+j,y,x+j+38,y,'#dcdcf0',2.2)
  }
- if(dist(port,p)<1600&&p.z<67){
-  const x=wrap(airClock*19-scroll*.59+vw*.18,vw+210)-64;
-  avLocal(round(x),round(ground-4),()=>{
-   for(let j=0;j<3;j++){
-    const u=-33*j;
-    rect(u-19,-4,33,3,ink);rect(u-14,-9,28,8,j?'#8f91ae':'#eb9b40');
-    for(const d of [-8,8]){circ(u+d,-1,4,ink);circ(u+d,-1,2,'#616979')}
-    if(!j){rect(u-8,-20,15,12,ink);rect(u-6,-18,11,8,'#32a6c1');lamp(u+13,-7,white,3);lamp(u,-21,gold,3,.6+.36*sin(T*14))}
-    else for(let j=0;j<4;j++)rect(u-13+j*7,-14,6,8,['#343859',pink,'#d7c8ac','#2d81bd'][j])
+ const port=ports[i],x=i?port.x:AX,y=i?port.y:AY;
+ if(abs(p.x-x)<2150&&abs(p.y-y)<1720){
+  for(const [v,col] of [[i?100:-255,gold],[i?157:-199,'#62cbff'],[i?-87:-490,'#58a1ff']]){
+   const limit=i?865:1540;
+   for(let j=-limit;j<=limit;j+=53)groundLamp(x+j,y+v,col)
+  }
+ }
+}
+// The gate faces run along the terminal, so each column has a different
+// depth on a turn. Project short strips of the facade using the same camera
+// as its roof. Text reads normally from either side of the runway.
+const gateFaces=new Map();
+function seatGate(cam,port,gate,x,y){
+ const key=port.code+gate+!!data.rain;
+ if(!gateFaces.has(key)){
+  const face=surface(896,254),dest=c;
+  c=face.getContext('2d');c.scale(2,2);c.translate(224,102);
+  windowTerminal(port,gate);c=dest;gateFaces.set(key,face)
+ }
+ const face=gateFaces.get(key),dir=cam.y<y?-1:1;
+ const front=y+(dir>0?118:0),back=y+(dir>0?0:118);
+ const project=(u,v,z=0)=>seatProject(cam,x+dir*u,v,z);
+ const a=project(-224,front),b=project(224,front);
+ if(!a&&!b)return;
+ const left=project(-224,back,65),right=project(224,back,65);
+ if(left&&right&&a&&b){
+  const u=project(-224,front,65),v=project(224,front,65);
+  if(left.x<u.x)poly([left.x,left.y,u.x,u.y,u.x,a.y,left.x,left.y+65*left.scale],'#181938');
+  if(right.x>v.x)poly([right.x,right.y,v.x,v.y,v.x,b.y,right.x,right.y+65*right.scale],'#181938');
+  if(cam.eye>65){
+   poly([left.x,left.y,right.x,right.y,v.x,v.y,u.x,u.y],'#35385d');
+   line(left.x,left.y,right.x,right.y,port.col,.8);
+   for(let j=-210;j<220;j+=49){
+    const l=project(j,front,65),r=project(j,back,65);
+    line(l.x,l.y,r.x,r.y,'#202641',1)
    }
-  })
+  }
+ }
+ const strips=abs(cam.dx)<.002?1:112;
+ let from=a;
+ for(let j=1;j<=strips;j++){
+  const to=project(448*j/strips-224,front);
+  if(from&&to&&to.x> -34&&from.x<vw+34&&from.x<to.x){
+   const w=to.x-from.x,scale=(from.scale+to.scale)*.5;
+   const slope=(to.y-from.y-45*(to.scale-from.scale))/w;
+   c.save();c.transform(1,slope,0,scale,from.x,from.y+45*(scale-from.scale));
+   c.drawImage(face,(j-1)*896/strips,0,896/strips,254,0,-102,w+.48,127);c.restore()
+  }
+  from=to
+ }
+}
+function seatBlock(cam,b){
+ const {x,y,w,h,top,col}=b;
+ const corners=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([u,v])=>seatProject(cam,u,v,top));
+ if(corners.some(q=>!q))return;
+ const [a,d,e,f]=corners;
+ function facade(l,r,length,shade){
+  const n=prng(237+floor(x*31+y*71));
+  poly([l.x,l.y,r.x,r.y,r.x,r.y+r.scale*top,l.x,l.y+l.scale*top],shade);
+  line(l.x,l.y,r.x,r.y,col,min(2,.8+l.scale));
+  // Keep the same lit windows as the plane turns past this wall.
+  const count=clamp(round(length/20),2,18);
+  const panel=abs(l.x-r.x)/count;
+  if(panel<1)return;
+  for(let i=0;i<count;i++){
+   const t=(i+.5)/count,u=avLerp(l.x,r.x,t),v=avLerp(l.y,r.y,t),scale=avLerp(l.scale,r.scale,t);
+   for(let j=12;j<top-4;j+=16)if(n()>.47)rect(u,v+j*scale,max(1,min(panel*.47,scale*7)),max(1,scale*3),n()>.65?col:'#f7b478')
+  }
+ }
+ if(cam.x<x)facade(a,f,h,'#171734');else if(cam.x>x+w)facade(d,e,h,'#171734');
+ if(cam.y<y)facade(a,d,w,'#0f1028');else if(cam.y>y+h)facade(f,e,w,'#0f1028');
+ if(cam.eye>top){
+  poly([a.x,a.y,d.x,d.y,e.x,e.y,f.x,f.y],'#333453');
+  line(a.x,a.y,d.x,d.y,'#585783',1);
+  line(f.x,f.y,e.x,e.y,col,.75);
+  const mid=seatProject(cam,x+w*.5,y+h*.5,top);
+  rect(mid.x-w*mid.scale*.09,mid.y-1,w*mid.scale*.17,max(1,mid.scale*6),'#1c1c38')
+ }
+}
+function windowLandmarks(cam,p){
+ const objects=[];
+ function add(x,y,width,paint,world=false){
+  const q=seatProject(cam,x,y);
+  if(!q||q.x< -44-width*q.scale||q.x>vw+44+width*q.scale)return;
+  objects.push({...q,paint,world})
+ }
+ for(const [i,port] of ports.slice(0,4).entries()){
+  const x=i?port.x-200:AX,y=i?port.y+198:AY-157;
+  if(dist(port,p)>5300)continue;
+  for(const j of i?[0]:[-1,0,1]){
+   add(x+j*562,y+59,335,()=>seatGate(cam,port,j<0?2:j>0?3:1,x+j*562,y),true)
+  }
+  add(i?port.x+111:AX+871,i?y+63:AY-223,28,()=>{
+   rect(-7,-94,14,94,'#171938');rect(-3,-93,4,91,'#575485');
+   rect(-1,-130,2,34,'#1c2041');lamp(0,-130,pink,3,.44+.34*cos(T*3));
+   poly([-22,-107,22,-107,15,-87,-15,-87],ink);rect(-24,-108,48,3,port.col);
+   for(let x=-17;x<19;x+=6)rect(x,-102,4,8,'#6be3f8');
+   rect(-13,-85,26,2,pink);glow(0,-101,37,port.col,.27)
+  });
+  if(p.z<85&&dist(port,p)<1600){
+   const u=wrap(airClock*23+460,1040)-520;
+   add(x+u,y-50,93,()=>{
+    // The tug drives toward +X. Its trailers follow the projected road.
+    const front=seatProject(cam,x+u+1,y-50),back=seatProject(cam,x+u,y-50);
+    c.scale(front&&front.x<back.x?-1:1,1);
+    for(let j=0;j<3;j++){
+     const v=-33*j;
+     rect(v-19,-4,33,3,ink);rect(v-14,-9,28,8,j?'#8f91ae':'#eb9b40');
+     for(const d of [-8,8]){circ(v+d,-1,4,ink);circ(v+d,-1,2,'#616979')}
+     if(!j){rect(v-8,-20,15,12,ink);rect(v-6,-18,11,8,'#32a6c1');lamp(v+13,-7,white,3);lamp(v,-21,gold,3,.6+.36*sin(T*14))}
+     else for(let j=0;j<4;j++)rect(v-13+j*7,-14,6,8,['#343859',pink,'#d7c8ac','#2d81bd'][j])
+    }
+   })
+  }
+ }
+ // The flight map supplies each district's actual footprint and height.
+ // Draw back-to-front, with the roofs becoming visible above the skyline.
+ for(const b of airStructures){
+  if(b.type==='terminal'||b.type==='tower')continue;
+  add(b.x+b.w/2,b.y+b.h/2,max(b.w,b.h),()=>seatBlock(cam,b),true)
+ }
+ objects.sort((a,b)=>b.depth-a.depth);
+ for(const q of objects){
+  c.save();
+  c.globalAlpha=eased(q.depth/70)*eased((5100-q.depth)/3300)*(1-.18*cam.height);
+  if(!q.world){c.translate(round(q.x),round(q.y));c.scale(q.scale,q.scale)}
+  q.paint();c.restore()
  }
 }
 function windowTerminal(port,gate){
@@ -6591,9 +6905,9 @@ function windowTerminal(port,gate){
   if(j%2===0){rect(x+2,-13,10,2,'#ffdeae');glow(x+7,-14,12,gold,.19)}
   if(data.rain)rect(x+1,1,12,6+abs(j*13%19),col+'14')
  }
- rect(-199,-89,165,24,ink);rect(-198,-88,162,2,col);
- label(port.code+'   /   NIGHT AIR',-116,-82,1.32,white,'center');
- glow(-110,-80,64,col,.16);
+ rect(-147,-86,133,21,ink);rect(-146,-85,131,2,col);
+ label(port.code+'  /  NIGHT AIR',-80,-80,1.05,white,'center');
+ glow(-80,-80,50,col,.16);
  rect(-32,-64,58,43,ink);rect(-29,-61,52,36,'#1e2544');
  label(pad(gate),-4,-55,3.55,gold,'center');rect(-28,-28,49,2,gold);
  for(const d of [-1,1]){
@@ -6608,26 +6922,63 @@ function windowTerminal(port,gate){
   poly([x-6,-80,x+6,-80,x+28,3,x-29,3],'#b2dfff19');glow(x,-82,33,'#abe3ff',.6)
  }
 }
-function seatWing(p,blend){
- const col=p.m.col,m=vw/2,span=min(1.28,vw/512);
- const end=167-blend*37+sin(airClock*3.1)*(.18+blend*.6)-p.b*12;
- avLocal(m,end,()=>{
-  c.scale(span,1);
-  const root=vh-end+10;
-  poly([-157,root,94,0,147,-5,57,root],'#17182f');
-  poly([-150,root,95,2,141,-2,49,root],'#8c91b9');
-  poly([-150,root,95,2,107,1,-101,root],'#e1e4fa');
-  poly([-104,root,103,5,129,2,-20,root],'#b8badd');
-  poly([90,3,131,-36,146,-38,139,-2],col);
-  poly([131,-36,146,-38,140,-29,121,-25],'#fffbf277');
-  poly([108,-3,142,-6,139,-2,90,3],'#403a63');
-  for(const t of [.18,.39,.62,.86]){
-   const y=root*t;
-   line(99-239*t,y,136-92*t,y+4,'#676989',1);line(99-239*t,y+2,136-92*t,y+6,'#d1d1ee',1)
+function seatWing(p,cam){
+ const {side,row,height}=cam,flight=eased(p.z/32),thrust=clamp(p.s/p.m.top,0,1);
+ const flex=sin(airClock*3.1)*(.14+flight*.71)+sin(airClock*17)*thrust*.39;
+ const end=163-flight*21-thrust*6+flex;
+ const col=p.m.col,light=wingLight(side),strobe=wrap(airClock*1.1,1)<.068;
+ const span=min(1.23,vw/512),sweep=p.type===0?.34:p.type===3?.48:p.type===4?.65:1;
+ // The wing belongs to the cabin. It flexes under load but doesn't rotate
+ // with the ground, and a row aft of the wing sees more of its trailing edge.
+ avLocal(vw/2+side*row*span*66,end,()=>{
+  c.scale(span*side,1);
+  const root=vh-end+28,tip=107*sweep-row*31;
+  const leading=t=>avLerp(tip-21,-184+row*58,t);
+  const trailing=t=>avLerp(tip+21,67+row*47,t);
+  const point=(u,t)=>[avLerp(leading(t),trailing(t),u),root*t];
+  function panel(a,b,u,v,tone){
+   poly([...point(a,u),...point(b,u),...point(b,v),...point(a,v)],tone)
   }
-  line(126,12,-16,root,'#525880',2);line(124,13,38,root,'#454e69',1);
-  const pulse=sin(T*5)>.84;
-  lamp(145,-36,pulse?white:pink,4,.85);glow(131,-24,36,pink,pulse?.55:.23)
+  const metal=c.createLinearGradient(0,0,0,root);
+  for(const [t,tone] of [[0,'#e5e9ff'],[.14,'#bfc4ee'],[.42,'#868dbd'],[.76,'#56608f'],[1,'#343862']])metal.addColorStop(t,tone);
+  const flap=(1-height)*(.02+thrust*.12);
+  panel(0,1+flap,0,1,'#101229');
+  panel(.025,.972+flap,.012,1,metal);
+  panel(.044,.144,.012,1,'#dfeaffb5');panel(.152,.163,0,1,'#454e69');
+  panel(.745,.766,.032,1,'#35375b');panel(.784,.94,.06,1,'#44487064');
+  panel(.948,.974+flap,0,1,'#303353');
+  if(flap>.027)panel(.984,.99+flap,.41,1,'#9b9dcc');
+  for(const t of [.09,.18,.31,.47,.68,.85]){
+   line(...point(.055,t),...point(.99+flap,t),'#474d73',1);
+   line(...point(.07,t+.009),...point(.95+flap,t+.009),'#ebf3ff7a',1);
+   for(let j=0;j<7;j++)rect(...point(.18+j*.08,t+.021),1,1,'#343d65')
+  }
+  for(const t of [.22,.49,.73]){
+   panel(.56,.71,t,t+.065,'#424d794a');panel(.60,.67,t+.012,t+.024,'#363e63')
+  }
+  // Lift dumpers rise on the landing roll and settle before the taxi turn.
+  const lift=p.phase==='BRAKING'?eased((136-p.s)/19)*eased((p.s-54)/32):0;
+  for(const t of [.31,.47,.68]){
+   const far=t===.31?.46:t===.47?.67:.85;
+   panel(.77,.925,t+.012,far,'#202344');
+   const a=point(.77,t+.012),b=point(.92,t+.012),d=point(.92,far),e=point(.77,far);
+   b[1]-=lift*(5+14*t);d[1]-=lift*(5+14*far);
+   poly([...a,...b,...d,...e],lift>.025?'#6c73a3':'#8084aa');
+   line(...b,...d,'#c7cbea',1)
+  }
+  panel(.23,.248,.18,.61,'#fff2cd8a');panel(.24,.48,.60,.61,'#fff2cd8a');
+  panel(.028,.22,.034,.063,col);
+  avLocal(tip,0,()=>{
+   poly([-23,4,22,-37,37,-39,28,2,17,6],'#171921');
+   poly([-19,2,23,-35,35,-37,26,0],col);
+   poly([23,-35,35,-37,29,-29,12,-24],'#fffbf277');
+   poly([-19,1,25,-5,25,0,-12,4],'#54537a');
+   lamp(33,-35,strobe?white:light,3,.83);
+   glow(21,-22,27,strobe?white:light,strobe?.49:.19);
+   glow(-4,10,37,light,.12)
+  });
+  const flash=wrap(airClock*1.1+.19,1);
+  if(flash<.13)panel(.15,.83,.03,1,'rgba(255,29,79,'+(.22*(1-flash/.13))+')')
  })
 }
 function windowRim(){
@@ -6647,30 +6998,57 @@ function windowRim(){
  rect(0,0,vw,vh,shade)
 }
 function skyWindow(p){
- const blend=viewFromSeat(p.z);
- if(blend>0)avBackdrop(p,p.z,max(.06,.27-p.z*.00065));
- if(!blend)sideView(p);
- else if(blend<1){
-  if(!lowView||lowView.width!==vw)lowView=surface(vw,vh);
-  const dest=c;c=lowView.getContext('2d');sideView(p);c=dest;
-  c.save();c.globalAlpha=1-blend;c.drawImage(lowView,0,0);c.restore()
+ const cam=seatCamera(p);
+ const i=ports.slice(0,4).reduce((a,b,j)=>dist(p,b)<dist(p,ports[a])?j:a,0);
+ const margin=Math.ceil(max(vw,vh)*abs(cam.tilt)*.61)+5;
+ c.save();c.translate(vw/2,cam.horizon);c.rotate(cam.tilt);c.translate(-vw/2,-cam.horizon);
+ seatSky(cam,p,i,margin);
+ windowPavement(cam,p,i);
+ windowLandmarks(cam,p);
+ // Thin drifting cloud banks below the aircraft. Their apparent motion
+ // follows the same sightline as landmarks instead of the HUD's map axes.
+ const cover=eased((p.z-105)/118);
+ if(cover>0){
+  // Sample a drifting world grid. Rotating the view doesn't drag the
+  // clouds around the aircraft or teleport them across the window.
+  const wind=airClock*3.2,col=floor((cam.x-wind)/520),row=floor(cam.y/520);
+  for(let i=col-7;i<=col+7;i++)for(let j=row-7;j<=row+7;j++){
+   const r=prng(88131+i*2671+j*5089);
+   if(r()<.3)continue;
+   const q=seatProject(cam,(i+r())*520+wind,(j+r())*520,86+r()*89);
+   if(!q||q.x<-220||q.x>vw+220||q.y>vh+105||q.depth>3500)continue;
+   const size=min(2.4,q.scale*6);
+   const opacity=cover*eased((3500-q.depth)/1100)*(.052+r()*.078);
+   c.save();c.translate(q.x,q.y);c.scale(3.9*size,size);
+   for(let n=0;n<6;n++)glow(n*7-18,r()*7-3,6+8*r(),'#afa9fe',opacity);
+   c.restore()
+  }
  }
- seatWing(p,blend);
- if(data.rain&&blend<1){
-  c.save();c.globalAlpha=.46*(1-blend);
-  for(let j=0;j<59;j++){
-   const t=wrap(airClock*(1+j%4)+j*61,vh),u=wrap(j*79-t*.13-(av.travel||0)*.021,vw);
-   line(u,t,u+1+p.s*.015,t-3,'#b2dafa99',1);rect(u,t,1,1,white)
+ c.restore();
+ seatWing(p,cam);
+ const rain=airWeather(p)*(1-cam.height);
+ if(rain>.015){
+  c.save();c.globalAlpha=.7*rain;
+  const travel=av.travel||0;
+  for(let j=0;j<89;j++){
+   const v=wrap(airClock*(1+j%4)+j*61,vh);
+   const u=wrap(j*79+cam.side*(travel*(.016+.002*(j%8))+v*.13),vw);
+   line(u,v,u-cam.side*(1+p.s*.024),v-3,'#b2dafa99',1);rect(u,v,1,1,white)
   }
   c.restore()
  }
  windowRim()
 }
 function cabinSurround(p){
- const blend=viewFromSeat(p.z);
- if(blend)avBackdrop(p,p.z,.18);
- if(blend<1){
-  c.save();c.globalAlpha=1-blend;rect(0,0,vw,vh,'#252c49');
+ const high=viewFromSeat(p.z);
+ rect(0,0,vw,vh,'#252c49');
+ if(high>0){
+  // Looking down on the aisle, the nose is always on the right.
+  const dx=cos(p.a),dy=sin(p.a);
+  seatGround({x:p.x,y:p.y,horizon:0,height:high,rx:dx,ry:dy,dx:-dy,dy:dx,overhead:3+p.z*.012},0)
+ }
+ if(high<1){
+  c.save();c.globalAlpha=1-high;
   for(let j=0;j<=vw/106+1;j++){
    const x=j*106-wrap(av.travel||0,106);
    rect(x,0,2,vh,'#151931');rect(x+11,19,64,3,'#ddbf75');rect(x+31,vh-26,65,3,'#c7c7db');
@@ -6702,6 +7080,7 @@ const models=[
 const airframes=[],airStructures=[],avFolks=[],avTowns=[];
 let av=null,airClock=0,airReady=false,airFocus=0;
 const apron=(x,y)=>({x:AX+x,y:AY+y});
+const wingLight=side=>side>0?'#27ffc1':pink;
 const coast=x=>4130+215*sin(x*.0021)+83*cos(x*.0041);
 function island(x,y){
  if(abs(x-7200)<1470&&y>4630&&y<6470)return true;
@@ -6754,7 +7133,7 @@ function airportInit(){
   const dir=j%2?1:-1;
   airCars.push({x:5210+j*347,y:1980+dir*38,dir,a:dir>0?0:Math.PI,hull:6,color:j%3===0?gold:coats[j%8],shuttle:true,speed:83})
  }
- for(let i=0;i<38;i++)avFolks.push({look:i%8,a:i,walk:i,gait:1,name:handles[i%16],i});
+ for(let i=0;i<38;i++)avFolks.push({look:i%8,a:i,walk:i,gait:1,name:handles[i%16],i,bench:i>=24&&i<32});
  connectRegion();repairHangar();avTraffic()
 }
 function pickAir(rng){return [pink,aqua,'#6e75ff','#ffa324','#bc71ff'][floor(rng()*5)]}
@@ -7061,7 +7440,7 @@ function avAct(){
   if(av.sit)return use('LEAVE SEAT',()=>av.sit=false);
   if(av.cabinX>avCabinLength()-79)return use(p.scheduled?'TAKE CONTROL':'RETURN TO CONTROLS',takeCockpit);
   if(p.s<4&&!p.z&&!p.auto&&abs(av.cabinX)<59)return use('DISEMBARK',exitFlight);
-  return use('WINDOW SEAT',()=>av.sit=true)
+  return use(seatSide()<0?'LEFT WINDOW':'RIGHT WINDOW',()=>av.sit=true)
  }
  const x=hero.x-AX,y=hero.y-AY;
  if(av?.zone==='tower')return use('RETURN TO APRON',()=>avSwapFloor('foot',862,-123));
@@ -7099,8 +7478,16 @@ function avWait(p,dock=0){
  notify(p.code+'   /   NOW BOARDING',3)
 }
 function avCabinLength(){return [127,198,353,292,146][av.p.type]}
+function changeWindow(side){
+ if(seatSide()===side)return;
+ av.cabinY=side*12;transition=.21
+}
 function avKey(k){
  if(!av)return false;
+ if(av.zone==='cabin'&&av.sit){
+  if(k==='KeyW'||k==='ArrowUp'){changeWindow(-1);return true}
+  if(k==='KeyS'||k==='ArrowDown'){changeWindow(1);return true}
+ }
  if(k==='KeyE'){avAct()?.act();return true}
  if(k==='KeyC'&&av.p){avSwitchCabin();return true}
  if(k==='KeyX'&&av.p?.scheduled){takeCockpit();return true}
@@ -8070,9 +8457,9 @@ function avPlane(p,x,y,scale,shadow=false){
   poly([-l*.6,2,-l*.96,s*.4,-l*1.06,s*.4,-l*.96,0],edge);
   poly([-l*.64,2,-l*.96,s*.36,-l*1.01,s*.36,-l*.92,1],col);
   if(!shadow&&p.hp){
-   const led=d===1?pink:'#27ffc1';
+   const led=wingLight(d);
    lamp(-l*(a+.04),s-1,led,3.8,.74);
-   if(wrap(T*1.1,1)<.083)glow(-l*a,s,18,white,.95)
+   if(wrap(airClock*1.1,1)<.068)glow(-l*a,s,18,white,.95)
   }
   for(let j=0;j<engines;j++){
    const k=kind===1?.18:vt?.65:.33+j*.265,u=kind===1?-l*.54:l*(.22-k*.53),y=s*k;
@@ -8676,7 +9063,12 @@ function airLobby(upper=false){
  label('VEX',181,-27,2.52,'#737aaa','center',.94);
  label('NIGHT AIR',181,-5,1.18,'#9b95c1','center');
  avSign('HANGAR DESK',305,-126,aqua);
- for(const f of avFolks)if(f.i>=10&&f.i<32&&!f.hide)pedSprite({...f,x:f.x-AX,y:f.y-AY});
+ for(const f of avFolks)if(f.i>=10&&f.i<32&&!f.hide){
+  const n={...f,x:f.x-AX,y:f.y-AY};
+  if(f.startledUntil>elapsed)n.a=f.avoid;
+  pedSprite(n);
+  if(f.captionUntil>elapsed)floatingMark(n,f.word,gold)
+ }
  for(const n of avContacts)pedSprite({...n,x:n.x-AX,y:n.y-AY,walk:0,a:n.x<AX?0:Math.PI});
 }
 function avTerminalArt(){airLobby(true)}
@@ -8945,7 +9337,8 @@ function airHUD(){
  avButton('II',W-67,21,44,pause);
  if(p){
   const dest=ports[p.auto?.index??(p.scheduled?p.dest:airFocus)];
-  const d=angle(p,dest);
+  const bearing=angle(p,dest);
+  const d=av.zone==='cabin'?(av.sit?seatDirection(p.a,seatSide(),bearing):bearing-p.a):bearing;
   if(W>877){
    slashbar(W/2-158,19,316,52,'#080822ec');
    avLocal(W/2-124,45,()=>{c.rotate(d);poly([-9,-8,12,0,-9,8,-4,0],gold)});
@@ -8984,6 +9377,8 @@ function airHUD(){
  }
  if(av.zone==='cabin'&&av.sit){
   const field=p.phase==='BOARDING'?ports[p.dock]:nearest;
+  const side=seatSide()<0?'LEFT':'RIGHT';
+  avButton(touchMode?'SWITCH SIDE':side+'  /  W S',W-182,68,159,()=>changeWindow(-seatSide()),aqua);
   hint=p.phase==='BOARDING'?field.code+'   /   GATE '+pad(!p.dock&&p.id===6?2:1)+'    DEPARTS IN '+Math.ceil(p.remaining)+' S     C  VIEW':
    p.z<1?field.code+'    /    '+p.phase+'    C  VIEW':p.scheduled?'C  VIEW    X  TAKE CONTROL':'C  COCKPIT    R  AUTO'
  }
@@ -9032,12 +9427,12 @@ function airChart(){
 
 // Only overheard voices, reactions, broadcasts and cinematics have recordings. Web builds load short clips on demand; the standalone
 // edition decodes the same bytes from its own script. No mic, network API or accounts.
-const voiceBank={"curfew":["u1","The Directorate has declared a curfew.","voice/curfew.mp3"],"night":["u1","Only the night line is still running.","voice/night.mp3"],"welcome":["voss","Welcome to the city of freedom.","voice/welcome.mp3"],"signal":["nix","89.9 is still transmitting.","voice/signal.mp3"],"next0":["u1","Next stop, Cinder.","voice/next0.mp3"],"next1":["u1","Next stop, Switchyard.","voice/next1.mp3"],"next2":["u1","Next stop, Prism.","voice/next2.mp3"],"next3":["u1","Next stop, Zenith.","voice/next3.mp3"],"next4":["u1","Next stop, Petal Row.","voice/next4.mp3"],"next5":["u1","Next stop, Undertow.","voice/next5.mp3"],"next6":["u1","Next stop, Crucible.","voice/next6.mp3"],"next7":["u1","Next stop, Halo.","voice/next7.mp3"],"here0":["u1","This is Cinder.","voice/here0.mp3"],"here1":["u1","This is Switchyard.","voice/here1.mp3"],"here2":["u1","This is Prism.","voice/here2.mp3"],"here3":["u1","This is Zenith.","voice/here3.mp3"],"here4":["u1","This is Petal Row.","voice/here4.mp3"],"here5":["u1","This is Undertow.","voice/here5.mp3"],"here6":["u1","This is Crucible.","voice/here6.mp3"],"here7":["u1","This is Halo.","voice/here7.mp3"],"decree0":["voss","The curfew is for your protection. Please return to your homes.","voice/decree0.mp3"],"decree1":["voss","Night shift employees must remain at their assigned stations.","voice/decree1.mp3"],"decree2":["voss","There has been no interruption to normal service.","voice/decree2.mp3"],"decree3":["voss","A quiet city is a safe city. Thank you for your cooperation.","voice/decree3.mp3"],"decree4":["voss","Ration cards are personal. You cannot lend one to a neighbor.","voice/decree4.mp3"],"decree5":["voss","The canal is closed until further notice.","voice/decree5.mp3"],"decree6":["voss","Assembly permits are no longer being issued.","voice/decree6.mp3"],"decree7":["voss","Please look up at your nearest public screen.","voice/decree7.mp3"],"decree8":["voss","This is Director Voss. You are entering a restricted district.","voice/decree8.mp3"],"relay0":["nix","Cinder, can you hear me? That was my sister on the tape.","voice/relay0.mp3"],"relay1":["nix","Switchyard, I have the shift records. Let’s start with the first name.","voice/relay1.mp3"],"relay2":["nix","Prism. Turn the speakers around. Let the whole street hear it.","voice/relay2.mp3"],"relay3":["nix","Zenith. Listen. No curfew tone.","voice/relay3.mp3"],"relay4":["nix","Petal Row, the food accounts are back. Check yours.","voice/relay4.mp3"],"relay5":["nix","Undertow. We have the film. Meet me by the canal.","voice/relay5.mp3"],"relay6":["nix","Crucible, you’re on the air. Let the night shift vote.","voice/relay6.mp3"],"relay7":["nix","Halo. Those are their faces. Take a good look.","voice/relay7.mp3"],"relay8":["nix","My name is Nix. My sister read these names at midnight. I’ll finish the list.","voice/relay8.mp3"],"story0":["nix","Someone in a yellow jacket just gave us our city back.","voice/story0.mp3"],"story1":["nix","I’m still here. If you’re out there, leave a light on.","voice/story1.mp3"],"story2":["nix","To whoever keeps fixing the antenna, thank you.","voice/story2.mp3"],"story3":["nix","They told us nobody was missing. Then we found the shift log.","voice/story3.mp3"],"story4":["nix","You’re listening to eighty-nine point nine. Keep your volume low.","voice/story4.mp3"],"story5":["nix","If you’re coming off a double shift, this next one’s yours.","voice/story5.mp3"],"story6":["nix","Half the city’s awake. How about we play them something?","voice/story6.mp3"],"story7":["nix","We’ve been getting calls from the trains all night.","voice/story7.mp3"],"rail0":["u1","Please stand clear of the closing doors.","voice/rail0.mp3"],"rail1":["u1","Mind the gap between the train and the platform.","voice/rail1.mp3"],"rail2":["u1","The night line is running a clockwise service.","voice/rail2.mp3"],"rail3":["u1","Please take all your belongings with you.","voice/rail3.mp3"],"rail4":["u1","Change here for the street level exits.","voice/rail4.mp3"],"rail5":["u1","Do not leave luggage unattended.","voice/rail5.mp3"],"rail6":["u1","Thank you for travelling on the night line.","voice/rail6.mp3"],"rail7":["u1","The next train is approaching. Stand behind the yellow line.","voice/rail7.mp3"],"hollow0":["rook","There’s a blank page in the log. It’s the same time every night.","voice/hollow0.mp3"],"hollow1":["vale","I got a signal. Hang on... try it now.","voice/hollow1.mp3"],"hollow2":["sena","Rue won’t come down here. I don’t blame her.","voice/hollow2.mp3"],"hollow3":["patch","Bring that box a little closer, would you?","voice/hollow3.mp3"],"hollow4":["rook","All these names. Somebody’s got to tell their families.","voice/hollow4.mp3"],"hollow5":["vale","I can hear a train on her recording. Listen.","voice/hollow5.mp3"],"hollow6":["sena","If somebody knocks, let me answer.","voice/hollow6.mp3"],"hollow7":["patch","There’s coffee by the door. It’s been there a while.","voice/hollow7.mp3"],"street0_0":["lin","That sign used to say open all night.","voice/street0_0.mp3"],"street0_1":["dax","The bar still smells like smoke.","voice/street0_1.mp3"],"street0_2":["ika","Is that her voice on the radio?","voice/street0_2.mp3"],"street0_3":["ash","My coat’s still inside.","voice/street0_3.mp3"],"street0_4":["ori","You go ahead. I’ll wait for the next one.","voice/street0_4.mp3"],"street0_5":["mara","There’s a light on above Redline.","voice/street0_5.mp3"],"street0_6":["grey","I lost a whole week’s tips in there.","voice/street0_6.mp3"],"street0_7":["lou","Did you hear the piano last night?","voice/street0_7.mp3"],"street1_0":["lin","The freight lift stopped again.","voice/street1_0.mp3"],"street1_1":["dax","My dad’s name was on the night shift.","voice/street1_1.mp3"],"street1_2":["ika","Tell them I clocked in at six.","voice/street1_2.mp3"],"street1_3":["ash","I used to sleep through the trains.","voice/street1_3.mp3"],"street1_4":["ori","There’s nobody at the window.","voice/street1_4.mp3"],"street1_5":["mara","Your hands are shaking.","voice/street1_5.mp3"],"street1_6":["grey","We’re short three people again.","voice/street1_6.mp3"],"street1_7":["lou","That’s the last load till morning.","voice/street1_7.mp3"],"street2_0":["lin","I can feel the bass from my apartment.","voice/street2_0.mp3"],"street2_1":["dax","We met in that queue. Remember?","voice/street2_1.mp3"],"street2_2":["ika","They played the same song twice.","voice/street2_2.mp3"],"street2_3":["ash","I liked the old lights better.","voice/street2_3.mp3"],"street2_4":["ori","The stamp won’t come off my wrist.","voice/street2_4.mp3"],"street2_5":["mara","Do you know who’s playing tonight?","voice/street2_5.mp3"],"street2_6":["grey","I think my ears are still ringing.","voice/street2_6.mp3"],"street2_7":["lou","That used to be a record shop.","voice/street2_7.mp3"],"street3_0":["lin","You can see the tower from my bed.","voice/street3_0.mp3"],"street3_1":["dax","Can you turn that down a little?","voice/street3_1.mp3"],"street3_2":["ika","Every window’s got the same blue light.","voice/street3_2.mp3"],"street3_3":["ash","Six flights. The lift’s out.","voice/street3_3.mp3"],"street3_4":["ori","I heard someone singing up there.","voice/street3_4.mp3"],"street3_5":["mara","I left my key in the office.","voice/street3_5.mp3"],"street3_6":["grey","He never takes the stairs.","voice/street3_6.mp3"],"street3_7":["lou","How high does it go?","voice/street3_7.mp3"],"street4_0":["lin","We saved you a bowl.","voice/street4_0.mp3"],"street4_1":["dax","She knew my order before I asked.","voice/street4_1.mp3"],"street4_2":["ika","Nothing fresh since Tuesday.","voice/street4_2.mp3"],"street4_3":["ash","Keep the change. I mean it.","voice/street4_3.mp3"],"street4_4":["ori","Bread’s cheaper after midnight.","voice/street4_4.mp3"],"street4_5":["mara","I could smell it from the station.","voice/street4_5.mp3"],"street4_6":["grey","Two, please. One for my daughter.","voice/street4_6.mp3"],"street4_7":["lou","He used to sell flowers here.","voice/street4_7.mp3"],"street5_0":["lin","I saw my reflection in the canal.","voice/street5_0.mp3"],"street5_1":["dax","The water’s higher than yesterday.","voice/street5_1.mp3"],"street5_2":["ika","Nobody goes under that bridge anymore.","voice/street5_2.mp3"],"street5_3":["ash","The projector’s out of focus.","voice/street5_3.mp3"],"street5_4":["ori","She left the camera running.","voice/street5_4.mp3"],"street5_5":["mara","It’s quieter by the water.","voice/street5_5.mp3"],"street5_6":["grey","That was my building in the film.","voice/street5_6.mp3"],"street5_7":["lou","Don’t lean on the rail.","voice/street5_7.mp3"],"street6_0":["lin","You still got your union card?","voice/street6_0.mp3"],"street6_1":["dax","My mum laid that floor.","voice/street6_1.mp3"],"street6_2":["ika","We used to have Sundays off.","voice/street6_2.mp3"],"street6_3":["ash","I can’t feel my fingers.","voice/street6_3.mp3"],"street6_4":["ori","The meeting ran till four.","voice/street6_4.mp3"],"street6_5":["mara","There’s room for one more in the hall.","voice/street6_5.mp3"],"street6_6":["grey","I kept the first ballot.","voice/street6_6.mp3"],"street6_7":["lou","There’s a band coming in on Friday.","voice/street6_7.mp3"],"street7_0":["lin","It’s bright enough to read out here.","voice/street7_0.mp3"],"street7_1":["dax","Where did the old posters go?","voice/street7_1.mp3"],"street7_2":["ika","Can you see me from there?","voice/street7_2.mp3"],"street7_3":["ash","I miss the fountain.","voice/street7_3.mp3"],"street7_4":["ori","They changed the picture again.","voice/street7_4.mp3"],"street7_5":["mara","We waited right here for hours.","voice/street7_5.mp3"],"street7_6":["grey","She was wearing my scarf.","voice/street7_6.mp3"],"street7_7":["lou","Another screen. That makes six.","voice/street7_7.mp3"],"street8_0":["lin","I don’t like this part of town.","voice/street8_0.mp3"],"street8_1":["dax","Is that the Ministry?","voice/street8_1.mp3"],"street8_2":["ika","We shouldn’t stay here.","voice/street8_2.mp3"],"street8_3":["ash","The windows never open.","voice/street8_3.mp3"],"street8_4":["ori","That car’s been there all night.","voice/street8_4.mp3"],"street8_5":["mara","There used to be a station here.","voice/street8_5.mp3"],"street8_6":["grey","Don’t look at the screens.","voice/street8_6.mp3"],"street8_7":["lou","I promised I’d call when I got home.","voice/street8_7.mp3"],"train0":["lin","I missed my stop again.","voice/train0.mp3"],"train1":["dax","Is this seat taken?","voice/train1.mp3"],"train2":["ika","You can sleep. I’ll wake you up.","voice/train2.mp3"],"train3":["ash","He hasn’t come home since Tuesday.","voice/train3.mp3"],"train4":["ori","Keep your voice down.","voice/train4.mp3"],"train5":["mara","I miss when this city had a morning.","voice/train5.mp3"],"train6":["grey","I’m nearly home. No, I’m fine.","voice/train6.mp3"],"train7":["lou","Did we just pass the same building?","voice/train7.mp3"],"train8":["lin","There’s a seat down the other end.","voice/train8.mp3"],"train9":["dax","My ticket’s in here somewhere.","voice/train9.mp3"],"train10":["ika","My phone’s about to die.","voice/train10.mp3"],"train11":["ash","The doors stick on this one.","voice/train11.mp3"],"train12":["ori","I can still hear the music.","voice/train12.mp3"],"train13":["mara","I thought you were on the early shift.","voice/train13.mp3"],"train14":["grey","One more stop.","voice/train14.mp3"],"train15":["lou","Does this train ever go out of service?","voice/train15.mp3"],"room0":["lin","I heard somebody on the stairs.","voice/room0.mp3"],"room1":["dax","That’s the third time this week.","voice/room1.mp3"],"room2":["ika","Leave the door open, please.","voice/room2.mp3"],"room3":["ash","Would you mind taking your shoes off?","voice/room3.mp3"],"room4":["ori","I’m just here till the rain stops.","voice/room4.mp3"],"room5":["mara","That pipe’s leaking again.","voice/room5.mp3"],"room6":["grey","Somebody left their keys here.","voice/room6.mp3"],"room7":["lou","I’m waiting for a friend.","voice/room7.mp3"],"clear0":["lin","That’s my neighbor on the radio.","voice/clear0.mp3"],"clear1":["dax","I walked home on my own last night.","voice/clear1.mp3"],"clear2":["ika","Do you remember how to dance?","voice/clear2.mp3"],"clear3":["ash","We can open early tomorrow.","voice/clear3.mp3"],"clear4":["ori","Can we put the chairs outside?","voice/clear4.mp3"],"clear5":["mara","I left the curtains open all day.","voice/clear5.mp3"],"clear6":["grey","I hadn’t heard that song in years.","voice/clear6.mp3"],"clear7":["lou","Listen. Somebody’s laughing.","voice/clear7.mp3"],"undertone0":["nix","If you want to find us, follow the sound behind Redline.","voice/undertone0.mp3"],"undertone1":["nix","I hear you. Just... keep talking.","voice/undertone1.mp3"],"react0_0":["lin","Run!","voice/react0_0.mp3"],"react0_1":["lin","Look out!","voice/react0_1.mp3"],"react0_2":["lin","Get back!","voice/react0_2.mp3"],"react0_3":["lin","Get down!","voice/react0_3.mp3"],"react0_4":["lin","Back off!","voice/react0_4.mp3"],"react0_5":["lin","Stop!","voice/react0_5.mp3"],"react0_6":["lin","Easy there.","voice/react0_6.mp3"],"react0_7":["lin","All right.","voice/react0_7.mp3"],"react0_8":["lin","We need to talk.","voice/react0_8.mp3"],"react1_0":["dax","Run!","voice/react1_0.mp3"],"react1_1":["dax","Look out!","voice/react1_1.mp3"],"react1_2":["dax","Get back!","voice/react1_2.mp3"],"react1_3":["dax","Get down!","voice/react1_3.mp3"],"react1_4":["dax","Back off!","voice/react1_4.mp3"],"react1_5":["dax","Stop!","voice/react1_5.mp3"],"react1_6":["dax","Easy there.","voice/react1_6.mp3"],"react1_7":["dax","All right.","voice/react1_7.mp3"],"react1_8":["dax","We need to talk.","voice/react1_8.mp3"],"react2_0":["ika","Run!","voice/react2_0.mp3"],"react2_1":["ika","Look out!","voice/react2_1.mp3"],"react2_2":["ika","Get back!","voice/react2_2.mp3"],"react2_3":["ika","Get down!","voice/react2_3.mp3"],"react2_4":["ika","Back off!","voice/react2_4.mp3"],"react2_5":["ika","Stop!","voice/react2_5.mp3"],"react2_6":["ika","Easy there.","voice/react2_6.mp3"],"react2_7":["ika","All right.","voice/react2_7.mp3"],"react2_8":["ika","We need to talk.","voice/react2_8.mp3"],"react3_0":["ash","Run!","voice/react3_0.mp3"],"react3_1":["ash","Look out!","voice/react3_1.mp3"],"react3_2":["ash","Get back!","voice/react3_2.mp3"],"react3_3":["ash","Get down!","voice/react3_3.mp3"],"react3_4":["ash","Back off!","voice/react3_4.mp3"],"react3_5":["ash","Stop!","voice/react3_5.mp3"],"react3_6":["ash","Easy there.","voice/react3_6.mp3"],"react3_7":["ash","All right.","voice/react3_7.mp3"],"react3_8":["ash","We need to talk.","voice/react3_8.mp3"],"react4_0":["ori","Run!","voice/react4_0.mp3"],"react4_1":["ori","Look out!","voice/react4_1.mp3"],"react4_2":["ori","Get back!","voice/react4_2.mp3"],"react4_3":["ori","Get down!","voice/react4_3.mp3"],"react4_4":["ori","Back off!","voice/react4_4.mp3"],"react4_5":["ori","Stop!","voice/react4_5.mp3"],"react4_6":["ori","Easy there.","voice/react4_6.mp3"],"react4_7":["ori","All right.","voice/react4_7.mp3"],"react4_8":["ori","We need to talk.","voice/react4_8.mp3"],"react5_0":["mara","Run!","voice/react5_0.mp3"],"react5_1":["mara","Look out!","voice/react5_1.mp3"],"react5_2":["mara","Get back!","voice/react5_2.mp3"],"react5_3":["mara","Get down!","voice/react5_3.mp3"],"react5_4":["mara","Back off!","voice/react5_4.mp3"],"react5_5":["mara","Stop!","voice/react5_5.mp3"],"react5_6":["mara","Easy there.","voice/react5_6.mp3"],"react5_7":["mara","All right.","voice/react5_7.mp3"],"react5_8":["mara","We need to talk.","voice/react5_8.mp3"],"react6_0":["grey","Run!","voice/react6_0.mp3"],"react6_1":["grey","Look out!","voice/react6_1.mp3"],"react6_2":["grey","Get back!","voice/react6_2.mp3"],"react6_3":["grey","Get down!","voice/react6_3.mp3"],"react6_4":["grey","Back off!","voice/react6_4.mp3"],"react6_5":["grey","Stop!","voice/react6_5.mp3"],"react6_6":["grey","Easy there.","voice/react6_6.mp3"],"react6_7":["grey","All right.","voice/react6_7.mp3"],"react6_8":["grey","We need to talk.","voice/react6_8.mp3"],"react7_0":["lou","Run!","voice/react7_0.mp3"],"react7_1":["lou","Look out!","voice/react7_1.mp3"],"react7_2":["lou","Get back!","voice/react7_2.mp3"],"react7_3":["lou","Get down!","voice/react7_3.mp3"],"react7_4":["lou","Back off!","voice/react7_4.mp3"],"react7_5":["lou","Stop!","voice/react7_5.mp3"],"react7_6":["lou","Easy there.","voice/react7_6.mp3"],"react7_7":["lou","All right.","voice/react7_7.mp3"],"react7_8":["lou","We need to talk.","voice/react7_8.mp3"],"help_nix":["nix","We need to talk.","voice/help_nix.mp3"],"help_sol":["sol","We need to talk.","voice/help_sol.mp3"],"help_uma":["uma","We need to talk.","voice/help_uma.mp3"],"help_miro":["miro","We need to talk.","voice/help_miro.mp3"],"help_eve":["eve","We need to talk.","voice/help_eve.mp3"],"help_fen":["fen","We need to talk.","voice/help_fen.mp3"],"help_kit":["kit","We need to talk.","voice/help_kit.mp3"],"help_yara":["yara","We need to talk.","voice/help_yara.mp3"],"help_rook":["rook","We need to talk.","voice/help_rook.mp3"],"help_vale":["vale","We need to talk.","voice/help_vale.mp3"],"help_sena":["sena","We need to talk.","voice/help_sena.mp3"],"help_patch":["patch","We need to talk.","voice/help_patch.mp3"],"meeting0":["rook","Which line still runs after curfew?","voice/meeting0.mp3"],"meeting1":["vale","The U1. I can reach every car from Switchyard.","voice/meeting1.mp3"],"meeting2":["sena","Wait. Rue is still out there.","voice/meeting2.mp3"],"meeting3":["rook","Get her account before we go on air.","voice/meeting3.mp3"],"meeting4":["vale","And the names? We need proof.","voice/meeting4.mp3"],"meeting5":["rook","The shift log at Atlas. Second floor.","voice/meeting5.mp3"],"meeting6":["sena","I will get the families to their radios.","voice/meeting6.mp3"],"meeting7":["vale","Then we read every name. Together.","voice/meeting7.mp3"],"meeting8":["rook","We have the log and a witness.","voice/meeting8.mp3"],"meeting9":["vale","Every carriage is listening.","voice/meeting9.mp3"],"meeting10":["sena","Go live. Let them hear the names.","voice/meeting10.mp3"],"meeting11":["vale","Switchyard is back. We own the airwaves.","voice/meeting11.mp3"],"meeting12":["sena","I have her statement on tape.","voice/meeting12.mp3"],"meeting13":["rook","I have the shift log. Forty names.","voice/meeting13.mp3"],"sky0":["vex","Welcome to Veyra International. For departures, follow the blue lights.","voice/sky0.mp3"],"sky1":["vex","Passengers for Lumen Island. Night Air two sixteen is now boarding at gate one.","voice/sky1.mp3"],"sky2":["vex","The Directorate regrets to announce that all international departures have been suspended.","voice/sky2.mp3"],"sky3":["vex","Please keep your travel permit with you at all times.","voice/sky3.mp3"],"sky5":["vex","Attention. A left luggage announcement for Miss Lira Vale. Please return to the transit desk.","voice/sky5.mp3"],"sky6":["vex","We are leaving the gate. Please take your seat.","voice/sky6.mp3"],"sky7":["vex","If you look out to your left, you can still see the lights of the city.","voice/sky7.mp3"],"sky8":["vex","We are approaching the runway. Thank you for flying with Night Air.","voice/sky8.mp3"],"sky9":["vex","Next stop, Veyra International Airport.","voice/sky9.mp3"],"sky10":["vex","Express service to the city. Change here for the night line.","voice/sky10.mp3"],"sky11":["voss","Departure is a privilege. Your city is counting on you to stay.","voice/sky11.mp3"],"sky12":["mara","They put us on the list three years ago.","voice/sky12.mp3"],"sky13":["grey","I only come here to watch the planes.","voice/sky13.mp3"],"sky14":["lin","Look. You can see the whole city from here.","voice/sky14.mp3"],"sky15":["dax","One more night on these benches.","voice/sky15.mp3"],"sky16":["vex","Arrival at gate one. Please collect your luggage in the main hall.","voice/sky16.mp3"],"sky17":["vex","Night Air two sixteen is now boarding for Veyra International.","voice/sky17.mp3"],"next8":["u1","Next stop, Veyra International Airport.","voice/next8.mp3"],"here8":["u1","This is Veyra International Airport.","voice/here8.mp3"],"sky4":["vex","The city line is running from the lower concourse.","voice/sky4.mp3"],"sky18":["vex","Couriers for Frost Relay, your aircraft is now boarding at gate two.","voice/sky18.mp3"],"sky19":["vex","Welcome to Frost Relay. Please watch for ice on the apron.","voice/sky19.mp3"],"sky20":["vex","Welcome to Lumen Island. The night market is still open.","voice/sky20.mp3"],"sky21":["vex","Welcome back to Veyra. The city line is running downstairs.","voice/sky21.mp3"],"street10_0":["lin","I can see the ferry lights.","voice/street10_0.mp3"],"street10_1":["dax","Two of those, please. With the sauce.","voice/street10_1.mp3"],"street10_2":["ika","Smells like summer down here.","voice/street10_2.mp3"],"street10_3":["ash","The tide is coming in.","voice/street10_3.mp3"],"street10_4":["ori","Keep the paper lanterns dry.","voice/street10_4.mp3"],"street10_5":["mara","Last boat was nearly empty.","voice/street10_5.mp3"],"street10_6":["grey","I thought I heard the fog horn.","voice/street10_6.mp3"],"street10_7":["lou","Is that him, on the pier?","voice/street10_7.mp3"],"street11_0":["lin","My gloves are still wet.","voice/street11_0.mp3"],"street11_1":["dax","They said snow until Thursday.","voice/street11_1.mp3"],"street11_2":["ika","Can you hear the static?","voice/street11_2.mp3"],"street11_3":["ash","That dish was turning a minute ago.","voice/street11_3.mp3"],"street11_4":["ori","A little more tea? It is freezing out here.","voice/street11_4.mp3"],"street11_5":["mara","The night bus is stuck on the hill.","voice/street11_5.mp3"],"street11_6":["grey","Look at the sky over the ridge.","voice/street11_6.mp3"],"street11_7":["lou","Did you get the weather report?","voice/street11_7.mp3"],"street12_0":["lin","He is still waiting for his wages.","voice/street12_0.mp3"],"street12_1":["dax","I am on the late shift again.","voice/street12_1.mp3"],"street12_2":["ika","You can hear those cranes a mile away.","voice/street12_2.mp3"],"street12_3":["ash","Which one is the union hall?","voice/street12_3.mp3"],"street12_4":["ori","It came in on the mail boat.","voice/street12_4.mp3"],"street12_5":["mara","Tell them the dock is closed.","voice/street12_5.mp3"],"street12_6":["grey","Been working here since I was sixteen.","voice/street12_6.mp3"],"street12_7":["lou","There is salt all over the windows.","voice/street12_7.mp3"]};
+const voiceBank={"curfew":["u1","The Directorate has declared a curfew.","voice/curfew.mp3"],"night":["u1","Only the night line is still running.","voice/night.mp3"],"welcome":["voss","Welcome to the city of freedom.","voice/welcome.mp3"],"signal":["nix","89.9 is still transmitting.","voice/signal.mp3"],"next0":["u1","Next stop, Cinder.","voice/next0.mp3"],"next1":["u1","Next stop, Switchyard.","voice/next1.mp3"],"next2":["u1","Next stop, Prism.","voice/next2.mp3"],"next3":["u1","Next stop, Zenith.","voice/next3.mp3"],"next4":["u1","Next stop, Petal Row.","voice/next4.mp3"],"next5":["u1","Next stop, Undertow.","voice/next5.mp3"],"next6":["u1","Next stop, Crucible.","voice/next6.mp3"],"next7":["u1","Next stop, Halo.","voice/next7.mp3"],"here0":["u1","This is Cinder.","voice/here0.mp3"],"here1":["u1","This is Switchyard.","voice/here1.mp3"],"here2":["u1","This is Prism.","voice/here2.mp3"],"here3":["u1","This is Zenith.","voice/here3.mp3"],"here4":["u1","This is Petal Row.","voice/here4.mp3"],"here5":["u1","This is Undertow.","voice/here5.mp3"],"here6":["u1","This is Crucible.","voice/here6.mp3"],"here7":["u1","This is Halo.","voice/here7.mp3"],"decree0":["voss","The curfew is for your protection. Please return to your homes.","voice/decree0.mp3"],"decree1":["voss","Night shift employees must remain at their assigned stations.","voice/decree1.mp3"],"decree2":["voss","There has been no interruption to normal service.","voice/decree2.mp3"],"decree3":["voss","A quiet city is a safe city. Thank you for your cooperation.","voice/decree3.mp3"],"decree4":["voss","Ration cards are personal. You cannot lend one to a neighbor.","voice/decree4.mp3"],"decree5":["voss","The canal is closed until further notice.","voice/decree5.mp3"],"decree6":["voss","Assembly permits are no longer being issued.","voice/decree6.mp3"],"decree7":["voss","Please look up at your nearest public screen.","voice/decree7.mp3"],"decree8":["voss","This is Director Voss. You are entering a restricted district.","voice/decree8.mp3"],"relay0":["nix","Cinder, can you hear me? That was my sister on the tape.","voice/relay0.mp3"],"relay1":["nix","Switchyard, I have the shift records. Let’s start with the first name.","voice/relay1.mp3"],"relay2":["nix","Prism. Turn the speakers around. Let the whole street hear it.","voice/relay2.mp3"],"relay3":["nix","Zenith. Listen. No curfew tone.","voice/relay3.mp3"],"relay4":["nix","Petal Row, the food accounts are back. Check yours.","voice/relay4.mp3"],"relay5":["nix","Undertow. We have the film. Meet me by the canal.","voice/relay5.mp3"],"relay6":["nix","Crucible, you’re on the air. Let the night shift vote.","voice/relay6.mp3"],"relay7":["nix","Halo. Those are their faces. Take a good look.","voice/relay7.mp3"],"relay8":["nix","My name is Nix. My sister read these names at midnight. I’ll finish the list.","voice/relay8.mp3"],"story0":["nix","Someone in a yellow jacket just gave us our city back.","voice/story0.mp3"],"story1":["nix","I’m still here. If you’re out there, leave a light on.","voice/story1.mp3"],"story2":["nix","To whoever keeps fixing the antenna, thank you.","voice/story2.mp3"],"story3":["nix","They told us nobody was missing. Then we found the shift log.","voice/story3.mp3"],"story4":["nix","You’re listening to eighty-nine point nine. Keep your volume low.","voice/story4.mp3"],"story5":["nix","If you’re coming off a double shift, this next one’s yours.","voice/story5.mp3"],"story6":["nix","Half the city’s awake. How about we play them something?","voice/story6.mp3"],"story7":["nix","We’ve been getting calls from the trains all night.","voice/story7.mp3"],"rail0":["u1","Please stand clear of the closing doors.","voice/rail0.mp3"],"rail1":["u1","Mind the gap between the train and the platform.","voice/rail1.mp3"],"rail2":["u1","The night line is running a clockwise service.","voice/rail2.mp3"],"rail3":["u1","Please take all your belongings with you.","voice/rail3.mp3"],"rail4":["u1","Change here for the street level exits.","voice/rail4.mp3"],"rail5":["u1","Do not leave luggage unattended.","voice/rail5.mp3"],"rail6":["u1","Thank you for travelling on the night line.","voice/rail6.mp3"],"rail7":["u1","The next train is approaching. Stand behind the yellow line.","voice/rail7.mp3"],"hollow0":["rook","There’s a blank page in the log. It’s the same time every night.","voice/hollow0.mp3"],"hollow1":["vale","I got a signal. Hang on... try it now.","voice/hollow1.mp3"],"hollow2":["sena","Rue won’t come down here. I don’t blame her.","voice/hollow2.mp3"],"hollow3":["patch","Bring that box a little closer, would you?","voice/hollow3.mp3"],"hollow4":["rook","All these names. Somebody’s got to tell their families.","voice/hollow4.mp3"],"hollow5":["vale","I can hear a train on her recording. Listen.","voice/hollow5.mp3"],"hollow6":["sena","If somebody knocks, let me answer.","voice/hollow6.mp3"],"hollow7":["patch","There’s coffee by the door. It’s been there a while.","voice/hollow7.mp3"],"street0_0":["lin","That sign used to say open all night.","voice/street0_0.mp3"],"street0_1":["dax","The bar still smells like smoke.","voice/street0_1.mp3"],"street0_2":["ika","Is that her voice on the radio?","voice/street0_2.mp3"],"street0_3":["ash","My coat’s still inside.","voice/street0_3.mp3"],"street0_4":["ori","You go ahead. I’ll wait for the next one.","voice/street0_4.mp3"],"street0_5":["mara","There’s a light on above Redline.","voice/street0_5.mp3"],"street0_6":["grey","I lost a whole week’s tips in there.","voice/street0_6.mp3"],"street0_7":["lou","Did you hear the piano last night?","voice/street0_7.mp3"],"street1_0":["lin","The freight lift stopped again.","voice/street1_0.mp3"],"street1_1":["dax","My dad’s name was on the night shift.","voice/street1_1.mp3"],"street1_2":["ika","Tell them I clocked in at six.","voice/street1_2.mp3"],"street1_3":["ash","I used to sleep through the trains.","voice/street1_3.mp3"],"street1_4":["ori","There’s nobody at the window.","voice/street1_4.mp3"],"street1_5":["mara","Your hands are shaking.","voice/street1_5.mp3"],"street1_6":["grey","We’re short three people again.","voice/street1_6.mp3"],"street1_7":["lou","That’s the last load till morning.","voice/street1_7.mp3"],"street2_0":["lin","I can feel the bass from my apartment.","voice/street2_0.mp3"],"street2_1":["dax","We met in that queue. Remember?","voice/street2_1.mp3"],"street2_2":["ika","They played the same song twice.","voice/street2_2.mp3"],"street2_3":["ash","I liked the old lights better.","voice/street2_3.mp3"],"street2_4":["ori","The stamp won’t come off my wrist.","voice/street2_4.mp3"],"street2_5":["mara","Do you know who’s playing tonight?","voice/street2_5.mp3"],"street2_6":["grey","I think my ears are still ringing.","voice/street2_6.mp3"],"street2_7":["lou","That used to be a record shop.","voice/street2_7.mp3"],"street3_0":["lin","You can see the tower from my bed.","voice/street3_0.mp3"],"street3_1":["dax","Can you turn that down a little?","voice/street3_1.mp3"],"street3_2":["ika","Every window’s got the same blue light.","voice/street3_2.mp3"],"street3_3":["ash","Six flights. The lift’s out.","voice/street3_3.mp3"],"street3_4":["ori","I heard someone singing up there.","voice/street3_4.mp3"],"street3_5":["mara","I left my key in the office.","voice/street3_5.mp3"],"street3_6":["grey","He never takes the stairs.","voice/street3_6.mp3"],"street3_7":["lou","How high does it go?","voice/street3_7.mp3"],"street4_0":["lin","We saved you a bowl.","voice/street4_0.mp3"],"street4_1":["dax","She knew my order before I asked.","voice/street4_1.mp3"],"street4_2":["ika","Nothing fresh since Tuesday.","voice/street4_2.mp3"],"street4_3":["ash","Keep the change. I mean it.","voice/street4_3.mp3"],"street4_4":["ori","Bread’s cheaper after midnight.","voice/street4_4.mp3"],"street4_5":["mara","I could smell it from the station.","voice/street4_5.mp3"],"street4_6":["grey","Two, please. One for my daughter.","voice/street4_6.mp3"],"street4_7":["lou","He used to sell flowers here.","voice/street4_7.mp3"],"street5_0":["lin","I saw my reflection in the canal.","voice/street5_0.mp3"],"street5_1":["dax","The water’s higher than yesterday.","voice/street5_1.mp3"],"street5_2":["ika","Nobody goes under that bridge anymore.","voice/street5_2.mp3"],"street5_3":["ash","The projector’s out of focus.","voice/street5_3.mp3"],"street5_4":["ori","She left the camera running.","voice/street5_4.mp3"],"street5_5":["mara","It’s quieter by the water.","voice/street5_5.mp3"],"street5_6":["grey","That was my building in the film.","voice/street5_6.mp3"],"street5_7":["lou","Don’t lean on the rail.","voice/street5_7.mp3"],"street6_0":["lin","You still got your union card?","voice/street6_0.mp3"],"street6_1":["dax","My mum laid that floor.","voice/street6_1.mp3"],"street6_2":["ika","We used to have Sundays off.","voice/street6_2.mp3"],"street6_3":["ash","I can’t feel my fingers.","voice/street6_3.mp3"],"street6_4":["ori","The meeting ran till four.","voice/street6_4.mp3"],"street6_5":["mara","There’s room for one more in the hall.","voice/street6_5.mp3"],"street6_6":["grey","I kept the first ballot.","voice/street6_6.mp3"],"street6_7":["lou","There’s a band coming in on Friday.","voice/street6_7.mp3"],"street7_0":["lin","It’s bright enough to read out here.","voice/street7_0.mp3"],"street7_1":["dax","Where did the old posters go?","voice/street7_1.mp3"],"street7_2":["ika","Can you see me from there?","voice/street7_2.mp3"],"street7_3":["ash","I miss the fountain.","voice/street7_3.mp3"],"street7_4":["ori","They changed the picture again.","voice/street7_4.mp3"],"street7_5":["mara","We waited right here for hours.","voice/street7_5.mp3"],"street7_6":["grey","She was wearing my scarf.","voice/street7_6.mp3"],"street7_7":["lou","Another screen. That makes six.","voice/street7_7.mp3"],"street8_0":["lin","I don’t like this part of town.","voice/street8_0.mp3"],"street8_1":["dax","Is that the Ministry?","voice/street8_1.mp3"],"street8_2":["ika","We shouldn’t stay here.","voice/street8_2.mp3"],"street8_3":["ash","The windows never open.","voice/street8_3.mp3"],"street8_4":["ori","That car’s been there all night.","voice/street8_4.mp3"],"street8_5":["mara","There used to be a station here.","voice/street8_5.mp3"],"street8_6":["grey","Don’t look at the screens.","voice/street8_6.mp3"],"street8_7":["lou","I promised I’d call when I got home.","voice/street8_7.mp3"],"train0":["lin","I missed my stop again.","voice/train0.mp3"],"train1":["dax","Is this seat taken?","voice/train1.mp3"],"train2":["ika","You can sleep. I’ll wake you up.","voice/train2.mp3"],"train3":["ash","He hasn’t come home since Tuesday.","voice/train3.mp3"],"train4":["ori","Keep your voice down.","voice/train4.mp3"],"train5":["mara","I miss when this city had a morning.","voice/train5.mp3"],"train6":["grey","I’m nearly home. No, I’m fine.","voice/train6.mp3"],"train7":["lou","Did we just pass the same building?","voice/train7.mp3"],"train8":["lin","There’s a seat down the other end.","voice/train8.mp3"],"train9":["dax","My ticket’s in here somewhere.","voice/train9.mp3"],"train10":["ika","My phone’s about to die.","voice/train10.mp3"],"train11":["ash","The doors stick on this one.","voice/train11.mp3"],"train12":["ori","I can still hear the music.","voice/train12.mp3"],"train13":["mara","I thought you were on the early shift.","voice/train13.mp3"],"train14":["grey","One more stop.","voice/train14.mp3"],"train15":["lou","Does this train ever go out of service?","voice/train15.mp3"],"room0":["lin","I heard somebody on the stairs.","voice/room0.mp3"],"room1":["dax","That’s the third time this week.","voice/room1.mp3"],"room2":["ika","Leave the door open, please.","voice/room2.mp3"],"room3":["ash","Would you mind taking your shoes off?","voice/room3.mp3"],"room4":["ori","I’m just here till the rain stops.","voice/room4.mp3"],"room5":["mara","That pipe’s leaking again.","voice/room5.mp3"],"room6":["grey","Somebody left their keys here.","voice/room6.mp3"],"room7":["lou","I’m waiting for a friend.","voice/room7.mp3"],"clear0":["lin","That’s my neighbor on the radio.","voice/clear0.mp3"],"clear1":["dax","I walked home on my own last night.","voice/clear1.mp3"],"clear2":["ika","Do you remember how to dance?","voice/clear2.mp3"],"clear3":["ash","We can open early tomorrow.","voice/clear3.mp3"],"clear4":["ori","Can we put the chairs outside?","voice/clear4.mp3"],"clear5":["mara","I left the curtains open all day.","voice/clear5.mp3"],"clear6":["grey","I hadn’t heard that song in years.","voice/clear6.mp3"],"clear7":["lou","Listen. Somebody’s laughing.","voice/clear7.mp3"],"undertone0":["nix","If you want to find us, follow the sound behind Redline.","voice/undertone0.mp3"],"undertone1":["nix","I hear you. Just... keep talking.","voice/undertone1.mp3"],"lookOut":["crowd","Look out!","voice/lookOut.mp3"],"stopIt":["crowd","Stop it!","voice/stopIt.mp3"],"disbelief":["crowd","Oh my God!","voice/disbelief.mp3"],"cryNo":["crowd","No!","voice/cryNo.mp3"],"callHelp":["crowd","Help!","voice/callHelp.mp3"],"shriek":["crowd","[Sharp scream]","voice/shriek.mp3"],"cryOut":["crowd","[Scream]","voice/cryOut.mp3"],"holler":["crowd","[Distant yell]","voice/holler.mp3"],"startled":["crowd","[Startled cry]","voice/startled.mp3"],"gasp":["crowd","[Gasp]","voice/gasp.mp3"],"catchBreath":["crowd","[Sharp inhale]","voice/catchBreath.mp3"],"gaspShort":["crowd","[Sharp gasp]","voice/gaspShort.mp3"],"flinch":["crowd","[Gasp]","voice/flinch.mp3"],"recoil":["crowd","[Breath catches]","voice/recoil.mp3"],"pant":["crowd","[Panting]","voice/pant.mp3"],"shaken":["crowd","[Shaky breathing]","voice/shaken.mp3"],"winded":["crowd","[Catching breath]","voice/winded.mp3"],"softLaugh":["crowd","[Quiet laugh]","voice/softLaugh.mp3"],"chuckle":["crowd","[Chuckle]","voice/chuckle.mp3"],"cough":["crowd","[Cough]","voice/cough.mp3"],"clearThroat":["crowd","[Coughing]","voice/clearThroat.mp3"],"sigh":["crowd","[Sigh]","voice/sigh.mp3"],"react0_6":["lin","Easy there.","voice/react0_6.mp3"],"react0_7":["lin","All right.","voice/react0_7.mp3"],"react0_8":["lin","We need to talk.","voice/react0_8.mp3"],"react1_6":["dax","Easy there.","voice/react1_6.mp3"],"react1_7":["dax","All right.","voice/react1_7.mp3"],"react1_8":["dax","We need to talk.","voice/react1_8.mp3"],"react2_6":["ika","Easy there.","voice/react2_6.mp3"],"react2_7":["ika","All right.","voice/react2_7.mp3"],"react2_8":["ika","We need to talk.","voice/react2_8.mp3"],"react3_6":["ash","Easy there.","voice/react3_6.mp3"],"react3_7":["ash","All right.","voice/react3_7.mp3"],"react3_8":["ash","We need to talk.","voice/react3_8.mp3"],"react4_6":["ori","Easy there.","voice/react4_6.mp3"],"react4_7":["ori","All right.","voice/react4_7.mp3"],"react4_8":["ori","We need to talk.","voice/react4_8.mp3"],"react5_6":["mara","Easy there.","voice/react5_6.mp3"],"react5_7":["mara","All right.","voice/react5_7.mp3"],"react5_8":["mara","We need to talk.","voice/react5_8.mp3"],"react6_6":["grey","Easy there.","voice/react6_6.mp3"],"react6_7":["grey","All right.","voice/react6_7.mp3"],"react6_8":["grey","We need to talk.","voice/react6_8.mp3"],"react7_6":["lou","Easy there.","voice/react7_6.mp3"],"react7_7":["lou","All right.","voice/react7_7.mp3"],"react7_8":["lou","We need to talk.","voice/react7_8.mp3"],"help_nix":["nix","We need to talk.","voice/help_nix.mp3"],"help_sol":["sol","We need to talk.","voice/help_sol.mp3"],"help_uma":["uma","We need to talk.","voice/help_uma.mp3"],"help_miro":["miro","We need to talk.","voice/help_miro.mp3"],"help_eve":["eve","We need to talk.","voice/help_eve.mp3"],"help_fen":["fen","We need to talk.","voice/help_fen.mp3"],"help_kit":["kit","We need to talk.","voice/help_kit.mp3"],"help_yara":["yara","We need to talk.","voice/help_yara.mp3"],"help_rook":["rook","We need to talk.","voice/help_rook.mp3"],"help_vale":["vale","We need to talk.","voice/help_vale.mp3"],"help_sena":["sena","We need to talk.","voice/help_sena.mp3"],"help_patch":["patch","We need to talk.","voice/help_patch.mp3"],"meeting0":["rook","Which line still runs after curfew?","voice/meeting0.mp3"],"meeting1":["vale","The U1. I can reach every car from Switchyard.","voice/meeting1.mp3"],"meeting2":["sena","Wait. Rue is still out there.","voice/meeting2.mp3"],"meeting3":["rook","Get her account before we go on air.","voice/meeting3.mp3"],"meeting4":["vale","And the names? We need proof.","voice/meeting4.mp3"],"meeting5":["rook","The shift log at Atlas. Second floor.","voice/meeting5.mp3"],"meeting6":["sena","I will get the families to their radios.","voice/meeting6.mp3"],"meeting7":["vale","Then we read every name. Together.","voice/meeting7.mp3"],"meeting8":["rook","We have the log and a witness.","voice/meeting8.mp3"],"meeting9":["vale","Every carriage is listening.","voice/meeting9.mp3"],"meeting10":["sena","Go live. Let them hear the names.","voice/meeting10.mp3"],"meeting11":["vale","Switchyard is back. We own the airwaves.","voice/meeting11.mp3"],"meeting12":["sena","I have her statement on tape.","voice/meeting12.mp3"],"meeting13":["rook","I have the shift log. Forty names.","voice/meeting13.mp3"],"sky0":["vex","Welcome to Veyra International. For departures, follow the blue lights.","voice/sky0.mp3"],"sky1":["vex","Passengers for Lumen Island. Night Air two sixteen is now boarding at gate one.","voice/sky1.mp3"],"sky2":["vex","The Directorate regrets to announce that all international departures have been suspended.","voice/sky2.mp3"],"sky3":["vex","Please keep your travel permit with you at all times.","voice/sky3.mp3"],"sky5":["vex","Attention. A left luggage announcement for Miss Lira Vale. Please return to the transit desk.","voice/sky5.mp3"],"sky6":["vex","We are leaving the gate. Please take your seat.","voice/sky6.mp3"],"sky7":["vex","If you look out to your left, you can still see the lights of the city.","voice/sky7.mp3"],"sky8":["vex","We are approaching the runway. Thank you for flying with Night Air.","voice/sky8.mp3"],"sky9":["vex","Next stop, Veyra International Airport.","voice/sky9.mp3"],"sky10":["vex","Express service to the city. Change here for the night line.","voice/sky10.mp3"],"sky11":["voss","Departure is a privilege. Your city is counting on you to stay.","voice/sky11.mp3"],"sky12":["mara","They put us on the list three years ago.","voice/sky12.mp3"],"sky13":["grey","I only come here to watch the planes.","voice/sky13.mp3"],"sky14":["lin","Look. You can see the whole city from here.","voice/sky14.mp3"],"sky15":["dax","One more night on these benches.","voice/sky15.mp3"],"sky16":["vex","Arrival at gate one. Please collect your luggage in the main hall.","voice/sky16.mp3"],"sky17":["vex","Night Air two sixteen is now boarding for Veyra International.","voice/sky17.mp3"],"next8":["u1","Next stop, Veyra International Airport.","voice/next8.mp3"],"here8":["u1","This is Veyra International Airport.","voice/here8.mp3"],"sky4":["vex","The city line is running from the lower concourse.","voice/sky4.mp3"],"sky18":["vex","Couriers for Frost Relay, your aircraft is now boarding at gate two.","voice/sky18.mp3"],"sky19":["vex","Welcome to Frost Relay. Please watch for ice on the apron.","voice/sky19.mp3"],"sky20":["vex","Welcome to Lumen Island. The night market is still open.","voice/sky20.mp3"],"sky21":["vex","Welcome back to Veyra. The city line is running downstairs.","voice/sky21.mp3"],"street10_0":["lin","I can see the ferry lights.","voice/street10_0.mp3"],"street10_1":["dax","Two of those, please. With the sauce.","voice/street10_1.mp3"],"street10_2":["ika","Smells like summer down here.","voice/street10_2.mp3"],"street10_3":["ash","The tide is coming in.","voice/street10_3.mp3"],"street10_4":["ori","Keep the paper lanterns dry.","voice/street10_4.mp3"],"street10_5":["mara","Last boat was nearly empty.","voice/street10_5.mp3"],"street10_6":["grey","I thought I heard the fog horn.","voice/street10_6.mp3"],"street10_7":["lou","Is that him, on the pier?","voice/street10_7.mp3"],"street11_0":["lin","My gloves are still wet.","voice/street11_0.mp3"],"street11_1":["dax","They said snow until Thursday.","voice/street11_1.mp3"],"street11_2":["ika","Can you hear the static?","voice/street11_2.mp3"],"street11_3":["ash","That dish was turning a minute ago.","voice/street11_3.mp3"],"street11_4":["ori","A little more tea? It is freezing out here.","voice/street11_4.mp3"],"street11_5":["mara","The night bus is stuck on the hill.","voice/street11_5.mp3"],"street11_6":["grey","Look at the sky over the ridge.","voice/street11_6.mp3"],"street11_7":["lou","Did you get the weather report?","voice/street11_7.mp3"],"street12_0":["lin","He is still waiting for his wages.","voice/street12_0.mp3"],"street12_1":["dax","I am on the late shift again.","voice/street12_1.mp3"],"street12_2":["ika","You can hear those cranes a mile away.","voice/street12_2.mp3"],"street12_3":["ash","Which one is the union hall?","voice/street12_3.mp3"],"street12_4":["ori","It came in on the mail boat.","voice/street12_4.mp3"],"street12_5":["mara","Tell them the dock is closed.","voice/street12_5.mp3"],"street12_6":["grey","Been working here since I was sixteen.","voice/street12_6.mp3"],"street12_7":["lou","There is salt all over the windows.","voice/street12_7.mp3"]};
 const voices=(()=>{
  let ac,bus,duck,active=null,lastMode='';
- const pool=new Map(),index=new Map();
+ const pool=new Map(),index=new Map(),bystanders=new Set();
  const priority={crowd:1,meeting:2,local:2,tannoy:3,reaction:4,radio:5,scene:6};
- const reactions=['RUN!','LOOK OUT!','GET BACK!','GET DOWN!','BACK OFF!','STOP!','EASY THERE.','ALL RIGHT.','WE NEED TO TALK.'];
+ const recovery={'EASY THERE.':6,'ALL RIGHT.':7,'WE NEED TO TALK.':8};
  for(const [id,[,text]] of Object.entries(voiceBank))index.set(text,id);
  function init(context,output,lower){
   ac=context;duck=lower;bus=ac.createGain();bus.connect(output);level();
@@ -9064,9 +9459,10 @@ const voices=(()=>{
   pool.set(id,ref);if(pool.size>24)pool.delete(pool.keys().next().value);
   return ref
  }
- function finish(){
-  const item=active;if(!item)return;
-  active=null;duck(1);
+ function finish(item=active){
+  if(!item)return;
+  if(item===active){active=null;duck(1)}
+  else if(!bystanders.delete(item))return;
   if(item.out){
    const fade=.012;
    item.out.gain.setTargetAtTime(0,ac.currentTime,fade);
@@ -9087,17 +9483,25 @@ const voices=(()=>{
  }
  // Distance and angle are updated while the sound plays. Voices heard through
  // a closed carriage door, on a different floor or from a previous scene stop.
- function space(item){
-  if(!item.person||!item.gain)return;
+ function space(item,initial=false){
+  if(!item.person)return;
   const p=item.person,r=dist(p,hero),maxDist=item.range;
-  const outside=r>=maxDist||p.down||floorNow!==item.floor||rail!==item.line||
+  const outside=r>=maxDist||p.down||p.hide||floorNow!==item.floor||rail!==item.line||
     (rail&&(!ride.open&&rail.aboard!==(p.y>205)));
-  if(outside){finish();return}
+  if(outside){finish(item);return}
+  if(!item.gain)return;
   const now=ac.currentTime;
   const amount=clamp(1-r/maxDist,0,1);
-  item.gain.gain.setTargetAtTime(amount**.83,now,.057);
-  item.pan.pan.setTargetAtTime(clamp((p.x-hero.x)/153,-.82,.82),now,.042);
-  item.distance.frequency.setTargetAtTime(900+amount*9600,now,.066)
+  // Place the very first transient at the speaker, including after a cold fetch.
+  const set=(param,value,time)=>{
+   if(initial)param.value=value;else param.setTargetAtTime(value,now,time)
+  };
+  const background=bystanders.has(item);
+  const muffled=background&&!rail&&!audiblePath(p,hero);
+  const mix=background&&active&&priority[active.kind]>=3?.53:1;
+  set(item.gain.gain,amount**.83*mix*(muffled?.38:1),.057);
+  set(item.pan.pan,clamp((p.x-hero.x)/153,-.82,.82),.042);
+  set(item.distance.frequency,muffled?1280:900+amount*9600,.066)
  }
  function route(item){
   const {style,kind}=item;
@@ -9109,7 +9513,7 @@ const voices=(()=>{
   const room=style==='room',coach=style==='carriage';
   const radio=pa||government||pirate;
   const volume=kind==='crowd'?.63:kind==='meeting'?.91:kind==='reaction'?.8:kind==='local'?.88:kind==='tannoy'?.88:1;
-  out.gain.value=volume*(radio?1.12:1);
+  out.gain.value=item.level??volume*(radio?1.12:1);
   const entry=item.entry=ac.createGain();
   let end=entry;
   function tone(type,hz,db=0,q=.707){
@@ -9128,7 +9532,7 @@ const voices=(()=>{
   const taps=pa?[[.032,.121],[.085,.102],[.162,.059],[.249,.032]]:
    government?[[.058,.114],[.119,.061],[.203,.049]]:
    pirate?[[.049,.057]]:room?[[.022,.114],[.043,.089],[.093,.037]]:
-   coach?[[.014,.1],[.034,.09]]:[];
+   coach?[[.014,.1],[.034,.09]]:kind==='panic'?[[.071,.102],[.138,.061],[.201,.032]]:[];
   for(const [s,v] of taps){
    const echo=ac.createDelay(.3),amt=ac.createGain();
    echo.delayTime.value=s;amt.gain.value=v;
@@ -9139,7 +9543,7 @@ const voices=(()=>{
    for(let j=0;j<a.length;j++)a[j]=(Math.random()*2-1)*.056*Math.exp(-j/len*4);
    const hiss=ac.createBufferSource();hiss.buffer=b;hiss.connect(entry);hiss.start();item.sources.push(hiss)
   }
-  space(item)
+  space(item,true)
  }
  async function say(id,kind,person=null,range=215){
   if(!ac||!voiceBank[id]||data.mute||!data.voices||active&&priority[active.kind]>priority[kind])return;
@@ -9147,7 +9551,7 @@ const voices=(()=>{
   const item=active={id,kind,style:profile(id,kind),person,range,floor:floorNow,line:rail,sources:[],since:T};
   const clip=await load(id);
   if(active!==item)return;
-  if(!clip||T-item.since>1.5){finish();return}
+  if(!clip||T-item.since>1.5||data.mute||!data.voices){finish();return}
   route(item);if(active!==item)return;
   duck(kind==='crowd'?.77:kind==='reaction'?.72:kind==='meeting'?.59:kind==='tannoy'?.52:.39);
   const when=ac.currentTime+.012;
@@ -9167,12 +9571,102 @@ const voices=(()=>{
  }
  function react(n,str){
   if(mode!=='play'||!ac||T<reactionsAt||!near(hero,n,170)||active&&priority[active.kind]>=4)return;
-  const r=reactions.indexOf(str);
-  if(r<0)return;
+  const r=recovery[str];
+  if(r==null||data.mute||!data.voices)return;
   const own=r===8&&('help_'+n.name.toLowerCase());
   const id=own&&voiceBank[own]?own:'react'+actor(n)+'_'+r;
   if(!repeatOK(id,6))return;
   reactionsAt=T+1.85;cue(id,'reaction',n,211)
+ }
+ // These short performances share the voice slider and spatial filters with
+ // speech, but never take ownership of the PA, subtitles or music ducking.
+ const takes=[
+  {jump:['gasp','recoil','flinch'],cry:['cryOut','shriek'],warn:['disbelief'],
+   hurt:['stopIt','recoil','gasp'],breath:['shaken','winded'],idle:['softLaugh','cough']},
+  {jump:['catchBreath','gaspShort','flinch'],cry:['holler','startled','cryNo'],warn:['lookOut'],
+   hurt:['startled','gaspShort','catchBreath'],breath:['pant','winded'],idle:['chuckle','clearThroat','sigh']}
+ ];
+ function castTakes(n){return takes[[1,3,4,6].includes(actor(n))?1:0]}
+ let nextAlarm=0,nextCry=0,quietAt=0;
+ async function aside(n,id,kind,delay,level){
+  recent.set(id,elapsed);
+  const range=kind==='panic'?256:169;
+  const item={id,kind,level,style:profile(id,kind),person:n,range,floor:floorNow,line:rail,
+   flight:av,sources:[],since:T,when:ac.currentTime+delay};
+  bystanders.add(item);
+  const clip=await load(id);
+  if(!bystanders.has(item))return;
+  if(!clip||T-item.since>delay+.54||mode!=='play'||data.mute||!data.voices){finish(item);return}
+  route(item);if(!bystanders.has(item))return;
+  const node=ac.createBufferSource();
+  node.buffer=clip;node.playbackRate.value=rand(.976,1.026);
+  node.connect(item.entry);item.sources.push(node);
+  item.when=max(item.when,ac.currentTime+.006);
+  item.until=item.when+clip.duration/node.playbackRate.value+.22;
+  node.start(item.when)
+ }
+ function crowdFrame(){
+  for(const item of bystanders){
+   const expired=item.until?ac.currentTime>=item.until:ac.currentTime>item.when+.54;
+   if(mode!=='play'||data.mute||!data.voices||doorMove||av!==item.flight||expired||
+     item.kind==='idle'&&(heat||item.person.fear>0)){
+    finish(item);continue
+   }
+   space(item);
+   if(item.until&&!item.shown&&ac.currentTime>=item.when&&bystanders.has(item)){
+    item.shown=true;
+    const text=voiceBank[item.id][1];
+    if(data.captions&&!text.startsWith('[')){
+     const n=item.person;n.word=text.toUpperCase();
+     const duration=max(.91,item.until-item.when);
+     if(n.startledUntil)n.captionUntil=elapsed+duration;else n.voice=duration;
+     if(n.station!=null)affectedRiders.add(n)
+    }
+   }
+  }
+ }
+ // A single incident can draw a quick intake of breath and one answering
+ // voice. Only fresh witnesses qualify, even if a whole burst passes them.
+ function panic(fresh,struck){
+  if(!ac||mode!=='play'||data.mute||!data.voices||elapsed<nextAlarm||doorMove||av)return;
+  const nearby=fresh.filter(n=>near(n,hero,191)).sort((a,b)=>dist(hero,a)-dist(hero,b));
+  const hit=struck&&struck.hp>0&&near(struck,hero,191);
+  const lead=hit?struck:nearby.shift();
+  if(!lead)return;
+  const other=nearby.find(n=>castTakes(n)!==castTakes(lead))||nearby[0];
+  const voice=castTakes(lead);
+  const loud=elapsed>=nextCry;
+  const first=hit?voice.hurt:other?voice.jump:[...voice.warn,...voice.jump,...(loud?voice.cry:[])];
+  const available=first.filter(id=>repeatOK(id,9));
+  const id=pick(available.length?available:voice.breath.filter(key=>repeatOK(key,12)));
+  if(!id)return;
+  for(const item of bystanders)finish(item);
+  if(active?.kind==='crowd')finish();
+  nextAlarm=elapsed+rand(2.4,3.8);quietAt=elapsed+10;
+  aside(lead,id,'panic',rand(.045,.116),.88);
+  if(voice.cry.includes(id)){nextCry=elapsed+8;return}
+  if(!other)return;
+  const reply=castTakes(other);
+  const calls=loud?[...reply.cry,...reply.warn]:[...reply.warn,...reply.breath];
+  if(loud&&reply===takes[1]&&dist(hero,other)>83)calls.push('callHelp');
+  const answer=pick(calls.filter(key=>repeatOK(key,15)));
+  if(!answer)return;
+  if(reply.cry.includes(answer)||answer==='callHelp')nextCry=elapsed+8;
+  aside(other,answer,'panic',rand(.31,.57),.72)
+ }
+ function passingVoices(terminal=false){
+  if(elapsed<quietAt||active||bystanders.size||heat||car||doorMove||floorNow?.hideout||
+     activeSite&&!free(activeSite))return;
+  quietAt=elapsed+2.7;
+  const group=terminal?avFolks:rail?localRiders():people;
+  const nearPeople=group.filter(n=>!n.hide&&!n.down&&!n.fear&&!n.voice&&!(n.startledUntil>elapsed)&&n.cell==null&&
+   near(hero,n,116)&&(rail?rail.aboard===(n.y>205):audiblePath(n,hero)));
+  if(nearPeople.length<2)return;
+  const person=pick(nearPeople);
+  const id=pick(castTakes(person).idle.filter(key=>repeatOK(key,30)));
+  if(!id)return;
+  quietAt=elapsed+rand(10,18);
+  aside(person,id,'idle',.025,id==='sigh'?.29:.41)
  }
  function systemRadio(){
   if(rail||floorNow||!hero)return;
@@ -9233,7 +9727,8 @@ const voices=(()=>{
   // Stop the person being addressed, including any pending asynchronous load.
   const reading=mode==='talk'&&!talk.broadcast;
   const scene=reading?'play':mode,switched=scene!==lastMode;
-  if(switched){finish();lastMode=scene;previousRide=null;oldRail=null;introAt=-1}
+  if(switched){finish();lastMode=scene;previousRide=null;oldRail=null;introAt=-1;quietAt=elapsed+5}
+  crowdFrame();
   if(reading&&active?.person===talk.p)finish();
   if(mode==='play'&&lastOpen===null)lastOpen=run.open;
   if(data.mute||!data.voices){finish();lastOpen=run.open;introAt=arrival;return}
@@ -9267,6 +9762,7 @@ const voices=(()=>{
     const npc=i>=12&&i<=15?avFolks[10+i]:null;
     cue('sky'+i,npc?'crowd':'tannoy',npc,510);pa.radioAt=airClock+13
    }
+   if(terminal&&!av)passingVoices(true);
    return
   }
   if(lastOpen!==run.open){
@@ -9285,10 +9781,11 @@ const voices=(()=>{
   if(!active&&!rail&&!floorNow&&publicTime<=elapsed){
    publicTime=elapsed+46+Math.random()*19;visit++;systemRadio()
   }
-  if(!active&&bedTime<=elapsed){
+  if(!active&&!bystanders.size&&bedTime<=elapsed){
    bedTime=elapsed+3.1;
    if(!rail||ride.t>1.4&&ride.t<4.56||!rail.aboard)streetChatter()
   }
+  passingVoices()
  }
  function caption(){
   if(!data.captions||!active?.out||mode!=='play'||doorMove||active.kind==='reaction'||active.kind==='meeting')return;
@@ -9310,7 +9807,7 @@ const voices=(()=>{
   label(name,W/2,y+8,1.31,tone,'center');
   rows.forEach((row,i)=>label(row,W/2,y+26+18*i,size,white,'center'))
  }
- return {init,level,frame,caption,react,get current(){return active?.id}}
+ return {init,level,frame,caption,react,panic,get current(){return active?.id}}
 })();
 
 
@@ -9466,7 +9963,10 @@ window.addEventListener('keydown',e=>{
   else if(k==='KeyT')toggleRoute();
   else if(k==='KeyQ'){listen((deck.id+1)%tracks.length,false);notify('89.9  /  '+tracks[deck.id].name)}
   else if(k==='KeyB')openPanel('radio');
-  else if(['KeyW','KeyS','KeyA','KeyD','KeyJ','KeyK','ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(k))keys[k]=true;
+  else if(k==='KeyJ'||k==='KeyK'){
+   keys[k]=true;ptr[k==='KeyJ'?'tap':'cut']=.13
+  }
+  else if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(k))keys[k]=true;
   return
  }
  if(mode==='map'&&!av&&k==='KeyR')return flipAtlas();

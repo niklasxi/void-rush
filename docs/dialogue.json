@@ -1344,52 +1344,180 @@
   "length": 2.361
  },
  {
-  "id": "react0_0",
-  "who": "lin",
-  "text": "Run!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.557
- },
- {
-  "id": "react0_1",
-  "who": "lin",
+  "id": "lookOut",
+  "who": "crowd",
   "text": "Look out!",
-  "pace": 1.12,
+  "pace": 1,
   "readAs": "",
-  "length": 0.779
+  "length": 0.586
  },
  {
-  "id": "react0_2",
-  "who": "lin",
-  "text": "Get back!",
-  "pace": 1.12,
+  "id": "stopIt",
+  "who": "crowd",
+  "text": "Stop it!",
+  "pace": 1,
   "readAs": "",
-  "length": 0.771
+  "length": 1.213
  },
  {
-  "id": "react0_3",
-  "who": "lin",
-  "text": "Get down!",
-  "pace": 1.12,
+  "id": "disbelief",
+  "who": "crowd",
+  "text": "Oh my God!",
+  "pace": 1,
   "readAs": "",
-  "length": 0.798
+  "length": 0.92
  },
  {
-  "id": "react0_4",
-  "who": "lin",
-  "text": "Back off!",
-  "pace": 1.12,
+  "id": "cryNo",
+  "who": "crowd",
+  "text": "No!",
+  "pace": 1,
   "readAs": "",
-  "length": 0.762
+  "length": 1.123
  },
  {
-  "id": "react0_5",
-  "who": "lin",
-  "text": "Stop!",
-  "pace": 1.12,
+  "id": "callHelp",
+  "who": "crowd",
+  "text": "Help!",
+  "pace": 1,
   "readAs": "",
-  "length": 0.693
+  "length": 1.481
+ },
+ {
+  "id": "shriek",
+  "who": "crowd",
+  "text": "[Sharp scream]",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.718
+ },
+ {
+  "id": "cryOut",
+  "who": "crowd",
+  "text": "[Scream]",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.09
+ },
+ {
+  "id": "holler",
+  "who": "crowd",
+  "text": "[Distant yell]",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.358
+ },
+ {
+  "id": "startled",
+  "who": "crowd",
+  "text": "[Startled cry]",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.958
+ },
+ {
+  "id": "gasp",
+  "who": "crowd",
+  "text": "[Gasp]",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.851
+ },
+ {
+  "id": "catchBreath",
+  "who": "crowd",
+  "text": "[Sharp inhale]",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.753
+ },
+ {
+  "id": "gaspShort",
+  "who": "crowd",
+  "text": "[Sharp gasp]",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.379
+ },
+ {
+  "id": "flinch",
+  "who": "crowd",
+  "text": "[Gasp]",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.912
+ },
+ {
+  "id": "recoil",
+  "who": "crowd",
+  "text": "[Breath catches]",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.241
+ },
+ {
+  "id": "pant",
+  "who": "crowd",
+  "text": "[Panting]",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.021
+ },
+ {
+  "id": "shaken",
+  "who": "crowd",
+  "text": "[Shaky breathing]",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.989
+ },
+ {
+  "id": "winded",
+  "who": "crowd",
+  "text": "[Catching breath]",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.712
+ },
+ {
+  "id": "softLaugh",
+  "who": "crowd",
+  "text": "[Quiet laugh]",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.328
+ },
+ {
+  "id": "chuckle",
+  "who": "crowd",
+  "text": "[Chuckle]",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.154
+ },
+ {
+  "id": "cough",
+  "who": "crowd",
+  "text": "[Cough]",
+  "pace": 1,
+  "readAs": "",
+  "length": 0.698
+ },
+ {
+  "id": "clearThroat",
+  "who": "crowd",
+  "text": "[Coughing]",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.068
+ },
+ {
+  "id": "sigh",
+  "who": "crowd",
+  "text": "[Sigh]",
+  "pace": 1,
+  "readAs": "",
+  "length": 1.084
  },
  {
   "id": "react0_6",
@@ -1416,54 +1544,6 @@
   "length": 1.195
  },
  {
-  "id": "react1_0",
-  "who": "dax",
-  "text": "Run!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.544
- },
- {
-  "id": "react1_1",
-  "who": "dax",
-  "text": "Look out!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.697
- },
- {
-  "id": "react1_2",
-  "who": "dax",
-  "text": "Get back!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.61
- },
- {
-  "id": "react1_3",
-  "who": "dax",
-  "text": "Get down!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.697
- },
- {
-  "id": "react1_4",
-  "who": "dax",
-  "text": "Back off!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.631
- },
- {
-  "id": "react1_5",
-  "who": "dax",
-  "text": "Stop!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.544
- },
- {
   "id": "react1_6",
   "who": "dax",
   "text": "Easy there.",
@@ -1486,54 +1566,6 @@
   "pace": 1,
   "readAs": "",
   "length": 1.067
- },
- {
-  "id": "react2_0",
-  "who": "ika",
-  "text": "Run!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.561
- },
- {
-  "id": "react2_1",
-  "who": "ika",
-  "text": "Look out!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.713
- },
- {
-  "id": "react2_2",
-  "who": "ika",
-  "text": "Get back!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.713
- },
- {
-  "id": "react2_3",
-  "who": "ika",
-  "text": "Get down!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.779
- },
- {
-  "id": "react2_4",
-  "who": "ika",
-  "text": "Back off!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.713
- },
- {
-  "id": "react2_5",
-  "who": "ika",
-  "text": "Stop!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.648
  },
  {
   "id": "react2_6",
@@ -1560,54 +1592,6 @@
   "length": 1.144
  },
  {
-  "id": "react3_0",
-  "who": "ash",
-  "text": "Run!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.736
- },
- {
-  "id": "react3_1",
-  "who": "ash",
-  "text": "Look out!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.936
- },
- {
-  "id": "react3_2",
-  "who": "ash",
-  "text": "Get back!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.864
- },
- {
-  "id": "react3_3",
-  "who": "ash",
-  "text": "Get down!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.959
- },
- {
-  "id": "react3_4",
-  "who": "ash",
-  "text": "Back off!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.914
- },
- {
-  "id": "react3_5",
-  "who": "ash",
-  "text": "Stop!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.762
- },
- {
   "id": "react3_6",
   "who": "ash",
   "text": "Easy there.",
@@ -1630,54 +1614,6 @@
   "pace": 1,
   "readAs": "",
   "length": 1.453
- },
- {
-  "id": "react4_0",
-  "who": "ori",
-  "text": "Run!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.599
- },
- {
-  "id": "react4_1",
-  "who": "ori",
-  "text": "Look out!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.818
- },
- {
-  "id": "react4_2",
-  "who": "ori",
-  "text": "Get back!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.801
- },
- {
-  "id": "react4_3",
-  "who": "ori",
-  "text": "Get down!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.834
- },
- {
-  "id": "react4_4",
-  "who": "ori",
-  "text": "Back off!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.79
- },
- {
-  "id": "react4_5",
-  "who": "ori",
-  "text": "Stop!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.709
  },
  {
   "id": "react4_6",
@@ -1704,54 +1640,6 @@
   "length": 1.185
  },
  {
-  "id": "react5_0",
-  "who": "mara",
-  "text": "Run!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.616
- },
- {
-  "id": "react5_1",
-  "who": "mara",
-  "text": "Look out!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.811
- },
- {
-  "id": "react5_2",
-  "who": "mara",
-  "text": "Get back!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.77
- },
- {
-  "id": "react5_3",
-  "who": "mara",
-  "text": "Get down!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.792
- },
- {
-  "id": "react5_4",
-  "who": "mara",
-  "text": "Back off!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.784
- },
- {
-  "id": "react5_5",
-  "who": "mara",
-  "text": "Stop!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.704
- },
- {
   "id": "react5_6",
   "who": "mara",
   "text": "Easy there.",
@@ -1776,54 +1664,6 @@
   "length": 1.23
  },
  {
-  "id": "react6_0",
-  "who": "grey",
-  "text": "Run!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.688
- },
- {
-  "id": "react6_1",
-  "who": "grey",
-  "text": "Look out!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.821
- },
- {
-  "id": "react6_2",
-  "who": "grey",
-  "text": "Get back!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.799
- },
- {
-  "id": "react6_3",
-  "who": "grey",
-  "text": "Get down!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.821
- },
- {
-  "id": "react6_4",
-  "who": "grey",
-  "text": "Back off!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.799
- },
- {
-  "id": "react6_5",
-  "who": "grey",
-  "text": "Stop!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.644
- },
- {
   "id": "react6_6",
   "who": "grey",
   "text": "Easy there.",
@@ -1846,54 +1686,6 @@
   "pace": 1,
   "readAs": "",
   "length": 1.376
- },
- {
-  "id": "react7_0",
-  "who": "lou",
-  "text": "Run!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.666
- },
- {
-  "id": "react7_1",
-  "who": "lou",
-  "text": "Look out!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.771
- },
- {
-  "id": "react7_2",
-  "who": "lou",
-  "text": "Get back!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.717
- },
- {
-  "id": "react7_3",
-  "who": "lou",
-  "text": "Get down!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.817
- },
- {
-  "id": "react7_4",
-  "who": "lou",
-  "text": "Back off!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.696
- },
- {
-  "id": "react7_5",
-  "who": "lou",
-  "text": "Stop!",
-  "pace": 1.12,
-  "readAs": "",
-  "length": 0.632
  },
  {
   "id": "react7_6",

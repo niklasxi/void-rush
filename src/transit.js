@@ -176,14 +176,13 @@ function railSight(a,b){
  return true
 }
 function startleRiders(p){
- let called=false;
+ const fresh=[];
  for(const n of localRiders()){
   if(n===p||n.down||!near(n,p,148)||!railSight(p,n))continue;
-  if(!called&&!n.fear&&!n.voice){
-   speak(n,pick(['RUN!','LOOK OUT!','GET DOWN!']));called=true
-  }
+  if(!n.fear&&!n.voice)fresh.push(n);
   frighten(n,p,rand(1.6,3))
  }
+ voices.panic(fresh,p===hero?null:p)
 }
 function riderHit(n,a){
  affectedRiders.add(n);
@@ -231,12 +230,7 @@ function hitRiderTarget(b){
 function stepRailCombat(dt,rush){
  if(rush)closeRiderAttack(true);
  else attackInput(hero);
- for(const b of shots){
-  b.t-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
-  if(!railSpace(b.x,b.y)){b.t=0;sparks(b,4)}
-  else if(hitTarget(b))b.t=0
- }
- shots=shots.filter(b=>b.t>0);
+ stepShots(dt);
  for(const f of fx){
   f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=1-4*dt;f.vy*=1-4*dt
  }

@@ -126,15 +126,29 @@ const deck=(()=>{
    case 'tap':v(560,890,.09,.12,'square');break;
    case 'ok':v(440,440,.17,.19,'triangle');v(880,880,.33,.2,'triangle',.064);break;
    case 'swap':v(980,320,.1,.18,'square');v(1210,680,.08,.18,'triangle',.07);hiss(5000,.085,.4);break;
-   case 'warn':v(810,1190,.17,.18,'square');break;
-   case 'fire':case 'blast':case 'foe':
-    v(type==='foe'?360:200,35,.23,.7,'triangle');hiss(type==='foe'?1100:2250,.22,.93);hiss(480,.29,.88);
-    if(type==='blast'){hiss(850,.44,1.5);v(132,28,.46,.74)}break;
+   case 'warn':
+    v(1180,940,.155,.19,'triangle');v(1540,1330,.11,.099,'triangle',.036);
+    hiss(2760,.126,.19);break;
+   case 'foe':
+    v(360,35,.21,.53,'triangle');air(fxBus,t,1390,.21,.74,'bandpass',.8,.019);hiss(480,.23,.65);break;
+   case 'fire':case 'storm':case 'blast':{
+    const rapid=type==='storm',heavy=type==='blast';
+    const pitch=rand(.95,1.05),snap=rapid?.012:heavy?.029:.019;
+    // Keep a bright attack above the score, with a shorter decay on STORM.
+    air(fxBus,t,(rapid?3900:heavy?2400:3200)*pitch,snap*5,.84,'bandpass',.82,snap);
+    air(fxBus,t+.004,rapid?1240:heavy?590:890,snap*10,heavy?1.31:.87,'bandpass',.66,snap*1.6);
+    v((rapid?335:heavy?174:266)*pitch,44,snap*10,.69,'triangle');
+    v(rapid?148:heavy?92:115,38,snap*10,heavy?.76:.47,'sine',.009);
+    // A passing electronic overtone and a late, darker room reflection.
+    v((rapid?1720:heavy?660:2110)*pitch,rapid?410:193,snap*7,.158,'sine',.003);
+    air(fxBus,t+(rail?.028:floorNow?.042:.081),heavy?535:927,heavy?.53:.31,rapid?.20:.37,'bandpass',.67,.031);
+    break
+   }
    case 'door':v(70,32,.43,.13,'triangle');hiss(580,.41,.19);v(126,52,.21,.08,'sine',.34);air(fxBus,t+.32,970,.38,.14,'bandpass');break;
    case 'crash':v(136,23,.39,.45,'triangle');hiss(260,.31,.8);hiss(2600,.17,.31);break;
    case 'rush':hiss(900,.34,.62);v(175,960,.25,.24,'triangle');break;
-   case 'cut':hiss(1720,.15,.65);v(280,70,.15,.32,'triangle');break;
-   case 'hit':hiss(275,.3,1.28);v(110,40,.2,.61);for(let i=0;i<5;i++)v(rand(300,820),85,.076,.17,'triangle',.021*i);break;
+   case 'cut':air(fxBus,t,2170,.143,.54,'bandpass',.98,.024);v(356,72,.172,.34,'triangle');v(2410,1270,.203,.087);break;
+   case 'hit':air(fxBus,t,484,.226,1.15,'bandpass',.83,.022);v(125,40,.22,.59);for(let i=0;i<3;i++)v(rand(300,820),85,.076,.16,'triangle',.018*i);break;
    case 'down':v(142,25,1.3,.57,'triangle');v(225,44,.69,.19,'sawtooth');hiss(500,.65,.76);break;
    case 'quest':
     v(138,44,.53,.21);hiss(1960,.16,.042);

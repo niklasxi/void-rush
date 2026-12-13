@@ -19,6 +19,7 @@ const models=[
 const airframes=[],airStructures=[],avFolks=[],avTowns=[];
 let av=null,airClock=0,airReady=false,airFocus=0;
 const apron=(x,y)=>({x:AX+x,y:AY+y});
+const wingLight=side=>side>0?'#27ffc1':pink;
 const coast=x=>4130+215*sin(x*.0021)+83*cos(x*.0041);
 function island(x,y){
  if(abs(x-7200)<1470&&y>4630&&y<6470)return true;
@@ -71,7 +72,7 @@ function airportInit(){
   const dir=j%2?1:-1;
   airCars.push({x:5210+j*347,y:1980+dir*38,dir,a:dir>0?0:Math.PI,hull:6,color:j%3===0?gold:coats[j%8],shuttle:true,speed:83})
  }
- for(let i=0;i<38;i++)avFolks.push({look:i%8,a:i,walk:i,gait:1,name:handles[i%16],i});
+ for(let i=0;i<38;i++)avFolks.push({look:i%8,a:i,walk:i,gait:1,name:handles[i%16],i,bench:i>=24&&i<32});
  connectRegion();repairHangar();avTraffic()
 }
 function pickAir(rng){return [pink,aqua,'#6e75ff','#ffa324','#bc71ff'][floor(rng()*5)]}

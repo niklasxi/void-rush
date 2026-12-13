@@ -150,7 +150,10 @@ window.addEventListener('keydown',e=>{
   else if(k==='KeyT')toggleRoute();
   else if(k==='KeyQ'){listen((deck.id+1)%tracks.length,false);notify('89.9  /  '+tracks[deck.id].name)}
   else if(k==='KeyB')openPanel('radio');
-  else if(['KeyW','KeyS','KeyA','KeyD','KeyJ','KeyK','ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(k))keys[k]=true;
+  else if(k==='KeyJ'||k==='KeyK'){
+   keys[k]=true;ptr[k==='KeyJ'?'tap':'cut']=.13
+  }
+  else if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(k))keys[k]=true;
   return
  }
  if(mode==='map'&&!av&&k==='KeyR')return flipAtlas();

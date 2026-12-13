@@ -17,13 +17,21 @@ function frighten(n,source,time){
  n.wait=0
 }
 function scareStreet(p,r,except=null){
- let called=false;
+ const fresh=[];
  for(const n of people){
   if(n!==except&&!n.down&&near(n,p,r)&&clearLine(n,p)){
+   if(!n.fear&&!n.voice)fresh.push(n);
    frighten(n,p,rand(1.7,3.8));
-   if(!called&&n.voice<=0){speak(n,pick(['RUN!','LOOK OUT!','GET BACK!']));called=true}
   }
  }
+ // Terminal passengers have a timetable of their own. Keep their place in
+ // the queue while they react, without putting them on the street roster.
+ if(atVex()&&inside(p,terminalBox))for(const n of avFolks){
+  if(n.i<10||n.i>=32||n.hide||!near(n,p,r)||!audiblePath(n,p))continue;
+  if(!(n.startledUntil>elapsed))fresh.push(n);
+  n.startledUntil=elapsed+3.1;n.avoid=angle(p,n)
+ }
+ voices.panic(fresh,except)
 }
 function incident(p){
  if(!run.won&&!free(tileAt(p))){
@@ -50,7 +58,7 @@ function hitResident(n,a,how){
  }
  if(n.hp){
   n.reply=!transit&&(call||n.look%3===0)?1.9:0;
-  frighten(n,hero,3);speak(n,n.reply?'BACK OFF!':'STOP!');
+  frighten(n,hero,3);
  }else{
   n.down=call?16:30;n.fear=n.voice=0;n.shove=0;
   guidance=0;if(!transit)note(n,'DOWN',pink)
@@ -127,7 +135,7 @@ function hitTarget(b){
  for(const p of enemies)if(p.hp>0&&near(p,b,range)&&clearLine(b,p)){target=p;range=dist(p,b)}
  for(const n of people)if(!n.down&&near(n,b,min(range,9))&&clearLine(b,n)){target=n;range=dist(n,b);civilian=true}
  if(!target)return false;
- if(civilian)hitResident(target,b.a,'shot');else damage(target,b.a,'shot');
+ if(civilian)hitResident(target,b.a,'shot');else damage(target,b.a,'shot',b.power);
  return true
 }
 function drawResident(n,local=true){

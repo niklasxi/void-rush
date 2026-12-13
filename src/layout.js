@@ -124,7 +124,7 @@ function route(a,b,limit=terrain.length,driving=false){
 }
 function shortPath(a,b){return route(a,b,5600)[0]||b}
 function agent(x,y,kind,tx,ty,pace,patrol=false){
- const e={x,y,kind,home:{x,y},dest:tx?{x:tx,y:ty}:null,a:tx?atan2(ty-y,tx-x):rand(0,TAU),hp:kind===2?2:1,walk:0,alert:0,fire:0,attack:0,cd:.22,wind:0,stun:0,notify:0,swing:0,inv:0,pace,patrol};
+ const e={x,y,kind,home:{x,y},dest:tx?{x:tx,y:ty}:null,a:tx?atan2(ty-y,tx-x):rand(0,TAU),hp:kind===2?2:1,walk:0,alert:0,fire:0,attack:0,cd:.14,wind:0,stun:0,notify:0,swing:0,inv:0,pace,patrol};
  enemies.push(e);return e
 }
 function ministry(){

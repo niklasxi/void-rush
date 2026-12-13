@@ -246,6 +246,58 @@ test('All patrol routes are walkable. Vipers and Bastions roam, engage and stand
  assert.equal(v.hull,5);
  enterStation(stations[0]);assert.equal(heat,0);assert.equal(shots.length,0)
 }));
+test('Wardens move on sight and commit to a visible warning before firing',()=>simulation(()=>{
+ toStreet(0);fleet.length=people.length=enemies.length=0;
+ Object.assign(hero,{x:920,y:730});
+ const e=agent(810,730,0,null,null,0);
+ for(let i=0;i<24;i++)guard(e,1/120);
+ assert.ok(e.notify>0&&e.x>830&&e.x<833,'no stationary alert wait');
+ const ranged=agent(785,730,1,null,null,0);
+ for(let i=0;i<22;i++)guard(ranged,1/120);
+ assert.ok(ranged.x>794&&ranged.wind>.25&&!shots.length);
+ const bearing=ranged.lock;hero.y+=26;
+ for(let i=0;i<46;i++)guard(ranged,1/120);
+ assert.equal(shots.length,1);assert.equal(shots[0].a,bearing);
+ assert.ok(shots[0].enemy&&shots[0].power===1);
+ assert.ok(chaseSpeed({role:'viper'})>chaseSpeed(e)&&chaseSpeed({role:'bastion'})<chaseSpeed(e))
+}));
+test('Every held attack cycles faster and still consumes one charge per use',()=>simulation(()=>{
+ toStreet(0);fleet.length=people.length=enemies.length=0;
+ Object.assign(hero,{x:815,y:730,a:0});
+ for(const [w,limit] of [[0,21],[1,16],[2,38],[3,8]]){
+  Object.assign(hero,{weapon:w,ammo:gear[w].max,attack:0,swing:0});
+  shots=[];keys.KeyJ=true;
+  attackInput(hero);
+  if(w){
+   assert.equal(hero.ammo,gear[w].max-1);assert.ok(shots[0].vx>720);
+   assert.equal(shots.length,w===2?7:1)
+  }else assert.ok(hero.swing>0);
+  let steps=0;
+  while(hero.attack>0&&steps<=limit){combatTimers(hero,1/120);steps++}
+  assert.ok(steps<=limit);
+  attackInput(hero);assert.ok(hero.attack>0);
+  if(w)assert.equal(hero.ammo,gear[w].max-2);
+  clearInput()
+ }
+}));
+test('Player power belongs to the shot, stays out of civilian damage and cannot skip a thin wall',()=>simulation(()=>{
+ toStreet(0);fleet.length=people.length=enemies.length=0;
+ Object.assign(hero,{x:806,y:730,a:0,weapon:1,ammo:8});
+ const guard=specialize(agent(907,730,1,null,null,1),'bastion');
+ scatter(hero,0,false);hero.weapon=3;
+ for(let i=0;i<15;i++)stepShots(1/120);
+ assert.equal(guard.hp,1);assert.equal(shots.length,0);assert.ok(freeze<=.01);
+ const b=agent(833,730,2,null,null,0);strike();assert.equal(b.hp,0);
+ assert.equal(guard.hp,1);
+ const bystander=resident({x:834,y:730,a:0,look:1,line:1});
+ strike();assert.equal(bystander.hp,1);
+ people.length=0;solid(847,714,2,34);
+ for(const w of [1,2,3]){
+  hero.weapon=w;scatter(hero,0,false);
+  for(let i=0;i<20;i++)stepShots(1/120);
+  assert.equal(guard.hp,1);assert.equal(shots.length,0)
+ }
+}));
 test('Commuters offer directions and the walking animation eases to a stop',()=>simulation(tick=>{
  tick(180,'W');assert.ok(rail&&!rail.aboard&&hero.gait>.9);
  tick(50);assert.ok(hero.gait<.01);
@@ -578,6 +630,76 @@ test('Patch remembers purchases and the locker only restocks on a completed job'
  spawn(false);assert.equal(hero.weapon,3);assert.ok(!floorNow)
 }));
 
+test('A crowd reacts once per scare, with two distinct voices and no repeated commands',()=>simulation(()=>{
+ toStreet(0);fleet.length=people.length=enemies.length=0;
+ Object.assign(hero,{x:820,y:730});
+ const requests=[];
+ globalThis.fetch=uri=>{requests.push(uri);return new Promise(()=>{})};
+ voices.init({currentTime:0,createGain:()=>({connect(){},gain:{setTargetAtTime(){}}})},{},()=>{});
+ voices.frame();requests.length=0;
+ for(let i=0;i<5;i++)resident({x:838+i*19,y:730,look:i,line:i});
+ const before=spaces.levels(0).crowd;assert.ok(before>0);
+ scareStreet(hero,140);
+ assert.ok(people.every(n=>n.fear>0));assert.ok(!spaces.levels(0).crowd);
+ assert.equal(requests.length,2);
+ assert.match(requests[0],/\/(gasp|recoil|flinch)\.mp3$/);
+ assert.match(requests[1],/\/(holler|startled|cryNo|lookOut)\.mp3$/);
+ elapsed+=5;
+ for(let i=0;i<5;i++)scareStreet(hero,140);
+ assert.equal(requests.length,2,'still fleeing');
+ for(const n of people)n.fear=0;
+ scareStreet(hero,140);
+ assert.ok(requests.length>2);assert.equal(requests.length,new Set(requests).size);
+ assert.ok(!Object.keys(voiceBank).some(id=>/^react\d_[0-5]$/.test(id)))
+}));
+test('Rider reactions respect the PA, mute, voice slider, paused play and closed doors',()=>simulation(tick=>{
+ const requests=[];
+ globalThis.fetch=uri=>{requests.push(uri);return new Promise(()=>{})};
+ voices.init({currentTime:0,createGain:()=>({connect(){},gain:{setTargetAtTime(){}}})},{},()=>{});
+ tick(144);voices.frame();ride.t=7.6;ride.open=false;voices.frame();
+ assert.equal(voices.current,'next1');requests.length=0;
+ const train=coachRiders(),platform=commuters(rail.i);
+ data.voices=0;voices.panic(train);data.voices=8;
+ data.mute=true;voices.panic(train);data.mute=false;
+ mode='paused';voices.panic(train);mode='play';
+ assert.deepEqual(requests,[]);
+ startleRiders(hero);
+ assert.ok(train.some(n=>n.fear>0)&&platform.every(n=>!n.fear));
+ assert.equal(requests.length,2);assert.equal(voices.current,'next1');
+ startleRiders(hero);assert.equal(requests.length,2)
+}));
+test('Terminal passengers can hear past their own bench without hearing through a wall',()=>simulation(()=>{
+ toStreet(8);Object.assign(hero,apron(155,30));avTraffic();
+ const requests=[];
+ globalThis.fetch=uri=>{requests.push(uri);return new Promise(()=>{})};
+ voices.init({currentTime:0,createGain:()=>({connect(){},gain:{setTargetAtTime(){}}})},{},()=>{});
+ voices.frame();requests.length=0;
+ const p=avFolks[29],spot=[p.x,p.y];
+ assert.ok(atVex()&&spaces.levels(0).crowd);
+ assert.ok(audiblePath(p,hero)&&!audiblePath(p,apron(155,-60)));
+ scareStreet(hero,140);
+ assert.ok(p.startledUntil>elapsed);assert.ok(!spaces.levels(0).crowd);
+ assert.equal(requests.length,2);
+ avTraffic();assert.deepEqual([p.x,p.y],spot);
+ elapsed+=4;assert.ok(spaces.levels(0).crowd)
+}));
+test('Quiet vocal details need a real crowd and fall silent on alert',()=>simulation(()=>{
+ toStreet(0);fleet.length=people.length=enemies.length=0;
+ Object.assign(hero,{x:820,y:730});
+ const requests=[];
+ globalThis.fetch=uri=>{requests.push(uri);return new Promise(()=>{})};
+ voices.init({currentTime:0,createGain:()=>({connect(){},gain:{setTargetAtTime(){}}})},{},()=>{});
+ voices.frame();requests.length=0;
+ resident({x:844,y:730,line:1,look:1,i:1});
+ elapsed=5.2;voices.frame();assert.equal(requests.length,0);
+ assert.ok(!spaces.levels(0).crowd);
+ resident({x:870,y:730,line:2,look:2,i:2});
+ elapsed=8;voices.frame();assert.equal(requests.length,1);
+ assert.match(requests[0],/\/(softLaugh|chuckle|cough|clearThroat|sigh)\.mp3$/);
+ assert.equal(voices.current,undefined);
+ heat=1;voices.frame();assert.ok(!spaces.levels(0).crowd);
+ data.mute=true;voices.frame();assert.equal(requests.length,1)
+}));
 test('Direct conversations are text only at every progression stage',()=>simulation(tick=>{
  const requests=[];
  globalThis.fetch=uri=>{requests.push(uri);return new Promise(()=>{})};
@@ -1005,6 +1127,60 @@ test('A spontaneous order pays the time bonus and can be followed or hidden',()=
  assert.equal(completions.at(-1).detail,'+'+(o.fare+10)+' CR')
 }));
 
+test('Forward flight carries the view aft on both sides at every heading and altitude',()=>simulation(()=>{
+ startAirport();
+ const p={...airframes[5],x:3100,y:2200,vz:0,s:210};
+ for(const side of [-1,1])for(const a of [0,.5,Math.PI/2,Math.PI,-Math.PI/2,TAU-.001])for(const z of [0,27,65,99,261]){
+  p.a=a;p.z=z;
+  const cam=seatCamera(p,side,0),front=30;
+  const at=d=>[p.x+front*cos(a)+cam.dx*d,p.y+front*sin(a)+cam.dy*d];
+  const ahead=seatProject(cam,...at(390));
+  assert.ok((ahead.x-vw/2)*side<0,'nose points opposite the swept tip');
+  assert.ok(cos(seatDirection(a,side,a))*side<-.99,'the course arrow agrees with the window');
+  assert.equal(seatProject(cam,...at(-100)),null);
+  const next=seatCamera({...p,x:p.x+cos(a)*12,y:p.y+sin(a)*12},side,0);
+  const motion=d=>(seatProject(next,...at(d)).x-seatProject(cam,...at(d)).x)*side;
+  assert.ok(motion(390)>motion(1600)&&motion(1600)>0,'near lights move faster than distant scenery');
+  assert.equal(seatProject(cam,...at(390)).x,ahead.x);
+  const nearRow=seatCamera(p,side,.5);
+  assert.ok((seatProject(nearRow,...at(390)).x-ahead.x)*side>0)
+ }
+}));
+test('Window selection respects the aisle, gate side and controls without steering the plane',()=>simulation(tick=>{
+ startAirport();const p=airframes[5];airClock=-p.offset;airSchedule(p);avBoard(p,true);
+ const gate=[AX,AY-157],before=[p.x,p.y,p.a,p.z,p.s];
+ assert.equal(seatSide(),1);assert.ok(seatProject(seatCamera(p),...gate));
+ assert.equal(wingLight(1),'#27ffc1');assert.equal(wingLight(-1),pink);
+ avKey('KeyW');assert.equal(seatSide(),-1);assert.equal(seatProject(seatCamera(p),...gate),null);
+ avKey('ArrowDown');assert.equal(seatSide(),1);
+ assert.deepEqual([p.x,p.y,p.a,p.z,p.s],before);
+ avKey('KeyE');tick(85,'AW');assert.ok(!av.sit&&av.cabinX<-59&&av.cabinY<0);
+ assert.match(avAct().text,/LEFT WINDOW/);
+ avKey('KeyE');assert.ok(av.sit&&seatSide()===-1);
+ avKey('KeyS');assert.equal(seatSide(),1);assert.equal(avAct().text,'LEAVE SEAT');
+ avKey('KeyE');tick(85,'DS');assert.equal(avAct().text,'DISEMBARK');
+ avKey('KeyE');assert.equal(av,null)
+}));
+test('The window keeps a continuous horizon through turns, takeoff, braking and landing',()=>simulation(()=>{
+ startAirport();
+ for(const p of airframes.slice(5,7)){
+  let prev;
+  for(let n=0;n<172*15;n++){
+   airClock=n/15-p.offset;airSchedule(p);
+   const l=seatCamera(p,-1,0),r=seatCamera(p,1,0);
+   assert.ok(r.horizon>12&&r.horizon<vh-20);
+   assert.equal(l.tilt+r.tilt,0);
+   if(p.b>.09)assert.ok(r.horizon<l.horizon);
+   if(p.b<-.09)assert.ok(r.horizon>l.horizon);
+   if(prev){
+    assert.ok(abs(prev.horizon-r.horizon)<8);
+    assert.ok(abs(prev.tilt-r.tilt)<.035);
+    assert.ok(abs(yawDelta(prev.bearing-r.bearing))<.08)
+   }
+   prev=r
+  }
+ }
+}));
 test('Seated views stay on the apron through boarding, taxi and touchdown',()=>simulation(()=>{
  startAirport();
  for(const p of airframes.slice(5,7)){

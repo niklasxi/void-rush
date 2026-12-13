@@ -140,7 +140,7 @@ function avAct(){
   if(av.sit)return use('LEAVE SEAT',()=>av.sit=false);
   if(av.cabinX>avCabinLength()-79)return use(p.scheduled?'TAKE CONTROL':'RETURN TO CONTROLS',takeCockpit);
   if(p.s<4&&!p.z&&!p.auto&&abs(av.cabinX)<59)return use('DISEMBARK',exitFlight);
-  return use('WINDOW SEAT',()=>av.sit=true)
+  return use(seatSide()<0?'LEFT WINDOW':'RIGHT WINDOW',()=>av.sit=true)
  }
  const x=hero.x-AX,y=hero.y-AY;
  if(av?.zone==='tower')return use('RETURN TO APRON',()=>avSwapFloor('foot',862,-123));
@@ -178,8 +178,16 @@ function avWait(p,dock=0){
  notify(p.code+'   /   NOW BOARDING',3)
 }
 function avCabinLength(){return [127,198,353,292,146][av.p.type]}
+function changeWindow(side){
+ if(seatSide()===side)return;
+ av.cabinY=side*12;transition=.21
+}
 function avKey(k){
  if(!av)return false;
+ if(av.zone==='cabin'&&av.sit){
+  if(k==='KeyW'||k==='ArrowUp'){changeWindow(-1);return true}
+  if(k==='KeyS'||k==='ArrowDown'){changeWindow(1);return true}
+ }
  if(k==='KeyE'){avAct()?.act();return true}
  if(k==='KeyC'&&av.p){avSwitchCabin();return true}
  if(k==='KeyX'&&av.p?.scheduled){takeCockpit();return true}

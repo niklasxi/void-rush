@@ -125,7 +125,12 @@ function airLobby(upper=false){
  label('VEX',181,-27,2.52,'#737aaa','center',.94);
  label('NIGHT AIR',181,-5,1.18,'#9b95c1','center');
  avSign('HANGAR DESK',305,-126,aqua);
- for(const f of avFolks)if(f.i>=10&&f.i<32&&!f.hide)pedSprite({...f,x:f.x-AX,y:f.y-AY});
+ for(const f of avFolks)if(f.i>=10&&f.i<32&&!f.hide){
+  const n={...f,x:f.x-AX,y:f.y-AY};
+  if(f.startledUntil>elapsed)n.a=f.avoid;
+  pedSprite(n);
+  if(f.captionUntil>elapsed)floatingMark(n,f.word,gold)
+ }
  for(const n of avContacts)pedSprite({...n,x:n.x-AX,y:n.y-AY,walk:0,a:n.x<AX?0:Math.PI});
 }
 function avTerminalArt(){airLobby(true)}

@@ -3,9 +3,9 @@
 const voiceBank=/*VOICEBANK*/;
 const voices=(()=>{
  let ac,bus,duck,active=null,lastMode='';
- const pool=new Map(),index=new Map();
+ const pool=new Map(),index=new Map(),bystanders=new Set();
  const priority={crowd:1,meeting:2,local:2,tannoy:3,reaction:4,radio:5,scene:6};
- const reactions=['RUN!','LOOK OUT!','GET BACK!','GET DOWN!','BACK OFF!','STOP!','EASY THERE.','ALL RIGHT.','WE NEED TO TALK.'];
+ const recovery={'EASY THERE.':6,'ALL RIGHT.':7,'WE NEED TO TALK.':8};
  for(const [id,[,text]] of Object.entries(voiceBank))index.set(text,id);
  function init(context,output,lower){
   ac=context;duck=lower;bus=ac.createGain();bus.connect(output);level();
@@ -32,9 +32,10 @@ const voices=(()=>{
   pool.set(id,ref);if(pool.size>24)pool.delete(pool.keys().next().value);
   return ref
  }
- function finish(){
-  const item=active;if(!item)return;
-  active=null;duck(1);
+ function finish(item=active){
+  if(!item)return;
+  if(item===active){active=null;duck(1)}
+  else if(!bystanders.delete(item))return;
   if(item.out){
    const fade=.012;
    item.out.gain.setTargetAtTime(0,ac.currentTime,fade);
@@ -55,17 +56,25 @@ const voices=(()=>{
  }
  // Distance and angle are updated while the sound plays. Voices heard through
  // a closed carriage door, on a different floor or from a previous scene stop.
- function space(item){
-  if(!item.person||!item.gain)return;
+ function space(item,initial=false){
+  if(!item.person)return;
   const p=item.person,r=dist(p,hero),maxDist=item.range;
-  const outside=r>=maxDist||p.down||floorNow!==item.floor||rail!==item.line||
+  const outside=r>=maxDist||p.down||p.hide||floorNow!==item.floor||rail!==item.line||
     (rail&&(!ride.open&&rail.aboard!==(p.y>205)));
-  if(outside){finish();return}
+  if(outside){finish(item);return}
+  if(!item.gain)return;
   const now=ac.currentTime;
   const amount=clamp(1-r/maxDist,0,1);
-  item.gain.gain.setTargetAtTime(amount**.83,now,.057);
-  item.pan.pan.setTargetAtTime(clamp((p.x-hero.x)/153,-.82,.82),now,.042);
-  item.distance.frequency.setTargetAtTime(900+amount*9600,now,.066)
+  // Place the very first transient at the speaker, including after a cold fetch.
+  const set=(param,value,time)=>{
+   if(initial)param.value=value;else param.setTargetAtTime(value,now,time)
+  };
+  const background=bystanders.has(item);
+  const muffled=background&&!rail&&!audiblePath(p,hero);
+  const mix=background&&active&&priority[active.kind]>=3?.53:1;
+  set(item.gain.gain,amount**.83*mix*(muffled?.38:1),.057);
+  set(item.pan.pan,clamp((p.x-hero.x)/153,-.82,.82),.042);
+  set(item.distance.frequency,muffled?1280:900+amount*9600,.066)
  }
  function route(item){
   const {style,kind}=item;
@@ -77,7 +86,7 @@ const voices=(()=>{
   const room=style==='room',coach=style==='carriage';
   const radio=pa||government||pirate;
   const volume=kind==='crowd'?.63:kind==='meeting'?.91:kind==='reaction'?.8:kind==='local'?.88:kind==='tannoy'?.88:1;
-  out.gain.value=volume*(radio?1.12:1);
+  out.gain.value=item.level??volume*(radio?1.12:1);
   const entry=item.entry=ac.createGain();
   let end=entry;
   function tone(type,hz,db=0,q=.707){
@@ -96,7 +105,7 @@ const voices=(()=>{
   const taps=pa?[[.032,.121],[.085,.102],[.162,.059],[.249,.032]]:
    government?[[.058,.114],[.119,.061],[.203,.049]]:
    pirate?[[.049,.057]]:room?[[.022,.114],[.043,.089],[.093,.037]]:
-   coach?[[.014,.1],[.034,.09]]:[];
+   coach?[[.014,.1],[.034,.09]]:kind==='panic'?[[.071,.102],[.138,.061],[.201,.032]]:[];
   for(const [s,v] of taps){
    const echo=ac.createDelay(.3),amt=ac.createGain();
    echo.delayTime.value=s;amt.gain.value=v;
@@ -107,7 +116,7 @@ const voices=(()=>{
    for(let j=0;j<a.length;j++)a[j]=(Math.random()*2-1)*.056*Math.exp(-j/len*4);
    const hiss=ac.createBufferSource();hiss.buffer=b;hiss.connect(entry);hiss.start();item.sources.push(hiss)
   }
-  space(item)
+  space(item,true)
  }
  async function say(id,kind,person=null,range=215){
   if(!ac||!voiceBank[id]||data.mute||!data.voices||active&&priority[active.kind]>priority[kind])return;
@@ -115,7 +124,7 @@ const voices=(()=>{
   const item=active={id,kind,style:profile(id,kind),person,range,floor:floorNow,line:rail,sources:[],since:T};
   const clip=await load(id);
   if(active!==item)return;
-  if(!clip||T-item.since>1.5){finish();return}
+  if(!clip||T-item.since>1.5||data.mute||!data.voices){finish();return}
   route(item);if(active!==item)return;
   duck(kind==='crowd'?.77:kind==='reaction'?.72:kind==='meeting'?.59:kind==='tannoy'?.52:.39);
   const when=ac.currentTime+.012;
@@ -135,12 +144,102 @@ const voices=(()=>{
  }
  function react(n,str){
   if(mode!=='play'||!ac||T<reactionsAt||!near(hero,n,170)||active&&priority[active.kind]>=4)return;
-  const r=reactions.indexOf(str);
-  if(r<0)return;
+  const r=recovery[str];
+  if(r==null||data.mute||!data.voices)return;
   const own=r===8&&('help_'+n.name.toLowerCase());
   const id=own&&voiceBank[own]?own:'react'+actor(n)+'_'+r;
   if(!repeatOK(id,6))return;
   reactionsAt=T+1.85;cue(id,'reaction',n,211)
+ }
+ // These short performances share the voice slider and spatial filters with
+ // speech, but never take ownership of the PA, subtitles or music ducking.
+ const takes=[
+  {jump:['gasp','recoil','flinch'],cry:['cryOut','shriek'],warn:['disbelief'],
+   hurt:['stopIt','recoil','gasp'],breath:['shaken','winded'],idle:['softLaugh','cough']},
+  {jump:['catchBreath','gaspShort','flinch'],cry:['holler','startled','cryNo'],warn:['lookOut'],
+   hurt:['startled','gaspShort','catchBreath'],breath:['pant','winded'],idle:['chuckle','clearThroat','sigh']}
+ ];
+ function castTakes(n){return takes[[1,3,4,6].includes(actor(n))?1:0]}
+ let nextAlarm=0,nextCry=0,quietAt=0;
+ async function aside(n,id,kind,delay,level){
+  recent.set(id,elapsed);
+  const range=kind==='panic'?256:169;
+  const item={id,kind,level,style:profile(id,kind),person:n,range,floor:floorNow,line:rail,
+   flight:av,sources:[],since:T,when:ac.currentTime+delay};
+  bystanders.add(item);
+  const clip=await load(id);
+  if(!bystanders.has(item))return;
+  if(!clip||T-item.since>delay+.54||mode!=='play'||data.mute||!data.voices){finish(item);return}
+  route(item);if(!bystanders.has(item))return;
+  const node=ac.createBufferSource();
+  node.buffer=clip;node.playbackRate.value=rand(.976,1.026);
+  node.connect(item.entry);item.sources.push(node);
+  item.when=max(item.when,ac.currentTime+.006);
+  item.until=item.when+clip.duration/node.playbackRate.value+.22;
+  node.start(item.when)
+ }
+ function crowdFrame(){
+  for(const item of bystanders){
+   const expired=item.until?ac.currentTime>=item.until:ac.currentTime>item.when+.54;
+   if(mode!=='play'||data.mute||!data.voices||doorMove||av!==item.flight||expired||
+     item.kind==='idle'&&(heat||item.person.fear>0)){
+    finish(item);continue
+   }
+   space(item);
+   if(item.until&&!item.shown&&ac.currentTime>=item.when&&bystanders.has(item)){
+    item.shown=true;
+    const text=voiceBank[item.id][1];
+    if(data.captions&&!text.startsWith('[')){
+     const n=item.person;n.word=text.toUpperCase();
+     const duration=max(.91,item.until-item.when);
+     if(n.startledUntil)n.captionUntil=elapsed+duration;else n.voice=duration;
+     if(n.station!=null)affectedRiders.add(n)
+    }
+   }
+  }
+ }
+ // A single incident can draw a quick intake of breath and one answering
+ // voice. Only fresh witnesses qualify, even if a whole burst passes them.
+ function panic(fresh,struck){
+  if(!ac||mode!=='play'||data.mute||!data.voices||elapsed<nextAlarm||doorMove||av)return;
+  const nearby=fresh.filter(n=>near(n,hero,191)).sort((a,b)=>dist(hero,a)-dist(hero,b));
+  const hit=struck&&struck.hp>0&&near(struck,hero,191);
+  const lead=hit?struck:nearby.shift();
+  if(!lead)return;
+  const other=nearby.find(n=>castTakes(n)!==castTakes(lead))||nearby[0];
+  const voice=castTakes(lead);
+  const loud=elapsed>=nextCry;
+  const first=hit?voice.hurt:other?voice.jump:[...voice.warn,...voice.jump,...(loud?voice.cry:[])];
+  const available=first.filter(id=>repeatOK(id,9));
+  const id=pick(available.length?available:voice.breath.filter(key=>repeatOK(key,12)));
+  if(!id)return;
+  for(const item of bystanders)finish(item);
+  if(active?.kind==='crowd')finish();
+  nextAlarm=elapsed+rand(2.4,3.8);quietAt=elapsed+10;
+  aside(lead,id,'panic',rand(.045,.116),.88);
+  if(voice.cry.includes(id)){nextCry=elapsed+8;return}
+  if(!other)return;
+  const reply=castTakes(other);
+  const calls=loud?[...reply.cry,...reply.warn]:[...reply.warn,...reply.breath];
+  if(loud&&reply===takes[1]&&dist(hero,other)>83)calls.push('callHelp');
+  const answer=pick(calls.filter(key=>repeatOK(key,15)));
+  if(!answer)return;
+  if(reply.cry.includes(answer)||answer==='callHelp')nextCry=elapsed+8;
+  aside(other,answer,'panic',rand(.31,.57),.72)
+ }
+ function passingVoices(terminal=false){
+  if(elapsed<quietAt||active||bystanders.size||heat||car||doorMove||floorNow?.hideout||
+     activeSite&&!free(activeSite))return;
+  quietAt=elapsed+2.7;
+  const group=terminal?avFolks:rail?localRiders():people;
+  const nearPeople=group.filter(n=>!n.hide&&!n.down&&!n.fear&&!n.voice&&!(n.startledUntil>elapsed)&&n.cell==null&&
+   near(hero,n,116)&&(rail?rail.aboard===(n.y>205):audiblePath(n,hero)));
+  if(nearPeople.length<2)return;
+  const person=pick(nearPeople);
+  const id=pick(castTakes(person).idle.filter(key=>repeatOK(key,30)));
+  if(!id)return;
+  quietAt=elapsed+rand(10,18);
+  aside(person,id,'idle',.025,id==='sigh'?.29:.41)
  }
  function systemRadio(){
   if(rail||floorNow||!hero)return;
@@ -201,7 +300,8 @@ const voices=(()=>{
   // Stop the person being addressed, including any pending asynchronous load.
   const reading=mode==='talk'&&!talk.broadcast;
   const scene=reading?'play':mode,switched=scene!==lastMode;
-  if(switched){finish();lastMode=scene;previousRide=null;oldRail=null;introAt=-1}
+  if(switched){finish();lastMode=scene;previousRide=null;oldRail=null;introAt=-1;quietAt=elapsed+5}
+  crowdFrame();
   if(reading&&active?.person===talk.p)finish();
   if(mode==='play'&&lastOpen===null)lastOpen=run.open;
   if(data.mute||!data.voices){finish();lastOpen=run.open;introAt=arrival;return}
@@ -235,6 +335,7 @@ const voices=(()=>{
     const npc=i>=12&&i<=15?avFolks[10+i]:null;
     cue('sky'+i,npc?'crowd':'tannoy',npc,510);pa.radioAt=airClock+13
    }
+   if(terminal&&!av)passingVoices(true);
    return
   }
   if(lastOpen!==run.open){
@@ -253,10 +354,11 @@ const voices=(()=>{
   if(!active&&!rail&&!floorNow&&publicTime<=elapsed){
    publicTime=elapsed+46+Math.random()*19;visit++;systemRadio()
   }
-  if(!active&&bedTime<=elapsed){
+  if(!active&&!bystanders.size&&bedTime<=elapsed){
    bedTime=elapsed+3.1;
    if(!rail||ride.t>1.4&&ride.t<4.56||!rail.aboard)streetChatter()
   }
+  passingVoices()
  }
  function caption(){
   if(!data.captions||!active?.out||mode!=='play'||doorMove||active.kind==='reaction'||active.kind==='meeting')return;
@@ -278,6 +380,6 @@ const voices=(()=>{
   label(name,W/2,y+8,1.31,tone,'center');
   rows.forEach((row,i)=>label(row,W/2,y+26+18*i,size,white,'center'))
  }
- return {init,level,frame,caption,react,get current(){return active?.id}}
+ return {init,level,frame,caption,react,panic,get current(){return active?.id}}
 })();
 

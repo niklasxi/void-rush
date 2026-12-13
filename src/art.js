@@ -232,8 +232,8 @@ function freeArm(p,m,shade,base,light){
 }
 function sprite(p,fallen=false){
  const me=p.kind<0,pal=rankColors[p.role]||suits[p.kind+1],[shade,base,light,dark,eye]=pal;
- const relaxed=me&&!fallen&&p.swing<=0&&(doorMove||!p.ammo||(!activeSite&&!floorNow?.hostile&&(!heat||rail)&&p.attack<=0));
- let shot=!fallen&&(me?!relaxed&&p.ammo>0&&p.swing<=0:p.kind===1);
+ const relaxed=me&&!fallen&&p.swing<=0&&(doorMove||(!p.ammo&&p.fire<=0)||(!activeSite&&!floorNow?.hostile&&(!heat||rail)&&p.attack<=0));
+ const shot=!fallen&&(me?!relaxed&&p.swing<=0:p.kind===1);
  c.save();c.translate(round(p.x),round(p.y));c.rotate(p.a);
  if(!fallen){circ(-1,2,11,'#06042186');circ(-4,1,10,'#03031da6')}
  if(p.kind===2||p.role==='bastion')c.scale(1.13,1.13);
@@ -254,10 +254,16 @@ function sprite(p,fallen=false){
    rect(stride+3,m*5-2,1,3,light)
   }
   rect(-7,-9,12,18,ink);rect(-6,-8,9,16,shade);
+  // Follow the flash with a brief kick in both hands, even on the last round.
+  if(shot){
+   c.save();
+   const kick=clamp(p.fire/.085,0,1)**2;
+   c.translate(-round(kick*(me&&p.weapon===2?4:2.5)),0)
+  }
   for(let m of [-1,1]){
    if(relaxed){freeArm(p,m,shade,base,light);continue}
    c.save();c.translate(0,m*8);
-   if(m===1&&p.swing>0)c.rotate(-2+p.swing*12);
+   if(m===1&&p.swing>0)c.rotate(-2+p.swing*(me?15:12));
    else c.rotate(m*(shot?-.42:-.25));
    rect(-5,-4,16,8,ink);rect(-4,-3,11,6,shade);rect(-4,-3,8,5,base);rect(-3,-3,5,1,light);
    if(me||p.kind===2||p.role){rect(0,-3,2,6,dark);rect(-3,-3,1,6,dark)}
@@ -269,6 +275,7 @@ function sprite(p,fallen=false){
    let len=me&&p.weapon===2?14:me&&p.weapon===3?12:9;
    rect(8,-3,len,6,ink);rect(9,-2,len-1,2,'#9394ab');rect(10,0,len-4,2,'#383357');rect(9,-2,3,2,eye);
    if(p.fire>.025){poly([8+len,-4,12+len,-1,22+len,0,13+len,2,8+len,5],gold);rect(len+8,-2,7,4,white)}
+   c.restore()
   }
   if(p.swing>0){
    c.beginPath();c.arc(0,0,28,-1.45,1.5);c.strokeStyle=me?'#a5fff2':'#ffce94';c.lineWidth=2;c.stroke();

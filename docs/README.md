@@ -37,7 +37,7 @@ Press **Tab** to open the map. **R** switches between the city and the region. U
 4. Press **E** to leave your seat, then walk along the aisle. When parked, use **E** near the middle of the cabin to disembark. Lumen and Frost sell screened return passes at their regional check-in counters. The return gate is immediately to the left. West Harbour is a freight field with private aircraft.
 5. The separate **Force Entry** and **Force Boarding** choices each add three heat, up to five. They require a choice in the interaction menu. Taking control of a scheduled service with **X** also raises heat. Your wanted level carries back onto the street.
 
-From a window seat, look for the gate number and departure countdown while boarding. The terminal, apron lights and skyline pass the window during taxi. The aerial view fades in during the climb and returns to a ground view before touchdown. Press **C** to watch the turn from outside without taking over. Press **C** again to return to the aisle, then **E** away from the exit to sit down.
+From a window seat, press **W** or **↑** for the left window and **S** or **↓** for the right, or tap the side indicator below the chart. At VEX the right window faces the gates while boarding. Watch the terminal and runway lights slide past during taxi, then follow the horizon as the plane climbs, banks and lands. Press **C** to watch from outside. Press **C** again to return to the aisle, then **E** away from the exit to sit down.
 
 The east exit is for private aircraft. Buy a pilot permit at Check In, walk east past the kiosk, then use **E** at the striped gate. Wait for the green lights. The blue Velocity X9 is straight ahead. Approach the aircraft and press **E**. Oslo at the hangar desk can recall or repair the fleet.
 
@@ -59,6 +59,7 @@ Watch the passengers change over at the two enclosed jet bridges. Private arriva
 | N | Night Notes, current delivery and street leads |
 | W / S in flight | Increase or reduce thrust |
 | A / D in flight | Turn, bank or walk along the cabin aisle |
+| W / S or ↑ / ↓ while seated | Look out the left or right window |
 | Space / Shift in flight | Climb or descend |
 | G in flight | Toggle landing gear |
 | C / X | Switch aircraft view or take control of a scheduled service |
@@ -85,7 +86,9 @@ Thirty new buildings have 71 floors between them. Walk up through a marked entra
 
 ## Audio and progress
 
-Direct conversations remain text-only. Overheard remarks, the U1, terminal announcements and cabin messages have recorded voices.
+Direct conversations remain text-only. Overheard remarks, the U1, terminal announcements and cabin messages have recorded voices. In a crowd you can hear little details like someone coughing or laughing. During a scare, the closest witness can gasp and someone else can call out from farther away. The Voices slider controls both.
+
+Wardens give chase as soon as they see you. Watch for the brief warning before they attack. BLADE and VOLT take two points off a Warden. ECHO has a stronger center hit and STORM has the shortest interval between attacks.
 
 **B** opens Pirate Radio. Use **Left** and **Right** to browse the four tapes. Select any of the 23 recordings to play it in full on repeat. Choose **City Mix** to resume adaptive music, or press **Q** during play to skip a track. Press **I** on the title screen to replay the opening broadcast.
 
@@ -110,7 +113,7 @@ Use Node.js 20 or later. Run `node build.cjs` to build `docs/index.html` for sta
 
 The track order and file paths live in `src/catalog.js`. City Mix uses `src/mix.js` for context and cue points. To regenerate the original Signal compositions, install FFmpeg with libmp3lame on your path or set the FFMPEG environment variable. Run `node scripts/fernlicht.cjs` and `node scripts/fluchtweg.cjs`. Each writes a full stereo master and a lossless loop to `dist/`, plus a compressed loop for the game. Rebuild the game to embed any new masters.
 
-Regional geometry, traffic links, navigation and jobs live in `src/region.js`. The map and regional scenery are in `src/atlas.js`. Airport access, aircraft, timetables and cabin interaction are in `src/departures.js`, `src/flight.js` and `src/terminal.js`. Aircraft and passengers use arcade physics and timed animations. The aerial view simplifies distant streets and traffic. The window uses a stylized side view keyed to the nearest airport. Flight paths and speed profiles are in `src/course.js`, the window view is in `src/window.js`, and the progress and reward cards are in `src/completion.js`.
+Regional geometry, traffic links, navigation and jobs live in `src/region.js`. The map and regional scenery are in `src/atlas.js`. Airport access, aircraft, timetables and cabin interaction are in `src/departures.js`, `src/flight.js` and `src/terminal.js`. Aircraft and passengers use arcade physics and timed animations. The aerial view simplifies distant streets and traffic. The passenger camera projects the flight map, terminal facades and runway lights from the selected side and row of the cabin. Flight paths and speed profiles are in `src/course.js`, the window view is in `src/window.js`, and the progress and reward cards are in `src/completion.js`.
 
-The spoken voice recordings are synthetic and were created locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) using [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). See `docs/Transcripts.csv` for the catalog. The optional `score.py` uses NumPy, SciPy and SoundFile to render the Night Air music and airport background loops.
+The [22 crowd recordings](Crowd-recordings.md) are edited human performances. Other dialogue was created locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) using [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx). See the [transcript catalog](Transcripts.csv) for the full list. The optional `score.py` uses NumPy, SciPy and SoundFile to render the Night Air music and airport background loops.
 

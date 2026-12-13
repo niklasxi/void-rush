@@ -143,7 +143,8 @@ function airHUD(){
  avButton('II',W-67,21,44,pause);
  if(p){
   const dest=ports[p.auto?.index??(p.scheduled?p.dest:airFocus)];
-  const d=angle(p,dest);
+  const bearing=angle(p,dest);
+  const d=av.zone==='cabin'?(av.sit?seatDirection(p.a,seatSide(),bearing):bearing-p.a):bearing;
   if(W>877){
    slashbar(W/2-158,19,316,52,'#080822ec');
    avLocal(W/2-124,45,()=>{c.rotate(d);poly([-9,-8,12,0,-9,8,-4,0],gold)});
@@ -182,6 +183,8 @@ function airHUD(){
  }
  if(av.zone==='cabin'&&av.sit){
   const field=p.phase==='BOARDING'?ports[p.dock]:nearest;
+  const side=seatSide()<0?'LEFT':'RIGHT';
+  avButton(touchMode?'SWITCH SIDE':side+'  /  W S',W-182,68,159,()=>changeWindow(-seatSide()),aqua);
   hint=p.phase==='BOARDING'?field.code+'   /   GATE '+pad(!p.dock&&p.id===6?2:1)+'    DEPARTS IN '+Math.ceil(p.remaining)+' S     C  VIEW':
    p.z<1?field.code+'    /    '+p.phase+'    C  VIEW':p.scheduled?'C  VIEW    X  TAKE CONTROL':'C  COCKPIT    R  AUTO'
  }

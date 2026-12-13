@@ -37,16 +37,17 @@ function sparks(p,n=8){
  for(let j=0;j<n;j++)particle(p,random()*TAU,rand(22,146),pick([gold,white,'#ff8151']),rand(.08,.27),rand(.8,2))
 }
 function note(p,str,col=white){floaters.push({x:p.x,y:p.y-14,t:.68,str,col})}
-function damage(p,a,how){
+function damage(p,a,how,power=1){
  if(p.inv>0||p.hp<=0||rail||mode!=='play')return;
- p.hp--;const me=p===hero;
+ const me=p===hero;
+ p.hp=max(0,p.hp-(me?1:power));
  if(p.patrol){alarm(hero,1);p.target={x:hero.x,y:hero.y}}
  splatter(p,a,p.hp<=0);
- shock=max(shock,me?6:3);freeze=max(freeze,me?.056:.034);
+ shock=max(shock,me?6:3);freeze=max(freeze,me?.056:p.hp?.008:.016);
  deck.fx('hit');
  if(p.hp>0){
   if(me){p.inv=1.25;sting=.5}
-  else {p.stun=p.director?.145:p.role?.22:.38;p.wind=p.burst=0;p.alert=3;note(p,p.director?'VOSS':units[p.role]?.name||'BREAK',gold);sparks(p)}
+  else {p.stun=p.director?.11:p.role?.16:.23;p.wind=p.burst=0;p.alert=3;p.target={x:hero.x,y:hero.y};note(p,p.director?'VOSS':units[p.role]?.name||'BREAK',gold);sparks(p)}
   return
  }
  if(bodies.length>160)bodies.shift();bodies.push({x:p.x,y:p.y,a:a+rand(-.45,.45),kind:p.kind,role:p.role,bend:random()>.5?1:-1,slide:how==='RUSH'?188:112,dir:a,spin:rand(-2,2)});
@@ -62,30 +63,49 @@ function damage(p,a,how){
  defeated(p);
 }
 function scatter(p,a,enemy){
- let n=enemy?(p.role==='bastion'?3:1):p.weapon===2?6:1;
- for(let j=0;j<n;j++){
-  let ang=a+(n===3?(j-1)*.172:n===6?(j-2.5)*.084:(!enemy&&p.weapon===3?rand(-.048,.048):0));
-  const speed=enemy?(p.role?209:155+(p.pace||0)*9):508;
-  shots.push({x:p.x,y:p.y,a:ang,vx:cos(ang)*speed,vy:sin(ang)*speed,enemy,t:n===6?.47:1.6})
+ const item=enemy?null:gear[p.weapon];
+ const wings=enemy?(p.role==='bastion'?1:0):p.weapon===2?3:0;
+ const speed=enemy?(p.role?244:192+min(8,p.pace||0)*8):item.speed;
+ // Resolve the centre hit first. ECHO's outer hits each chip one point.
+ for(let j=0;j<=wings*2;j++){
+  const offset=j%2?-(j+1)/2:j/2;
+  const ang=a+(wings?offset*(enemy?.172:.073):!enemy&&p.weapon===3?rand(-.038,.038):0);
+  shots.push({x:p.x,y:p.y,a:ang,vx:cos(ang)*speed,vy:sin(ang)*speed,enemy,
+   power:enemy||j?1:item.power,t:enemy?1.4:item.range/speed})
  }
- p.fire=.09;
+ p.fire=enemy?.09:min(.087,item.rate);
  if(!enemy){
-  p.ammo--;p.attack=gear[p.weapon].rate;shock=max(shock,p.weapon===2?2.7:1.25);
+  p.ammo--;p.attack=item.rate;shock=max(shock,p.weapon===2?3.4:p.weapon===3?1.1:1.85);
   if(rail)startleRiders(p);
   else{
    alarm(p,1);scareStreet(p,140);
    for(let e of enemies)if(e.hp>0&&dist(e,p)<(p.weapon===2?135:96)&&!e.alert){e.target={x:p.x,y:p.y};e.alert=1.6}
   }
+ }else if(near(hero,p,295))scareStreet(p,128);
+ deck.fx(enemy?'foe':item.sound)
+}
+// Check short segments even at full speed. Street walls and narrow U1 doors
+// must both stop a shot before it can hit a body on the other side.
+function stepShots(dt){
+ for(const b of shots){
+  const travel=min(b.t,dt);
+  const steps=Math.ceil(max(abs(b.vx),abs(b.vy))*travel/3);
+  for(let i=0;i<steps;i++){
+   b.x+=b.vx*travel/steps;b.y+=b.vy*travel/steps;
+   if(!(rail?railSpace(b.x,b.y):fits(b.x,b.y,.6))){sparks(b,4);b.t=0;break}
+   if(hitTarget(b)){b.t=0;break}
+  }
+  b.t-=dt
  }
- deck.fx(enemy?'foe':n===6?'blast':'fire')
+ shots=shots.filter(b=>b.t>0)
 }
 function strike(){
- hero.swing=.17;hero.attack=.235;deck.fx('cut');
+ hero.swing=.14;hero.attack=gear[0].rate;deck.fx('cut');
  if(rail)return closeRiderAttack(false);
  for(const n of people)if(!n.down&&near(n,hero,36)&&cos(angle(hero,n)-hero.a)>-.08&&clearLine(hero,n))hitResident(n,hero.a,'CUT');
  const v=nearbyAuto();
  if(v&&cos(angle(hero,v)-hero.a)>.05){carHit(v,65,hero);incident(v)}
- for(let p of enemies)if(p.hp>0&&dist(p,hero)<36&&cos(angle(hero,p)-hero.a)>-.08&&clearLine(hero,p))damage(p,hero.a,'CUT')
+ for(let p of enemies)if(p.hp>0&&dist(p,hero)<36&&cos(angle(hero,p)-hero.a)>-.08&&clearLine(hero,p))damage(p,hero.a,'CUT',gear[0].power)
 }
 function getDrop(){
  let best=null,dd=25;
@@ -100,7 +120,7 @@ function swap(){
  const d=getDrop();if(!d)return;
  drops.splice(drops.indexOf(d),1);
  if(hero.ammo)drops.push({x:hero.x,y:hero.y,w:hero.weapon,n:hero.ammo});
- hero.weapon=d.w;hero.ammo=d.n;hero.attack=.08;deck.fx('swap');note(hero,gear[d.w].name,aqua)
+ hero.weapon=d.w;hero.ammo=d.n;hero.attack=.042;deck.fx('swap');note(hero,gear[d.w].name,aqua)
 }
 function vec(){
  let x=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0),y=+(keys.KeyS||keys.ArrowDown||0)-(keys.KeyW||keys.ArrowUp||0);
@@ -175,11 +195,11 @@ function guard(e,dt){
  const visible=d<(e.alert?224:unit?unit.reach:ranged?169:125)&&clearLine(e,hero);
  if(e.burst>0){
   e.follow-=dt;
-  if(e.follow<=0){scatter(e,e.lock,true);e.burst--;e.follow=.114}
+  if(e.follow<=0){scatter(e,e.lock,true);e.burst--;e.follow=.095}
   return
  }
  if(visible){
-  if(!e.alert){e.notify=.48;e.cd=max(.26,e.cd)}
+  if(!e.alert){e.notify=.36;e.cd=max(.14,e.cd);e.route=0}
   e.alert=2.2;e.target={x:hero.x,y:hero.y};e.a=a
  }else e.alert=max(0,e.alert-dt);
  if(e.patrol){
@@ -190,26 +210,26 @@ function guard(e,dt){
   e.wind-=dt;
   if(e.wind<=0){
    if(ranged)discharge(e);
-   else {e.swing=.17;e.attack=.57;if(d<26&&visible)hurt(a,'CUT')}
+   else {e.swing=.17;e.attack=.43;if(d<26&&visible)hurt(a,'CUT')}
   }
   return
  }
  if(visible&&e.cd<=0&&e.attack<=0&&(ranged||d<21)){
-  e.wind=unit?unit.charge:ranged?.50-(e.pace||0)*.04:.138;e.lock=a;
+  e.wind=unit?unit.charge:ranged?max(.22,.37-(e.pace||0)*.023):.11;e.lock=a;
   if(ranged)deck.fx('warn');return
  }
  let target=e.alert?e.target:e.dest;
- if(!target||visible&&((ranged&&d<105)||d<15)||e.notify>.25)return;
+ if(!target||visible&&((ranged&&d<86)||d<15))return;
  if(dist(e,target)<3){
   if(!e.alert){const tmp=e.dest;e.dest=e.home;e.home=tmp}
   return
  }
  e.route=(e.route||0)-dt;
  if(e.route<=0||!e.next||dist(e,e.next)<2){
-  e.route=.135;e.next=shortPath(e,target);
+  e.route=.10;e.next=shortPath(e,target);
  }
  const dir=angle(e,e.next);if(!visible)e.a=dir;
- const sp=(e.alert?(unit?unit.speed:e.kind===0?64+(e.pace||0)*5:e.director?99:e.kind===2?55:e.patrol?61:39):21)*dt;
+ const sp=(e.alert?chaseSpeed(e):28)*dt;
  let dx=cos(dir)*sp,dy=sin(dir)*sp;
  for(let o of enemies)if(o!==e&&o.hp>0&&near(o,e,16)){
   let away=angle(o,e);dx+=cos(away)*dt*27;dy+=sin(away)*dt*27

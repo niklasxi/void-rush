@@ -1,8 +1,15 @@
 // The same two specialist types can be posted at relays or sent out on patrol.
 const units={
- viper:{name:'VIPER',hp:2,pace:3,charge:.35,reload:1.04,speed:71,reach:191,accent:'#ff6849'},
- bastion:{name:'BASTION',hp:3,pace:2,charge:.64,reload:1.46,speed:48,reach:181,accent:'#75baff'}
+ viper:{name:'VIPER',hp:2,pace:3,charge:.29,reload:.84,speed:124,reach:191,accent:'#ff6849'},
+ bastion:{name:'BASTION',hp:3,pace:2,charge:.49,reload:1.13,speed:83,reach:181,accent:'#75baff'}
 };
+function chaseSpeed(e){
+ if(e.role)return units[e.role].speed;
+ if(e.director)return 141;
+ if(e.kind===0)return 108+min(8,e.pace||0)*4;
+ if(e.kind===2)return 93;
+ return e.patrol?107:84
+}
 function specialize(e,role){
  const u=units[role];
  Object.assign(e,{kind:1,role,hp:u.hp,pace:u.pace,burst:0});
@@ -58,7 +65,7 @@ function walkBeat(e,dt){
   aim=e.next
  }
  e.a=angle(e,aim);
- const pace=(e.role==='viper'?43:e.role==='bastion'?30:36)*dt,x=e.x,y=e.y;
+ const pace=(e.role==='viper'?54:e.role==='bastion'?38:46)*dt,x=e.x,y=e.y;
  move(e,cos(e.a)*pace,sin(e.a)*pace);
  if(abs(x-e.x)+abs(y-e.y)<pace*.2){
   e.blocked=(e.blocked||0)+dt;
@@ -101,6 +108,6 @@ function patrol(dt){
 }
 function discharge(e){
  scatter(e,e.lock,true);
- if(e.role==='viper'){e.burst=2;e.follow=.114}
- e.attack=units[e.role]?.reload??(1.07-(e.pace||0)*.08)
+ if(e.role==='viper'){e.burst=2;e.follow=.095}
+ e.attack=units[e.role]?.reload??max(.47,.81-(e.pace||0)*.05)
 }

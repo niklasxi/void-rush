@@ -1,3 +1,9 @@
+// VEX seats are inside solid benches. Listen from the facing edge of the
+// bench so it does not silence its occupant or hide the walls beyond it.
+function audiblePath(n,listener){
+ if(!n.bench)return clearLine(n,listener);
+ return clearLine({x:n.x,y:n.y+(listener.y>n.y?14:-14)},listener)
+}
 // The same loops run under exploration and speech. All gains feed the effects
 // slider. Dialogue cues only change perspective, never restart an ambience.
 const spaces=(()=>{
@@ -22,7 +28,8 @@ const spaces=(()=>{
    if(z==='express'){a.car=.139;a.rails=.242}
    if(z==='apron'){a.apron=.226;if(data.rain)a.rain=.094*airWeather(av?.p||hero)}
    if(z==='sky')a.apron=.15;
-   if(data.voices&&['terminal','cabin','express'].includes(z))a.crowd=.077*min(1,data.voices/8);
+   if(data.voices&&['terminal','cabin','express'].includes(z)&&
+      !(z==='terminal'&&(heat||avFolks.some(p=>p.startledUntil>elapsed))))a.crowd=.077*min(1,data.voices/8);
    return a
   }
   const here=place(),chat=mode==='talk',a={};
@@ -48,9 +55,14 @@ const spaces=(()=>{
    }
   }
   // Murmurs only in an actual crowd, never a solitary conversation.
-  if(data.voices&&!heat&&(rail?localRiders():people).some(p=>
-    p!==talk?.p&&!p.down&&(!rail||rail.aboard===(p.y>205))&&near(p,hero,151))){
-   a.crowd=(rail?.126:here==='street'?.098:.051)*min(1,data.voices/8)
+  if(data.voices&&!heat){
+   let count=0;
+   for(const p of rail?localRiders():people){
+    if(p===talk?.p||p.down||p.fear||!near(p,hero,151))continue;
+    if(rail?rail.aboard!==(p.y>205):!clearLine(hero,p))continue;
+    if(++count===6)break
+   }
+   if(count>1)a.crowd=(rail?.126:here==='street'?.098:.051)*min(1,data.voices/8)*(.4+count*.1)
   }
   if(!chat)for(const key in a)a[key]*=.53;
   return a

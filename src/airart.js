@@ -36,9 +36,9 @@ function avPlane(p,x,y,scale,shadow=false){
   poly([-l*.6,2,-l*.96,s*.4,-l*1.06,s*.4,-l*.96,0],edge);
   poly([-l*.64,2,-l*.96,s*.36,-l*1.01,s*.36,-l*.92,1],col);
   if(!shadow&&p.hp){
-   const led=d===1?pink:'#27ffc1';
+   const led=wingLight(d);
    lamp(-l*(a+.04),s-1,led,3.8,.74);
-   if(wrap(T*1.1,1)<.083)glow(-l*a,s,18,white,.95)
+   if(wrap(airClock*1.1,1)<.068)glow(-l*a,s,18,white,.95)
   }
   for(let j=0;j<engines;j++){
    const k=kind===1?.18:vt?.65:.33+j*.265,u=kind===1?-l*.54:l*(.22-k*.53),y=s*k;

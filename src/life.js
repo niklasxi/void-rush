@@ -263,12 +263,7 @@ function update(dt){
   if(e.zone&&e.zone!==activeSite&&!e.alert)continue;
   guard(e,dt)
  }
- for(let b of shots){
-  b.t-=dt;b.x+=dt*b.vx;b.y+=dt*b.vy;
-  if(!fits(b.x,b.y,.6)){sparks(b,4);b.t=0;continue}
-  if(hitTarget(b))b.t=0;
- }
- shots=shots.filter(b=>b.t>0);
+ stepShots(dt);
  if(pools.length>130)pools.splice(0,20);
  if(mode==='play'&&!rail&&!av)mixStep(dt,z);
 
