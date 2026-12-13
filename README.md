@@ -1,13 +1,13 @@
 # VOID RUSH • VEX / After Hours
 
-<a href="https://niklasxi.github.io/void-rush/trailer/?v=2">
+<a href="https://niklasxi.github.io/void-rush/trailer/?v=3">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/trailer/cover.png?v=2">
     <img src="docs/trailer/cover.webp?v=2" width="100%" alt="Watch the Void Rush trailer set to Sperrkreis. Follow the last U1 into Veyra and the motorcycle chase through Cinder.">
   </picture>
 </a>
 
-**[Watch the trailer](https://niklasxi.github.io/void-rush/trailer/?v=2)** · 1:10 · 60 fps · *Sperrkreis* by Void Rush FM · **[Play in your browser](https://niklasxi.github.io/void-rush/)**
+**[Watch the trailer](https://niklasxi.github.io/void-rush/trailer/?v=3)** · 1:10 · 60 fps · *Sperrkreis* by Void Rush FM · **[Play in your browser](https://niklasxi.github.io/void-rush/)**
 
 Voss controls the city. One pirate station is still on the air. Ride the U1 across Veyra, find the missing voices and take back the airwaves.
 
