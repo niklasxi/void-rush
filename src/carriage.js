@@ -267,7 +267,7 @@ const sky=(()=>{
   spill(1305,626,152,195,'#ff9b47',warm*.20);
   c.restore()
  }
- return function sky(){
+ return function sky(sun=0){
   const phase=titlePhase(),q=phase*TAU,meters=phase*288;
   const dim=clamp(min(meters-91,147-meters)/6,0,1);
   const warm=clamp(min(meters-195,236-meters)/5,0,1)*(.78+.14*sin(q*36));
@@ -284,7 +284,9 @@ const sky=(()=>{
    if(data.shake)c.rotate(.0033*sin(q*6+.76)+.00085*sin(q*17));
    c.scale(scale,scale);c.translate(-1000,-470);
    c.drawImage(cover,0,0,1672,941);
-   outside(phase,meters);straps(q,surge);
+   outside(phase,meters);
+   if(sun){c.save();c.clip(panes);morningPanes(sun,meters);c.restore()}
+   straps(q,surge);
    bowedHead(q,meters,dim,warm,surge);
    lightCar(q,meters,dim,warm);
    c.restore()

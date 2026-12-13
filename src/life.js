@@ -27,6 +27,7 @@ function populate(z,g){
   p.home={x:p.x,y:p.y};
   p.dest={x:p.x+span*dx*(j%3===0?-1:1),y:p.y+span*(1-dx)};
   if(!clearLine(p,p.dest,8))p.dest={x:p.x-30,y:p.y};
+  if(i<8&&j>=5&&j<13)Object.assign(p,{routine:z,shift:j%3,flat:{x:p.x,y:p.y}});
   resident(p)
  }
  for(let k=0;k<4;k++){
@@ -39,6 +40,7 @@ function populate(z,g){
 function talkTo(p){
  const z=p.station!=null?zones[p.station]:tileAt(p),i=p.i;
  const done=(msg,options=[])=>{mode='talk';choice=0;talk={p,msg,options:[...options,['LEAVE',()=>{}]]};clearInput();deck.dim(true)};
+ if(p.storyRole)return storyTalk(p,done);
  if(p.cell!=null)return p.cell===3?quartermaster(done):briefCell(p.cell,done);
  if(p.errand!=null)return streetTalk(caseBook[p.errand]);
  if(p.regional)return regionalTalk(p);
@@ -88,9 +90,12 @@ function transmit(z){
  if(!ready(z))return notify('WARDENS STILL HOLD '+z.m.title);
  if(z.i===8){
   if(run.open!==255)return notify('LINK ALL EIGHT DISTRICTS FIRST');
-  run.won=true;pin=lastPin=focus=null;gps=[];radioLock=false;resetMix('walk');deck.play(0);mode='victory';choice=0;clearInput()
+  run.won=true;beginCoda();pin=lastPin=focus=null;gps=[];radioLock=false;resetMix('walk');deck.play(0);mode='victory';choice=0;clearInput()
  }else{
   run.open|=1<<z.i;run.credits+=100;hero.hp=hero.maxHp;saveStop(z.i);
+  const s=afterHoursSave();s.flowers|=1<<z.i;s.fame+=3;
+  news(z.name+' has taken back its frequency.','newsFree');
+  message(contacts[z.i][0],contacts[z.i][3]+' Come to '+communityNames[z.i]+' east of the station. There is a yellow flower at your door.');
   finishJob(z.name+' IS FREE',100,'DISTRICT LIBERATED');
   resetMix('walk',run.open===255?0:9);if(!radioLock)deck.play(mixState.track);
   if(run.open===255){notify('THE MINISTRY IS EXPOSED   /   REACH AXIOM',6)}
@@ -124,11 +129,13 @@ function hurt(a,type){
 }
 function enterCar(v){
  car=v;v.hull??=6;v.speed=0;Object.assign(hero,{x:v.x,y:v.y,rush:0});
- deck.fx('swap');mixStep(0);notify('WASD DRIVE   /   SPACE BRAKE   /   E EXIT')
+ deck.fx('swap');mixStep(0);notify((v.model||'CAR')+'   /   C DASH   L RADIO   H JOBS   E EXIT')
 }
 function actions(){
  if(av)return avAct();
  if(rail)return null;
+ const story=fileAction();if(story)return story;
+ const extra=extraAction();if(extra)return extra;
  if(!floorNow&&airReady){const gate=airAccess();if(gate)return gate}
  if(car)return {text:'EXIT CAR',act:leaveCar};
  const parcel=deliveryAction();if(parcel)return parcel;
@@ -148,6 +155,8 @@ function actions(){
    run.tapes|=1<<z.i;run.credits+=40;if(!radioLock)deck.play(z.i+1);stepDone(tracks[z.i+1].name,40,'TAPE RECOVERED');save();clearDestination(z.tape)
   })
  }
+ const cast=people.find(n=>n.storyRole&&near(n,p,32)&&clearLine(p,n,3));
+ if(cast)return residentAction(cast);
  if(!floorNow){const errand=storyAction();if(errand)return errand}
  const d=getDrop();
  if(d)return use('SWAP  /  '+gear[d.w].name+' '+d.n,swap);
@@ -160,6 +169,7 @@ function actions(){
 }
 function interact(){
  if(mode!=='play'||doorMove)return;
+ if(room||rideCraft)return specialKey('KeyE');
  if(av)return avAct()?.act();
  if(rail)return railAction();
  const a=actions();
@@ -167,25 +177,34 @@ function interact(){
 }
 let lastPin=null;
 function clearDestination(p){
+ // Passing a door, station or contact is not the same as confirming a story lead.
+ if(pin?.episode||lastPin?.episode)return;
  if(pin?.point===p){pin=focus=null;gps=[];guidance=0}
  if(lastPin?.point===p)lastPin=null
 }
 function track(destination){
- lastPin=pin=destination;guidance=0;deck.fx('tap');
+ if(destination.episode)afterHoursSave().storyRoute=true;
+ else if(lastPin?.episode)delete afterHoursSave().storyRoute;
+ lastPin=pin=destination;guidance=0;focus=null;gps=[];deck.fx('tap');
  notify('TRACKING  /  '+pin.text,1.8)
 }
 function toggleRoute(){
- if(pin){lastPin=pin;pin=null;guidance=0;focus=null;gps=[];notify('ROUTE HIDDEN',1.8)}
- else if(lastPin)track(lastPin);
+ if(pin){
+  lastPin=pin;pin=null;guidance=0;focus=null;gps=[];notify('ROUTE HIDDEN',1.8);
+  if(lastPin.episode){afterHoursSave().storyRoute=false;save()}
+ }
+ else if(lastPin){track(lastPin);if(lastPin.episode)save()}
  else openPanel('map')
 }
 function updateGPS(){
  guidance=.32;if(rail||floorNow){focus=null;gps=[];return}
  const z=tileAt(hero);
- if(pin&&!pin.job&&near(hero,pin.point,car?38:23)){pin=null;lastPin=null}
+ const arrived=pin&&near(hero,pin.point,car?38:23);
+ if(arrived&&!pin.job&&!pin.episode){pin=null;lastPin=null}
  // Navigation is opt-in. The radar and objective header take over indoors.
  focus=activeSite?null:pin;
  gps=[];
+ if(arrived&&focus?.episode)return;
  if(focus){
   const dest=tileAt(focus.point);
   let stop=focus.point;
@@ -225,7 +244,9 @@ function update(dt){
  if(mode==='dead'){animateFx(dt);return}
  if(mode!=='play')return;
  lineTime+=dt;elapsed+=dt;transition=max(0,transition-dt);bannerTime-=dt;noticeTime-=dt;
- tickCompletion(dt);
+ tickCompletion(dt);cityTick(dt);
+ if(mode!=='play')return;
+ if(room||rideCraft){specialStep(dt);return}
  airportTick(dt);
  if(av){avStep(dt);return}
  if(doorMove){crossDoor(dt);return}
@@ -273,7 +294,7 @@ function update(dt){
 // Populate the reclaimed spaces using the same tested walkable floor points.
 function reclaim(z){
  if(z.returning)return;
- z.returning=true;
+ z.returning=true;welcomeNeighbours(z);
  z.guards.forEach((g,j)=>{
   if(j%2||j>=15)return;
   const [a,b]=z.m.foes[j],p={x:a+z.site.x,y:b+z.site.y};
@@ -283,6 +304,7 @@ function reclaim(z){
 }
 function localVoices(n,z){
  if(n.story)return n.story;
+ if(n.phase)return {INBOUND:'I have to catch the U1.',RETURN:'I work across town. Finally heading home.',CLUB:'I am going dancing. I can still hear the bass from here.',WORK:'Late for my shift. Again.',HOME:'Heading back to my flat. I have been up for twenty hours.'}[n.phase];
  if(n.local)return [
   'Nix has the night show now. She takes requests until sunrise.',
   'Every seat on this old train has a name again.',

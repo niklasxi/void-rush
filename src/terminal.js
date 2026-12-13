@@ -140,6 +140,7 @@ function avAct(){
   if(av.sit)return use('LEAVE SEAT',()=>av.sit=false);
   if(av.cabinX>avCabinLength()-79)return use(p.scheduled?'TAKE CONTROL':'RETURN TO CONTROLS',takeCockpit);
   if(p.s<4&&!p.z&&!p.auto&&abs(av.cabinX)<59)return use('DISEMBARK',exitFlight);
+  if(p.type===2&&av.cabinX>91&&!av.first&&p.scheduled)return use('FIRST CLASS / 12 CR',()=>pay(12,()=>{av.first=true;av.sit=true}));
   return use(seatSide()<0?'LEFT WINDOW':'RIGHT WINDOW',()=>av.sit=true)
  }
  const x=hero.x-AX,y=hero.y-AY;
@@ -184,6 +185,7 @@ function changeWindow(side){
 }
 function avKey(k){
  if(!av)return false;
+ if(av.zone==='cabin'&&!av.sit&&k==='KeyJ'){cabinStrike();return true}
  if(av.zone==='cabin'&&av.sit){
   if(k==='KeyW'||k==='ArrowUp'){changeWindow(-1);return true}
   if(k==='KeyS'||k==='ArrowDown'){changeWindow(1);return true}
@@ -206,7 +208,7 @@ function avStep(dt){
  if(av.view||av.zone==='tower')return;
  if(p){
   const old=av.prevPhase;
-  flightStep(dt);
+  flightStep(dt);cabinStep(p,dt,old);
   av.travel=(av.travel||0)+p.s*dt;
   if(av?.zone==='cabin'){
    if(!av.sit){

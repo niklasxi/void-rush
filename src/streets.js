@@ -182,6 +182,7 @@ function pedSprite(p){
  const hair=['#29102e','#823753','#170f38','#d4c2b9'][p.look%4];
  circ(0,0,6.6,ink);rect(0,-4,6,9,p.look%3?'#da8765':'#89546a');rect(-5,-4,8,9,hair);rect(-2,-5,6,3,hair);
  rect(-4,-3,2,5,col);rect(3,-4,1,7,ink);
+ if(p.storyRole)storyCostume(p);
  if(p.umbrella&&data.rain){
   for(let i=0;i<8;i++){
    const a=TAU*i/8;poly([-4,0,-4+cos(a)*13,sin(a)*13,-4+cos(a+.79)*13,sin(a+.79)*13],i%2?col:'#303558')
@@ -191,6 +192,7 @@ function pedSprite(p){
  c.restore()
 }
 function autoSprite(v){
+ if(v.model==='BIKE')return bikeSprite(v);
  const col=v.hull===0?'#423656':v.color;
  c.save();c.translate(round(v.x),round(v.y));c.rotate(v.a);
  for(let d of [-1,1]){
@@ -209,6 +211,7 @@ function autoSprite(v){
  for(let i=0;i<3;i++)rect(13+i*2,-6,1,11,ink+'65');
  for(let s of [-1,1]){rect(-21,s*7-3,3,6,v.braking?'#fff5b5':v.hull?pink:ink);rect(19,s*7-3,2,5,v.hull?white:ink);rect(3,s*10-1,4,3,col)}
  if(car===v){glow(0,0,29,gold,.17);rect(-3,-6,3,12,ink)}
+ vehicleArt(v);
  if(v.braking)rect(-19,-4,2,8,'#ff334d');
  if(v.hull<6){
   const x=round(cos(v.damage)*16),y=round(sin(v.damage)*8);
@@ -346,6 +349,7 @@ function wantedScreen(x,y,open,size=1){
  c.save();c.translate(x,y);c.scale(size,size);
  glow(49,33,76,accent,.25);
  c.imageSmoothingEnabled=false;c.drawImage(rusherPanel(open),0,0);
+ if(!open&&reputation()){rect(4,44,86,10,ink);label('BOUNTY '+reputation()*10+' CR',46,46,.84,gold,'center')}
  const scan=floor(wrap(T*14,71));
  if(scan<55)rect(3,3+scan,88,1,'#fffada39');
  glow(66,17,25,accent,.12+.04*sin(T*3));glow(30,19,10,aqua,.12);

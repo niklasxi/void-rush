@@ -60,7 +60,7 @@ function needle(x,y,h,col,t){
  glow(0,-30,9,col,.8+.18*sin(6*t));
  rect(-1,-31,3,2,white);c.restore()
 }
-function express(x,y){
+function express(x,y,arrival=true){
  c.save();c.translate(round(x),y);
  // Connected cars, the courier in the lead window, light spilling onto the rail.
  for(let j=0;j<6;j++){
@@ -78,7 +78,7 @@ function express(x,y){
     rect(l,5,11,10,'#37c4e6');rect(l,5,11,2,'#b3fff8');
     rect(l+1,7,3,7,'#79ecea');rect(l+6,10,1,5,'#228bb8');
     if((j+k)%3===1){
-     const courier=j===0&&k===7;
+     const courier=arrival&&j===0&&k===7;
      rect(l+3,9,5,4,ink);rect(l+2,12,7,3,courier?gold:'#214370');
      if(courier)rect(l+6,10,2,1,aqua)
     }
@@ -179,8 +179,8 @@ function arrivalFrame(dt){
  scans();
  rect(0,0,W,74,'#02020c');rect(0,H-74,W,74,'#02020c');
  const interruption=t>=10&&t<signalEnd,station=t<16?'STATE BROADCAST':'UNLICENSED SIGNAL';
- rect(38,30,6,13,pink);label(interruption?station:'U1    /    NIGHT SERVICE',61,30,1.77,interruption&&t<16?'#ff6480':aqua);
- label('2089    /    03.17',W-38,30,1.77,lilac,'right');
+ rect(38,30,6,13,pink);label(interruption?station:'ACT 01    /    CITY OF FREEDOM',61,30,1.77,interruption&&t<16?'#ff6480':aqua);
+ label('2089    /    '+watch().replace(':','.'),W-38,30,1.77,lilac,'right');
  const sub=t<3.25?'THE DIRECTORATE HAS DECLARED A CURFEW.':
   t<7?'ONLY THE NIGHT LINE IS STILL RUNNING.':
   t<10||t>=signalEnd?'NEXT STOP   /   '+(run.station===8?'VEX':maps[run.station].name):

@@ -33,7 +33,7 @@ function onboard(){
  return service(rail.i,t)
 }
 function spawn(aboard){
- resetMix();av=null;
+ resetMix();av=null;resetVisits();
  restoreStreet();doorMove=null;
  const i=run.station;
  hero={x:0,y:0,a:-Math.PI/2,walk:0,gait:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:run.cell?.loadout||1,ammo:gear[run.cell?.loadout||1].max};
@@ -41,6 +41,7 @@ function spawn(aboard){
  mode='play';choice=0;fromPause=false;clearInput();car=activeSite=null;
  fx=[];shots=[];trails=[];floaters=[];heat=cooling=patrolTime=freeze=sting=shock=delay=meter=0;
  deck.dim(false);started=false;guidance=0;bannerTime=noticeTime=0;
+ castStories();restoreFileRoute();
  if(aboard){
   lineTime=stopIndex(i)*interval-.78;
   rail={i,aboard:true,due:stopIndex(i)*interval};hero.y=243;ride=onboard();deck.fx('trainIn')
@@ -49,6 +50,13 @@ function spawn(aboard){
 function start(){
  completions.length=0;
  buildCity();airportInit();spawn(true);if(!radioLock)deck.play(0);
+ if(afterHoursSave().station)tuneStation(afterHoursSave().station);
+ if(afterHoursSave().inmate)bookPlayer();
+ if(afterHoursSave().coda===1)goTo(cityLinks[0],'GO HOME');
+ if(!afterHoursSave().onboarded){
+  bulletin='H   /   PHONE     CAMPAIGN   +   KEYS   +   STORIES';bulletinTime=elapsed+12;
+  afterHoursSave().onboarded=true
+ }
  run.played=true;save()
 }
 function saveStop(i){if(i!==run.station){run.station=i;save()}}
@@ -71,9 +79,9 @@ function toStreet(i){
  Object.assign(hero,{...safeLanding({x:s.x,y:s.y-34},s),a:-Math.PI/2,inv:1,rush:0});
  activeSite=null;clearInput();guidance=0;updateGPS();moveCamera(1);
  clearDestination(s);
- if(run.won&&!pin)notify('FREE VEYRA   /   U1 NIGHT SERVICE');
+ if(run.won&&!pin&&!afterHoursSave().coda)notify('FREE VEYRA   /   U1 NIGHT SERVICE');
  if(i===8)notify('VEX   /   CHECK IN  <     GATES  ↑     APRON  >',4);
- else if(!run.met&&!run.open&&!pin)notify(touchMode?'TAP MAP TO CHOOSE A DESTINATION':'TAB   /   CHOOSE A DESTINATION',2.4)
+ else if(!run.met&&!run.open&&!pin)notify(touchMode?'TAP THE CLOCK TO OPEN V LINK':'H   /   PHONE AND CAMPAIGN     TAB   /   MAP',2.4)
 }
 function commuters(i){
  const s=stations[i];
@@ -107,6 +115,12 @@ function coachRiders(carIndex=0){
  }));
  const seats=coaches.get(key);
  for(const n of seats)n.station=rail.i;
+ if(!carIndex){
+  const elder=seats[0],outcome=storyOutcome(0),lev=(hour()>=20||hour()<5)&&outcome!==0;
+  elder.usual??={name:elder.name,look:elder.look,story:elder.story};
+  Object.assign(elder,lev?{name:'LEV',look:5,story:outcome?'You told me she was warm. I brought her gloves anyway.':'She always takes the last train. Keep a seat for her. Look for The Last Passenger in your phone.'}:elder.usual)
+ }
+ if(hour()>=1&&hour()<5)return seats.slice(0,max(carIndex?0:1,5-hour()*2));
  return seats
 }
 // Alternate doorway sides. The passenger who boards stays in the same seat
@@ -130,7 +144,9 @@ function exchangingRiders(){
    transfers.set(key,resident({train,crossing:true,station:rail.i,
     look:(k+2)%8,name:handles[k+(car<0?0:8)],cast:passengerCast[k],story:passengerStories[k],prop:k%3}))
   }
-  const n=transfers.get(key);
+  const n=transfers.get(key),rider=riderFor(i,train,car);
+  n.regular??={name:n.name,look:n.look};
+  Object.assign(n,rider?{name:rider.name,look:rider.look,story:'I am on my way to '+stations[rider.journey.dest].name+'. Long shift today.'}:{...n.regular,story:undefined});
   if(n.down)continue;
   Object.assign(n,{x,y,seat,walk:sin(phase*Math.PI)*.4+phase*38,
    a:seat?Math.PI/2:heading+(boarding?Math.PI:0),station:rail.i});
@@ -281,6 +297,8 @@ function drawRider(p,offset,local){
  c.restore()
 }
 function railPrompt(){
+ if(afterHoursSave().coda===2&&rail.aboard)return 'SIT DOWN';
+ const file=fileAction();if(file)return file.text;
  if(atStairs(hero))return 'STREET';
  if(ride.open&&doorDistance(hero.x)<34)return rail.aboard?'EXIT TRAIN':'BOARD';
  return ''
@@ -291,6 +309,8 @@ function changeSide(aboard){
  else{started=true;saveStop(rail.i)}
 }
 function railAction(){
+ if(afterHoursSave().coda===2&&rail.aboard)return endRide();
+ const file=fileAction();if(file)return file.act();
  if(nearReceiver())return tuneReceiver();
  const n=nearbyRider();if(n)return residentAction(n).act();
  if(atStairs(hero))return toStreet(rail.i);
@@ -430,6 +450,7 @@ function drawRail(){
  if(rail.aboard&&off>400&&off<spacing-400){
   rect(left,0,edge*2,400,'#10082854');
   for(let j=0;j<4;j++)rect(wrap(315*j+pan-cx,edge*2)+left,51+j*35,57+j*14,1,'#ff227799');
+  trainWindows(left,edge*2,pan);
   glow(cx,231,153,'#197bfd',.17)
  }
  if(hero.rush>0)glow(hero.x,hero.y,25,aqua,.38);

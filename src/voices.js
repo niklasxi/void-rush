@@ -49,6 +49,8 @@ const voices=(()=>{
  function profile(id,kind){
   if(kind==='meeting')return 'room';
   const speaker=voiceBank[id][0];
+  if(id.startsWith('cap'))return 'pa';
+  if(kind==='radio'&&speaker!=='voss')return 'pirate';
   if(speaker==='u1'||speaker==='vex')return 'pa';
   if(speaker==='voss')return 'state';
   if(speaker==='nix')return 'pirate';
@@ -309,10 +311,14 @@ const voices=(()=>{
    if(active.until&&ac.currentTime>=active.until)finish();
    else if(active.person)space(active)
   }
+  if(mode==='film'){
+   if(switched&&film?.act>=2&&film.act<=5)cue(['','','actTwo','actThree','actFour','actFive'][film.act],'scene');return
+  }
   if(mode==='arrival'){
    for(const [at,key] of intro)if(introAt<at&&arrival>=at)cue(key==='next'?'next'+run.station:key,'scene');
    introAt=arrival;return
   }
+  if(mode==='play'&&(afterHoursSave().coda||room||rideCraft)){if(afterHoursSave().coda&&active)finish();return}
   if(mode==='victory'){if(switched)say('relay8','radio');return}
   if(mode==='talk'){
    if(switched&&talk.broadcast)cue(talk.broadcast,'radio');
@@ -363,7 +369,7 @@ const voices=(()=>{
  function caption(){
   if(!data.captions||!active?.out||mode!=='play'||doorMove||active.kind==='reaction'||active.kind==='meeting')return;
   const [person,txt]=voiceBank[active.id];
-  const name=person==='vex'?'NIGHT AIR':person==='u1'?'U1':person==='nix'?'89.9  /  NIX':person==='voss'?'VOSS':active.person?.name;
+  const name=active.id==='towerFM'?'TOWER FM   /   MIRO':active.id==='blueFM'?'BLUE HOUR   /   EVE':person==='vex'?'NIGHT AIR':person==='u1'?'U1':person==='nix'?'89.9  /  NIX':person==='voss'?'VOSS':active.id.startsWith('cap')?'CAPTAIN':active.person?.name||(active.kind==='radio'?'89.9  /  '+person.toUpperCase():null);
   if(!name)return;
   const body=txt.toUpperCase().replaceAll('’',"'"),size=1.6;
   const limit=floor(min(666,W-80)/(6.6*size));
@@ -373,13 +379,13 @@ const voices=(()=>{
   }
   const width=max(144,...rows.map(row=>row.length*6.6*size+36),name.length*10+36);
   const height=33+rows.length*18;
-  const y=H-(av?166:rail?114:141)-height-(bannerTime>0&&!rail?84:0);
+  const y=H-(av?166:rail?114:141)-height-(bannerTime>0&&!rail?84:!rail&&noticeTime>0?82:0);
   const tone=person==='voss'?pink:person==='u1'?aqua:gold;
   rect(W/2-width/2,y,width,height,'#040516eb');
   rect(W/2-width/2,y,3,height,tone);
   label(name,W/2,y+8,1.31,tone,'center');
   rows.forEach((row,i)=>label(row,W/2,y+26+18*i,size,white,'center'))
  }
- return {init,level,frame,caption,react,panic,get current(){return active?.id}}
+ return {init,level,frame,caption,react,panic,broadcast:id=>cue(id,'radio'),get current(){return active?.id}}
 })();
 

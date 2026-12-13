@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=['core','acoustics','catalog','club','mix','maps','city','layout','transit','game','completion','life','residents','traffic','wardens','interiors','addresses','plans','errands','shift','resistance','arrival','course','window','flight','terminal','field','region','asphalt','departures','airside','voices'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n').replace('/*SPACES*/','{}').replace('/*RECORDINGS*/','[]').replace('/*VOICEBANK*/',()=>JSON.stringify(Object.fromEntries(require('../src/dialogue.json').map(({id,who,text})=>[id,[who,text,'voice/'+id+'.mp3']]))));
+const source=['core','acoustics','catalog','club','mix','maps','city','layout','transit','game','completion','life','residents','traffic','wardens','interiors','addresses','plans','errands','shift','resistance','arrival','course','window','flight','terminal','field','region','asphalt','departures','airside','voices','nocturne','shifts','handset','episodes','storycast','trackside','loft','dispatch','harbour','airclub','daybreak'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n').replace('/*SPACES*/','{}').replace('/*RECORDINGS*/','[]').replace('/*VOICEBANK*/',()=>JSON.stringify(Object.fromEntries(require('../src/dialogue.json').map(({id,who,text})=>[id,[who,text,'voice/'+id+'.mp3']]))));
 const canvas=()=>({getContext:()=>({fillRect(){}})});
 function simulation(check){
  const bag=new Map();
@@ -1317,4 +1317,248 @@ test('The city can reach every non-flight recording without visiting the radio m
  }
  for(let i=0;i<12;i++){deck.play(nextMix());heard.add(deck.id)}
  for(let i=0;i<skyTracks;i++)assert.ok(heard.has(i),tracks[i].name)
+}));
+
+// After Hours. These run through the same simulation and interactions as play.
+test('Daybreak / old saves, clock, business hours, weather and alerts',()=>simulation(tick=>{
+ delete run.after;const s=afterHoursSave();
+ assert.equal(s.bank,0);assert.equal(s.harm,0);
+ const phases=new Set();for(let i=0;i<1440*4;i+=60)phases.add(forecast(i));
+ assert.equal(phases.size,7);
+ toStreet(0);s.minute=23*60+59.5;tick(90);
+ assert.equal(watch(),'00:00');assert.equal(day(),2);assert.ok(closed({use:'tea'}));
+ passTime(480);assert.ok(!closed({use:'tea'}));
+ const z=zones[0],n=people.length;
+ cityEvent('cut',z);assert.ok(outage(z));cityEvent('march',z);
+ assert.equal(people.length,n+11);endCityEvent();assert.equal(people.length,n);
+ cityEvent('crash',z);assert.ok(gridEvent.wreck.accident);endCityEvent();
+ assert.ok(people.some(n=>n.routine&&n.phase));
+ const saved=JSON.parse(localStorage.getItem(storageKey));assert.ok(saved.run.after.minute>1440)
+}));
+test('Daybreak / every lift and pier has street access, every ferry reaches its berth',()=>simulation(()=>{
+ toStreet(0);assert.equal(cityLinks.length,10);
+ for(const q of [...cityLinks,...pierLinks]){
+  assert.ok(fits(q.x,q.y),q.title);assert.ok(route(stations[0],q).length,q.title)
+ }
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(i!==j){
+  launchCraft('FERRY',i,j);
+  for(let t=0;t<2700&&rideCraft;t++){
+   assert.ok(sea(rideCraft.x,rideCraft.y),'water '+i+' to '+j+' '+round(rideCraft.x)+' '+round(rideCraft.y));
+   craftStep(.025)
+  }
+  assert.equal(rideCraft,null);assert.ok(near(hero,pierLinks[j],70))
+ }
+ launchCraft('HELI',0);const pad=pads()[2];Object.assign(rideCraft,pad.launch);landCraft();
+ assert.equal(room.id,pad.i);assert.equal(room.kind,'roof')
+}));
+test('Daybreak / wardrobe, motel, suite, bank and garage round trip',()=>simulation(()=>{
+ const s=afterHoursSave();toStreet(0);Object.assign(hero,cityLinks[0]);interact();
+ assert.equal(room.kind,'flat');wardrobe();devicePick(0);assert.equal(s.look[0],1);deviceClose();
+ decorate();devicePick(2);deviceClose();assert.equal(s.decor[2],1);leaveRoom();
+ bankPage();devicePick(0);assert.equal(s.bank,10);assert.equal(run.credits,20);deviceClose();
+ openFlat(1);devicePick(0);assert.equal(room.id,1);leaveRoom();passTime(1441);
+ openFlat(1);assert.equal(mode,'device');deviceClose();
+ run.credits=500;openFlat(2);devicePick(0);assert.equal(room.id,2);assert.ok(s.suite);leaveRoom();
+ const v=vehicles[1];assert.equal(v.model,'BIKE');enterCar(v);garageEntry();
+ tuneCar();devicePick(0);deviceClose();const col=v.color;parkCar();
+ assert.equal(s.parking.length,1);retrieveCar();devicePick(0);assert.equal(car.color,col);
+ assert.equal(room,null);assert.equal(s.parking.length,0);assert.ok(roadClear(car))
+}));
+test('Daybreak / paid surface work, alert pursuit and both custody exits',()=>simulation(()=>{
+ const s=afterHoursSave();toStreet(0);
+ for(const type of ['TAXI','BUS','TRUCK','RACE']){
+  enterCar(vehicles.find(v=>v.model===(type==='RACE'?'BIKE':type)));
+  startDrive(type);assert.ok(assignment);const before=run.credits;
+  for(const p of assignment.points){Object.assign(car,p);car.speed=0;driveJob(4)}
+  assert.equal(assignment,null);assert.ok(run.credits>before);car=null
+ }
+ heat=5;hero.x=480;hero.y=700;for(let i=0;i<120;i++)dispatchStep(.05);
+ assert.ok(lightShip);assert.ok(pursuits.length>1);bookPlayer();
+ assert.equal(room.kind,'jail');prisonSpots()[0][3]();prisonSpots()[1][3]();prisonSpots()[2][3]();
+ assert.equal(room,null);assert.equal(heat,3);bookPlayer();prisonSpots()[3][3]();devicePick(1);assert.equal(room,null);assert.equal(heat,0);assert.equal(s.arrests,2)
+}));
+test('Daybreak / cabin guests, consequence, first class and licensed flights',()=>simulation(()=>{
+ const s=afterHoursSave();toStreet(8);openRoom('lounge');loungeEntry();devicePick(0);leaveRoom();assert.ok(s.upgrade);
+ const p=airframes[5];airClock=41;airSchedule(p);avBoard(p,true);assert.ok(av.first);
+ av.sit=false;const n=cabinCast(p)[0];av.cabinX=n.x;av.cabinY=-12;avKey('KeyJ');
+ assert.ok(av.hits[n.i]);assert.equal(s.harm,1);assert.ok(heat>=3);
+ takeCockpit();assert.ok(!av.p.scheduled);assert.ok(heat>=3);
+ av=null;heat=0;run.licensed=true;
+ for(let i=0;i<2;i++){
+  flightJobs();devicePick(i);const j=s.flight,jobPlane=airframes[j.id],before=run.credits;
+  assert.equal(jobPlane.type,2+i);
+  reportFlight(jobPlane);assert.ok(s.flight);jobPlane.z=90;reportFlight(jobPlane);
+  Object.assign(jobPlane,{x:ports[j.dest].x,y:ports[j.dest].y,z:0,s:0});reportFlight(jobPlane);
+  assert.ok(!s.flight);assert.equal(run.credits-before,i?180:150)
+ }
+}));
+test('Daybreak / seven files can advance and are only paid once',()=>simulation(()=>{
+ const s=afterHoursSave();run.open=255;s.minute=1280;toStreet(0);
+ for(let i=0;i<stories.length;i++){
+  s.reading=i;const before=run.credits;
+  for(let n=0;n<4;n++){
+   const f=currentFile();assert.equal(f.n,n);
+   if(f.line[0]==='train'){enterStation(stations[0]);rail.aboard=true;hero.x=-120;hero.y=243}
+   else{if(rail)toStreet(0);Object.assign(hero,{x:f.point.x,y:f.point.y})}
+   const action=fileAction();assert.ok(action,f.name+' '+n);action.act();devicePick(0);
+  }
+  assert.ok(s.finished[i]);devicePick(0);assert.ok(run.credits>before);assert.equal(currentFile(),null)
+ }
+ assert.equal(Object.keys(s.finished).length,7)
+}));
+test('Daybreak / Room 612 keeps directions through arrival, the archive lobby and the return to Jo',()=>simulation(tick=>{
+ const s=afterHoursSave();toStreet(0);storyList();devicePick(5);assert.equal(mode,'play');
+ const visit=p=>{
+  Object.assign(hero,{x:p.x,y:p.y+18});updateGPS();
+  assert.ok(pin?.episode,'story route cleared on arrival');
+  assert.equal(pin.point,p);assert.equal(actions().text,pin.text);
+  interact();devicePick(0)
+ };
+ visit(storyCast.jo);assert.equal(pin.text,'COLLECT THE INVOICE');
+ visit(storyCast.clerk);assert.equal(pin.text,'FIND THE CONSENT FORMS');
+ const b=archive();
+ Object.assign(hero,{x:b.door.x,y:b.door.y+15});updateGPS();
+ assert.ok(pin?.point===b.door);assert.equal(actions().text,pin.text);
+ tick(106,'W');assert.equal(floorNow?.b.title,'CITY ARCHIVE');assert.ok(!doorMove);
+ assert.ok(pin?.point===b.door);assert.match(trackedRoom(),/LOBBY/);
+ assert.equal(actions()?.text,'FIND THE CONSENT FORMS');interact();devicePick(0);
+ assert.equal(s.files[5],3);assert.match(trackedRoom(),/EXIT/);
+ tick(158,'S');assert.ok(!floorNow&&!doorMove);updateGPS();
+ assert.ok(focus?.point===storyCast.jo&&gps.length>0);
+ assert.equal(pin.text,'GIVE JO THE FILE');
+ visit(storyCast.jo);assert.ok(s.finished[5]);assert.ok(!pin&&!lastPin&&!focus&&!gps.length)
+}));
+test('Daybreak / hidden, quiet and stopped stories respect the chosen navigation mode',()=>simulation(()=>{
+ const s=afterHoursSave();toStreet(0);s.files[5]=2;
+ storyList();devicePick(5);
+ toggleRoute();Object.assign(hero,archive().door);updateGPS();
+ assert.ok(!pin&&lastPin?.episode);interact();devicePick(0);
+ assert.ok(!pin&&lastPin?.point===storyCast.jo);
+ toggleRoute();assert.equal(pin.text,'GIVE JO THE FILE');
+ storyList();devicePick(7);assert.ok(!pin&&lastPin.episode);assert.equal(s.reading,5);
+ storyList();devicePick(8);
+ assert.ok(!pin&&!lastPin);assert.equal(s.reading,undefined);
+ track({text:'CITY ARCHIVE',point:archive().door});updateGPS();
+ assert.ok(!pin&&!lastPin,'ordinary waypoints should clear on arrival')
+}));
+test('Daybreak / an old Room 612 save automatically restores routing and honours T on reload',()=>simulation(()=>{
+ const s=afterHoursSave();s.reading=5;s.files[5]=2;
+ assert.equal(s.storyRoute,undefined);spawn(true);
+ assert.ok(pin?.point===archive().door);assert.equal(pin.text,'FIND THE CONSENT FORMS');
+ const count=people.length;toStreet(0);toggleRoute();spawn(true);
+ assert.equal(people.length,count);assert.ok(!pin&&lastPin?.episode);
+ toggleRoute();toStreet(0);Object.assign(hero,archive().door);
+ interact();devicePick(0);assert.ok(pin?.point===storyCast.jo);
+ const saved=JSON.parse(localStorage.getItem(storageKey)).run.after;
+ assert.equal(saved.files[5],3);assert.equal(saved.storyRoute,true);
+ pin=lastPin=null;spawn(true);assert.ok(pin?.point===storyCast.jo)
+}));
+test('Daybreak / story residents have bodies, start stories in person and remember outcomes',()=>simulation(tick=>{
+ toStreet(0);
+ for(const n of Object.values(storyCast)){
+  assert.ok(people.includes(n)&&!n.down&&fits(n.x,n.y,9),n.name);
+  assert.ok(route(stations[0],n).length,n.name);
+  assert.ok(occupiedByActor(n.x,n.y),n.name)
+ }
+ const jo=storyCast.jo;
+ assert.ok(!near(jo,zones[0].contact,60));
+ Object.assign(hero,{x:jo.x,y:jo.y-24});interact();
+ assert.ok(talk?.p===jo);endTalk(0);assert.equal(device?.person?.name,'JO');devicePick(0);
+ assert.equal(pin?.point?.name,'REN');assert.equal(afterHoursSave().files[5],1);
+ const ren=storyCast.clerk;Object.assign(hero,{x:ren.x,y:ren.y-25});
+ frighten(ren,hero,3);assert.equal(actions().text,'CALM REN');interact();
+ assert.equal(actions().text,'COLLECT THE INVOICE');interact();devicePick(0);
+ Object.assign(hero,archive().door);interact();devicePick(0);
+ Object.assign(hero,{x:jo.x,y:jo.y-25});interact();devicePick(1);devicePick(0);
+ const credits=run.credits;interact();assert.equal(talk.p.name,'JO');
+ assert.match(talk.msg,/gave him our names/);endTalk(0);tick(1);assert.equal(run.credits,credits)
+}));
+test('Daybreak / all seven stories route between live leads without selecting Follow again',()=>simulation(()=>{
+ const s=afterHoursSave();run.open=255;s.minute=1280;toStreet(0);
+ for(let i=0;i<stories.length;i++){
+  phone();devicePick(1);devicePick(i);
+  for(let n=0;n<4;n++){
+   const f=currentFile();assert.equal(f.n,n);
+   assert.ok(pin?.episode&&pin.point===f.point&&pin.text===f.line[1]);
+   if(f.line[0]==='train'){
+    enterStation(stations[0]);changeSide(true);hero.x=-120;hero.y=243;
+    assert.ok(pin.train&&pin.point===stations[0])
+   }else{
+    if(rail)toStreet(rail.i);
+    Object.assign(hero,{x:f.point.x,y:f.point.y});updateGPS();
+    assert.ok(focus?.point===f.point);
+    if(f.point.storyRole)assert.ok(people.includes(f.point))
+   }
+   interact();assert.equal(device?.title,f.line[1]);devicePick(0)
+  }
+  assert.ok(s.finished[i]);devicePick(0);assert.ok(!pin&&!lastPin)
+ }
+}));
+test('Daybreak / campaign choices, district projects and sunrise coda',()=>simulation(()=>{
+ toStreet(0);const s=afterHoursSave();
+ for(let i=0;i<8;i++){
+  const z=zones[i];for(const g of z.guards)g.hp=0;transmit(z);
+  if(s.act!==actNumber()){
+   enterAct();assert.ok(device.required);deviceBack();assert.equal(mode,'device');devicePick(0);assert.equal(mode,'film');filmKey('Enter')
+  }
+  const point=communityPoint(z);assert.ok(fits(point.x,point.y),z.name);
+  Object.assign(hero,point);communityAction(z).act();devicePick(0);
+  Object.assign(hero,z.shop);communityAction(z).act();Object.assign(hero,point);communityAction(z).act();devicePick(0)
+ }
+ assert.equal(s.flowers,255);assert.equal(s.community,255);assert.equal(s.act,5);
+ assert.equal(ending()[0],'OPEN WINDOWS');s.harm=7;assert.equal(ending()[0],'THE SECOND LIST');
+ s.harm=0;s.decisions[5]=1;assert.equal(ending()[0],'ONE VOICE');s.decisions[5]=0;s.trust=0;assert.equal(ending()[0],'EMPTY SEAT');
+ const z=zones[8];z.guards.forEach(g=>g.hp=0);transmit(z);resume();assert.equal(s.coda,1);
+ Object.assign(hero,cityLinks[0]);interact();assert.equal(film.act,6);filmKey('Enter');assert.equal(s.coda,2);
+ enterStation(stations[0]);rail.aboard=true;railAction();assert.equal(film.act,7);assert.equal(deck.id,0);
+ filmKey('Enter');assert.equal(s.coda,0);assert.ok(s.dawn);assert.equal(mode,'play');assert.equal(rail,null)
+}));
+test('Daybreak / each channel advances within its own rotation',()=>simulation(()=>{
+ for(let i=1;i<channels.length;i++){
+  tuneStation(i);assert.equal(radioLock,true);const n=nextMix();assert.notEqual(n,deck.id);assert.ok(channels[i][2].includes(n))
+ }
+ tuneStation(0);assert.equal(radioLock,false);assert.equal(afterHoursSave().station,0)
+}));
+
+
+test('Daybreak / cabin desk contracts pay after actual automatic landing',()=>simulation(tick=>{
+ toStreet(8);run.licensed=true;
+ for(let i=0;i<2;i++){
+  const funds=run.credits;flightJobs();devicePick(i);
+  const j=afterHoursSave().flight,p=airframes[j.id];
+  avBoard(p,false);assert.equal(airFocus,j.dest);toggleAuto();assert.ok(p.auto);
+  for(let n=0;n<15000&&p.auto;n++)update(1/120);
+  assert.ok(!p.auto);assert.ok(!afterHoursSave().flight);
+  assert.equal(run.credits-funds,i?180:150);
+  exitFlight();assert.ok(!av)
+ }
+}));
+test('Daybreak / workers ride scheduled trains and reach the next district',()=>simulation(()=>{
+ toStreet(0);const s=afterHoursSave();s.minute=370;
+ const n=people.find(p=>p.routine===zones[0]&&p.runner==null);assert.ok(n);
+ n.phase='INBOUND';startCommute(n,zones[0],false);const j=n.journey;
+ lineTime=j.due+4;commuteStep(n);assert.equal(riderFor(0,j.train,j.car),n);assert.ok(n.x<west);
+ lineTime=j.off+4;commuteStep(n);assert.equal(n.journey,null);assert.ok(near(n,stations[1],85));
+ assert.ok(!travellers.has(n));s.minute=181+1440;enterStation(stations[1]);
+ assert.equal(coachRiders(0).length,1);assert.equal(coachRiders(0)[0].name,'LEV')
+}));
+test('Daybreak / every residential entrance, garage, roof and lounge can be used',()=>simulation((tick,walk)=>{
+ const s=afterHoursSave();toStreet(0);run.credits=700;
+ for(const p of cityLinks){
+  walk(p);const a=actions();assert.equal(a?.text,p.title);interact();if(mode==='device')devicePick(0);
+  assert.ok(room,p.title);
+  if(room.kind==='flat'){
+   const x=room.x;tick(48,'A');assert.ok(room.x<x);tick(95,'W');tick(48,'D');
+   assert.equal(closestSpot()?.[2],'BALCONY');specialKey('KeyE');assert.ok(room.balcony);
+   specialKey('KeyE');assert.ok(!room.balcony)
+  }
+  leaveRoom()
+ }
+ assert.ok(s.suite);assert.ok(s.rent>s.minute)
+}));
+test('Daybreak / arrest and release persist in the existing save slot',()=>simulation(()=>{
+ const s=afterHoursSave();toStreet(0);bookPlayer();
+ assert.equal(JSON.parse(localStorage.getItem(storageKey)).run.after.inmate,true);
+ start();assert.equal(room.kind,'jail');assert.equal(s.arrests,1);
+ releasePlayer();assert.ok(!room&&!rail);assert.equal(s.inmate,false)
 }));

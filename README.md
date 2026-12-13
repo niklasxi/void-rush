@@ -2,6 +2,39 @@
 
 Open **Void-Rush-VEX.html** in a desktop browser. The offline file includes all music, announcements, ambience and game assets. Choose **Enter City** or **Continue**. Press **E** to skip the intro.
 
+## Daybreak
+
+Open **H** or tap the clock for **V / Link**. Use **W/S** or the arrow keys to move through a list and **E** or **Enter** to choose. **Escape** goes back. **H** closes the phone. Decisions between campaign acts require a choice. Direct conversations stay text-only.
+
+### A first night in Cinder
+
+Step off the U1 and take the stairs to the street. Just west of the station, look for **Trackside 06**. Press **E** at the lift. The bed advances time, the console changes decor, the player spins records and the wardrobe changes your clothes. Walk to the balcony to see the elevated line. Try the television with **E**, change channels with **Q**, then press **E** to stand up.
+
+The clock runs one game minute per second of active play. Shops post their closing hours. While a business is closed, you can still walk through its building, access an upstairs apartment or follow a lead. Wait at the counter to resume service. Storms, haze, snow and downpours move through the city. Street events appear in **City / Transit** while active. For a quiet ride, take the U1 around 03:00.
+
+**Keys / Garage** lists both garages and all three residences. The motel in Prism costs 12 CR per city day. The Aurora Suite costs 320 CR to keep. Bank deposits are separate from cash. The camera saves up to six photos in your browser. Open the phone at the instant you want to capture, then choose **Camera / Album**.
+
+### Who gets the microphone?
+
+Open **Campaign** and select a district for optional directions. Visit its radio room, clear the Wardens and use the relay. The next acts start after one, three, six and eight districts. Return to a free district and look east of its U1 for a new community project. Each district has a different opening, a memorial and its own music. After the last transmission, follow the route home. The game continues after the credits.
+
+Select a story under **H → Stories** to start directions immediately. Confirm each encounter with **E** and the next lead takes over. **T** hides or restores directions, including after a reload. **Stop Following** keeps your progress. You can also meet story characters in the city and ask to start their stories in person.
+
+In *Room 612*, meet Jo in pink just southeast of Cinder U1. Find Ren by the motel lift in Prism, then take the invoice to the City Archive in Cinder. Press **E** at the entrance or speak to Nel in the first-floor lobby. Select **Return to Jo** and follow the route back to the U1 stairs.
+
+**Stories** holds seven additional four-scene stories. For *The Last Passenger*, try the left end of car 02 between 20:00 and 05:00. *Yellow Flowers* progresses as you free districts. *Room 612* and *Last Orders* are adult dramas dealing with exploitation, blackmail, dependency and grief. There are four possible outcomes for the main story. Decisions, relationships, community work and civilian casualties all matter.
+
+### Getting around and getting paid
+
+- **Roads.** Enter a vehicle with **G**. **C** shows the dashboard and **L** changes station. **H → Jobs / Racing → Find a vehicle** locates taxis, trucks, buses and bikes. Start a shift in the matching vehicle. Brake at each marked stop. Enter the Midnight Circuit in any vehicle, then cross the starting line to race the 45-second ghost.
+- **Parking.** Drive to a P sign in Cinder or Petal Row and press **E**. Walk to Paint Shop to fit a tune or change appearance. Park the vehicle to save it. Both garages share four spaces. Walk to Collection to retrieve one.
+- **Air and sea.** Use **City / Transit** to find rooftop lifts and piers. Walk to the H on the roof or use a pier. Sail a boat, buy a ferry ticket or fly a helicopter. **WASD** steers, **Space** slows down, **Q** cycles destinations and **E** lands or docks near a marked berth.
+- **Heat.** Expect patrol vehicles and a search helicopter as heat rises. If you are detained, visit intake or ask the inmate in cell 03 about the laundry shift.
+- **VEX.** The Sky Lounge just west of the U1 stairs offers first class and flight work. For a paid flight, get the 12 CR permit at check-in, accept a contract and board the assigned aircraft. Land and stop at your destination. **Tab** selects a field and **R** flies an automatic route. Cabin disturbances and taking over a scheduled service draw heat.
+- **Radio.** Open **Frequencies** to hear The Hollow, Tower FM, Blue Hour or Night Air. The Hollow takes callers, broadcasts interviews and shares breaking news. The 34 new voice clips use the same local voice pipeline as the earlier broadcasts.
+
+The phone, housing, stored vehicles, calendar, story decisions and city progress use the existing save slot. Active road shifts, weather events, vehicles left in the street and craft in transit are temporary. To keep your current browser save, use the same origin or the same offline file path.
+
 ## The city after hours
 
 **N** opens Night Notes once you reach the street. Pick a lead, meet its contact and choose **Accept and track**, **Accept quietly** or **Leave**. Press **T** to hide or restore a route. The notebook keeps your active stories together. When none are active, it lists the nearest available contacts. The map also lists contacts under their home districts.
@@ -57,6 +90,9 @@ Watch the passengers change over at the two enclosed jet bridges. Private arriva
 | R | Switch map scale while the map is open, or toggle auto flight in the cockpit |
 | V / T | Pin VEX or toggle your current route |
 | N | Night Notes, current delivery and street leads |
+| H | V / Link phone, campaign, messages, stories, contacts, radio and work |
+| C / L in a vehicle | Dashboard view or change station |
+| Q / E in a boat or helicopter | Change destination or dock and land |
 | W / S in flight | Increase or reduce thrust |
 | A / D in flight | Turn, bank or walk along the cabin aisle |
 | W / S or ↑ / ↓ while seated | Look out the left or right window |

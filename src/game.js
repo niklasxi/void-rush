@@ -50,6 +50,7 @@ function damage(p,a,how,power=1){
   else {p.stun=p.director?.11:p.role?.16:.23;p.wind=p.burst=0;p.alert=3;p.target={x:hero.x,y:hero.y};note(p,p.director?'VOSS':units[p.role]?.name||'BREAK',gold);sparks(p)}
   return
  }
+ if(me&&heat>=2&&!floorNow&&!activeSite&&!av&&!run.won){bookPlayer();return}
  if(bodies.length>160)bodies.shift();bodies.push({x:p.x,y:p.y,a:a+rand(-.45,.45),kind:p.kind,role:p.role,bend:random()>.5?1:-1,slide:how==='RUSH'?188:112,dir:a,spin:rand(-2,2)});
  if(me){
   mode='dead';delay=.31;sting=.8;deck.fx('down');clearInput();return

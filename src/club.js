@@ -7,7 +7,7 @@ const deck=(()=>{
  function volume(){
   if(!ac)return;
   main.gain.setTargetAtTime(data.mute?0:.79,ac.currentTime,.018);
-  music.gain.setTargetAtTime(data.volume*.056*Math.min(dimmer?(mode==='talk'?.73:.32):1,ducking),ac.currentTime,mode==='talk'?.13:ducking<1?.036:.23);
+  music.gain.setTargetAtTime(data.volume*.056*Math.min(signalCut>0?0:dimmer?(mode==='talk'?.73:.32):1,ducking),ac.currentTime,mode==='talk'?.13:ducking<1?.036:.23);
   fxBus.gain.setTargetAtTime(data.sfx*.085,ac.currentTime,.01);voices.level()
  }
  function init(){
@@ -43,7 +43,7 @@ const deck=(()=>{
   p.audio.removeAttribute('src');p.audio.load()
  }
  function play(n,force=false,bar=0,fade=.8){
-  const loop=radioLock||n>=skyTracks&&!!av||n===sperrkreis&&mixState.scene==='axiom';
+  const loop=radioLock&&!afterHoursSave().station||n>=skyTracks&&!!av||n===sperrkreis&&mixState.scene==='axiom';
   if(id===n&&!force){
    if(playback)playback.audio.loop=loop;
    return
@@ -76,7 +76,7 @@ const deck=(()=>{
    }
    mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(trims[n],t+(old?fade*.77:.25))
   };
-  audio.onended=()=>{if(token===version)play(nextMix(),true)};
+  audio.onended=()=>{if(token===version){if(mode==='play'&&!av&&!rail&&!radioLock)airCue(pick(['djNight','djHi','djTrain']));play(nextMix(),true)}};
   audio.onerror=()=>{
    if(token!==version||playback===audible)return;
    const failed=playback;
@@ -107,6 +107,15 @@ const deck=(()=>{
   const v=(f,end,len,amp,osc='sine',delta=0)=>voice(fxBus,t+delta,osc,f,end,len,amp);
   const hiss=(f,d,a)=>air(fxBus,t,f,d,a,'bandpass',1);
   switch(type){
+   case 'respond':
+    v(551,873,.47,.043,'sine',0);v(873,506,.72,.034,'sine',.44);
+    v(1148,1632,.38,.012,'sine',.036);break;
+   case 'rotor':
+    for(let i=0;i<8;i++){
+     voice(fxBus,t+i*.079,'triangle',82,35,.127,.067);
+     air(fxBus,t+i*.079,311,.111,.066,'bandpass')
+    }break;
+   case 'thunder': air(fxBus,t,109,2.4,.31,'lowpass',.6);v(58,26,1.9,.2,'triangle');break;
    case 'address':
     hiss(1600,.3,.14);v(196,98,1.26,.15,'triangle');
     v(587,587,.35,.078,'sine',.04);v(392,392,.6,.072,'sine',.27);
@@ -181,8 +190,8 @@ const deck=(()=>{
   const driving=live&&car?car.speed/415:0;
   const air=live&&(!av||avRegion()==='apron')&&!rail&&!floorNow&&data.rain&&(!activeSite||['market','river','square'].includes(activeSite.m.city));
   const set=(param,v)=>param.setTargetAtTime(v,t,.13);
-  set(bed.weather.gain,mode==='arrival'&&data.rain?.041:air ? .022 : plane?.027*thrust : 0);
-  set(bed.rumble.gain,plane?.13+.42*thrust:mode==='arrival'?.18+.08*sin(arrival*.52):live ? (rail?.aboard ? .072+.29*speed : .053) : 0);
+  set(bed.weather.gain,mode==='arrival'&&data.rain?.041:air ? (weather()==='STORM'||weather()==='DOWNPOUR'?.061:weather()==='RAIN'?.026:.006) : plane?.027*thrust : 0);
+  set(bed.rumble.gain,plane?.13+.42*thrust:mode==='arrival'?.18+.08*sin(arrival*.52):film?.act===7?.13:live ? (rail?.aboard ? .072+.29*speed : .053) : 0);
   set(bed.engine.gain,plane?(.015+.036*thrust)*(av.zone==='cabin'?.56:1):live&&car ? .021+.012*driving : .014*speed);
   const pitch=plane?[78,148,94,58,162][plane.type]*(.59+thrust*.78)+sin(T*6):live&&car?41+driving*53:66+155*speed;
   set(bed.motor.frequency,pitch);set(bed.motor2.frequency,pitch*2.013);

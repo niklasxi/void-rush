@@ -53,6 +53,7 @@ function airCabin(p){
    for(let j=-half+23;j<half-68;j+=35){
     rect(j-8,d*92-4,17,9,ink);rect(j-6,d*92-2,13,5,aqua);glow(j,d*91,24,aqua,.45);
     if(abs(j)<26||j< -half+39)continue;
+    if(p.type===2&&j>=86)continue;
     if(p.type===3){
      rect(j-16,d*53-26,32,52,ink);rect(j-14,d*53-24,28,48,'#985131');
      for(let q=-1;q<=1;q++)rect(j+q*10,d*53-24,2,49,gold);
@@ -75,12 +76,9 @@ function airCabin(p){
   if(p.type===2){
    const ready=p.scheduled&&p.phase==='BOARDING';
    if(ready){rect(-13,82,28,21,ink);for(let j=0;j<4;j++)rect(-11,83+j*5,24,3,'#818ab4');lamp(-14,87,aqua,4)}
-   for(let i=0;i<6;i++){
-    const n=cabinPed(i,ready?p.time:23,half);
-    if(n&&(ready||i<manifest))pedSprite(n)
-   }
+   drawCabinGuests(p)
   }
-  if(noticeTime<=0)avSign('CABIN  /  '+(p.code||p.m.name),-14,-110,white);
+  if(noticeTime<=0)avSign(airline(p)+'  /  '+(p.code||p.m.name),av.cabinX>128?162:0,-109,white);
   label('EXIT',0,47,1.19,gold,'center');label('>',half-62,-5,1.7,gold);
   sprite({...hero,x:av.cabinX,y:av.cabinY,gait:1})
  })
@@ -90,7 +88,7 @@ function airWorld(){
  c=scene.getContext('2d');c.imageSmoothingEnabled=false;c.save();
  rect(0,0,vw,vh,ink);
  const p=av.p,z=p?.z||0;
- if(av.zone==='cabin')airCabin(p);
+ if(av.zone==='cabin'){c.save();c.translate(0,av.bump||0);airCabin(p);c.restore()}
  else if(av.zone==='tower'||av.zone==='upper'&&av.view){
   avBackdrop(apron(0,-95),82,.184);
   for(let i=0;i<5;i++)rect(i*vw/4-3,0,6,vh,'#08132f');
@@ -116,7 +114,7 @@ function airWorld(){
    avPlane(p,vw/2+u,vh/2+v,max(45/p.m.len,av.zoom*(1+min(.28,z*.006))));
   }
   else sprite({...hero,x:vw/2,y:vh/2});
-  if(data.rain&&z<129&&avRegion()!=='terminal'){
+  if(['RAIN','STORM','DOWNPOUR'].includes(weather())&&z<129&&avRegion()!=='terminal'){
    for(let i=0;i<38+airWeather(a)*114;i++){
     const x=wrap(i*403-T*78,vw),y=wrap(i*133+T*232,vh);line(x,y,x-2-(p?.s||0)*.009,y+5,'#abd4ff4e',.7)
    }

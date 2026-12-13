@@ -45,7 +45,7 @@ function hitResident(n,a,how){
  const transit=n.station!=null;
  if(n.down||!!rail!==transit||mode!=='play')return;
  n.hp=max(0,n.hp-(how==='shot'||how==='car'?2:1));
- const call=n.i!=null||n.cell!=null||!!n.regional||n.errand!=null||n.witness!=null;
+ const call=!!n.storyRole||n.i!=null||n.cell!=null||!!n.regional||n.errand!=null||n.witness!=null;
  n.flinch=.2;n.a=a+Math.PI;n.umbrella=false;n.reply=0;
  if(!call&&!transit){
   for(let j=0;j<5;j++)move(n,cos(a)*2,sin(a)*2,6)
@@ -60,7 +60,7 @@ function hitResident(n,a,how){
   n.reply=!transit&&(call||n.look%3===0)?1.9:0;
   frighten(n,hero,3);
  }else{
-  n.down=call?16:30;n.fear=n.voice=0;n.shove=0;
+  casualty();n.down=call?16:30;n.fear=n.voice=0;n.shove=0;
   guidance=0;if(!transit)note(n,'DOWN',pink)
  }
 }
@@ -94,7 +94,7 @@ function advanceResident(n,dt,distant){
   for(const k of residentTimers)if(n[k]>0)n[k]=max(0,n[k]-dt);
   if(n.flinch>0||distant&&n.i!=null)return;
   if(n.cell!=null){n.a=near(hero,n,52)?angle(n,hero):angle(n,{x:238,y:139});return}
-  const anchored=n.i!=null||!!n.regional||n.errand!=null||n.witness!=null;
+  const anchored=!!n.storyRole||n.i!=null||!!n.regional||n.errand!=null||n.witness!=null;
   if(!distant&&n.reply>0&&!car&&near(n,hero,85)&&clearLine(n,hero,5)){
    n.a=angle(n,hero);
    if(near(n,hero,25)){
@@ -106,8 +106,10 @@ function advanceResident(n,dt,distant){
    }else if(!anchored){move(n,cos(n.a)*68*dt,sin(n.a)*68*dt,6);n.walk+=dt*14}
    return
   }
+  if(n.storyRole){storyIdle(n,dt,distant);return}
   if(anchored){n.a=near(hero,n,77)?angle(n,hero):2.5;return}
   const danger=n.fear>0||(car&&car.speed>25&&near(n,hero,79));
+  if(!danger&&routine(n,dt))return;
   if(!danger&&(n.wait>0||!distant&&near(n,hero,22))){
    n.wait-=dt;if(near(n,hero,22))n.a=angle(n,hero);return
   }
@@ -158,11 +160,19 @@ function drawResident(n,local=true){
   return
  }
  if(n.flinch>0){glow(n.x,n.y,19,pink,.69);c.save();c.globalAlpha=.6}
- pedSprite(n);
+ pedSprite(n);if(n.crew){rect(n.x-8,n.y,3,4,aqua);if(near(hero,n,47))plaque('CREW',n.x,n.y-21,aqua)}
  if(n.flinch>0)c.restore();
  if(n.shove>0)line(n.x,n.y,n.x+cos(n.a)*19,n.y+sin(n.a)*19,gold,2);
  if(n.voice>0)floatingMark(n,n.word,n.reply?pink:gold);
  else if(n.fear>0&&n.i==null)label('!',n.x,n.y-21,1.15,gold,'center');
+ else if(local&&(n.storyRole||n.name==='LEV'&&n.seat)){
+  const target=pin?.point===n||n.seat&&pin?.train||n===floorNow?.clerk&&pin?.point===floorNow.b.door;
+  if(near(hero,n,target?175:82)){
+   const col=target?gold:aqua;
+   if(abs(n.x-hero.x)<30&&hero.y<n.y-10&&hero.y>n.y-58)plaque(n.name,n.x,n.y+22,col);
+   else floatingMark(n,n.name,col)
+  }
+ }
  else if(offersWork(n)&&near(hero,n,91))floatingMark(n,'WORK ?',aqua);
  else if(n.errand!=null&&caseStage(caseBook[n.errand])<=3&&near(hero,n,139))floatingMark(n,n.name+'  ?',aqua);
  else if(n.station==null&&n.i==null&&n.cell==null&&!touchMode&&!car&&near(n,{x:ptr.x/2.5+cam.x,y:ptr.y/2.5+cam.y},12))floatingMark(n,n.name,white)

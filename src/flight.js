@@ -115,6 +115,7 @@ function resetAirframe(p){
 function takeCockpit(){
  const p=av.p;
  if(p.scheduled){
+  news('Flight '+p.code+' taken over. Families gather in arrivals.','newsAir');
   airportAlarm();
   // A claimed service becomes a free aircraft. The operator assigns a new
   // airframe at the next boarding window, never a duplicate mid-flight.
@@ -133,7 +134,7 @@ function avBoard(p,cabin=false){
  if(cabin){
   av.zone='cabin';av.cabinX=0;av.cabinY=0;av.sit=true;av.prevPhase=p.phase;deck.fx('door')
  }else takeCockpit()
- clearInput();avSong()
+ cabinEnter(p);clearInput();avSong()
 }
 function airApproach(p,index){
  const dest=ports[index];
@@ -171,6 +172,7 @@ function toggleAuto(){
 function airWeather(p){
  if(!data.rain||!p)return 0;
  const t=airClock;
+ if(weather()==='STORM')return .96;
  return clamp(.55+.35*sin(t*.047+p.x*.0012-p.y*.00081)+.23*cos(t*.093+p.y*.002),.08,1)
 }
 function flightHeight(x,y){

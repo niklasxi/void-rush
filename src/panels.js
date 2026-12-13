@@ -202,7 +202,7 @@ function overlay(){
   label('THE CITY HEARS THE NAMES OF THE MISSING.',W/2,296,2.06,white,'center');
   label('VOSS GOES SILENT. ONE BY ONE THE WINDOWS LIGHT UP.',W/2,340,1.83,aqua,'center');
   label('8 / 8 DISTRICTS   +   '+count(run.sent)+' DELIVERIES',W/2,399,1.84,lilac,'center');
-  menuItem(W/2-195,491,390,0,'KEEP ROAMING',resume)
+  menuItem(W/2-195,491,390,0,'GO HOME',resume)
  }else{
   loud('PAUSED',W/2,83,7.7,white,'center');
   label('VEYRA  /  '+(rail?stations[rail.i].name:tileAt(hero).name)+'  /  '+count(run.open)+' ON AIR',W/2,172,1.97,aqua,'center');

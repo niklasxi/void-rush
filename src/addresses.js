@@ -143,6 +143,7 @@ const artifacts={
 };
 const comforts=new Set(['REST','POUR TEA','TRY THE SOUP','EAT NOODLES','GET A DRINK','ORDER SODA','FIRST AID','TRY FRUIT','RUN A BATH','SIT BY WATER']);
 function localFixture(){
+ if(!floorNow.index&&closed(floorNow.b))return {text:'AFTER HOURS',act:()=>openShop(floorNow.b)};
  for(const r of floorNow?.units||[]){
   if(!near(hero,r.spot,36)||!clearLine(hero,r.spot))continue;
   const [text,desc]=artifacts[r.main]||['LOOK CLOSER',r.story];

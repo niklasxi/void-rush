@@ -120,7 +120,7 @@ function trafficStep(dt){
    v.review=close ? .032 : .165;v.gap=laneRoom(v)
   }
   v.review-=dt;
-  const target=min(v.cruise,sqrt(2*152*v.gap));
+  const target=v.accident?0:min(v.cruise,sqrt(2*152*v.gap));
   const old=v.speed;
   v.speed=clamp(target,max(0,old-280*dt),old+72*dt);
   const step=min(v.gap,v.speed*dt);
@@ -205,11 +205,11 @@ function travelBody(v,dt){
 }
 function drive(dt){
  const v=car,{x,y}=vec(),throttle=(x||y)&&!keys.Space&&v.hull>0;
- const before=v.a;
+ const before=v.a,turn=v.model==='BIKE'?8:v.model==='TRUCK'||v.model==='BUS'?3.9:6;
  let direction=1;
  if(x||y){
   const d=atan2(y,x)-v.a;
-  v.a+=clamp(atan2(sin(d),cos(d)),-6*dt,6*dt);
+  v.a+=clamp(atan2(sin(d),cos(d)),-turn*dt,turn*dt);
   if(!roadClear(v)||fleet.some(o=>o!==v&&contactNormal(v,o))){
    // Back out when a wall or another bumper blocks the turning circle.
    v.a=before;direction=cos(d)<.15?-1:1
@@ -219,10 +219,12 @@ function drive(dt){
  const ux=cos(v.a),uy=sin(v.a),slip=-v.dx*uy+v.dy*ux;
  const grip=1-Math.exp(-dt*(keys.Space?3.5:9));
  v.dx+=slip*uy*grip;v.dy-=slip*ux*grip;
- if(throttle){v.dx+=ux*dt*370*direction;v.dy+=uy*dt*370*direction}
+ v.lean=((v.lean||0)+clamp((v.a-before)/dt,-6,6)*dt*12)/(1+dt*12);
+ const accel=(turn===8?488:turn<5?263:370)*(v.power?1.22:1);
+ if(throttle){v.dx+=ux*dt*accel*direction;v.dy+=uy*dt*accel*direction}
  const sp=hypot(v.dx,v.dy);
  // The last section of the airport forecourt is a slow drop-off zone.
- const limit=v.dx>0&&v.x>AX-754&&v.x<AX-390&&abs(v.y-1980)<63?clamp((AX-443-v.x)*1.66,35,415):415;
+ const limit=v.dx>0&&v.x>AX-754&&v.x<AX-390&&abs(v.y-1980)<63?clamp((AX-443-v.x)*1.66,35,415):turn===8?481:turn<5?300:415;
  const scale=sp?clamp(sp-(throttle?0:dt*(keys.Space?910:282)),0,limit)/sp:0;
  v.dx*=scale;v.dy*=scale;
  if(sp>110&&(keys.Space||abs(slip)>88)&&(!v.mark||dist(v,v.mark)>4)){
@@ -250,5 +252,5 @@ function leaveCar(){
   notify('MOVE INTO OPEN SPACE');return
  }
  Object.assign(hero,{...p,inv:1});car.speed=car.dx=car.dy=car.spin=0;car.braking=false;
- car=null;deck.fx('swap');guidance=0
+ car=null;dashView=false;deck.fx('swap');guidance=0
 }

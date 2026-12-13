@@ -51,6 +51,7 @@ function cityMixTrack(){
  return mixState.track
 }
 function mixStep(dt,z=tileAt(hero)){
+ if(afterHoursSave().coda)return;
  const s=mixState,old=s.scene;
  const changed=s.lastDistrict!==null&&s.lastDistrict!==z.i;
  s.lastDistrict=z.i;
@@ -93,6 +94,10 @@ function mixStep(dt,z=tileAt(hero)){
   if(old!==scene)selectMix(scene,z.i+1,0,.92);
   return
  }
+ if(!car&&z.i<8&&free(z)&&old!=='free'+z.i){
+  selectMix('free'+z.i,[9,7,14,16,6,11,10,3][z.i]);return
+ }
+ if(!car&&old==='free'+z.i)return;
  if(old==='axiom'&&!car){selectMix('walk',s.prior);return}
  if(car){
   s.driving=true;
@@ -116,6 +121,8 @@ function mixStep(dt,z=tileAt(hero)){
  }
 }
 function nextMix(){
+ if(afterHoursSave().coda||mode==='film')return 0;
+ if(mode==='play'&&afterHoursSave().station&&radioLock)return rotateStation();
  if(radioLock)return deck.id;
  if(mode==='menu'||mode==='arrival'||mode==='victory'||!hero)return 0;
  const s=mixState;

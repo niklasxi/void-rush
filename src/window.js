@@ -453,7 +453,7 @@ function skyWindow(p){
  const i=ports.slice(0,4).reduce((a,b,j)=>dist(p,b)<dist(p,ports[a])?j:a,0);
  const margin=Math.ceil(max(vw,vh)*abs(cam.tilt)*.61)+5;
  c.save();c.translate(vw/2,cam.horizon);c.rotate(cam.tilt);c.translate(-vw/2,-cam.horizon);
- seatSky(cam,p,i,margin);
+ seatSky(cam,p,i,margin);seatLightning();
  windowPavement(cam,p,i);
  windowLandmarks(cam,p);
  // Thin drifting cloud banks below the aircraft. Their apparent motion
@@ -477,7 +477,8 @@ function skyWindow(p){
  }
  c.restore();
  seatWing(p,cam);
- const rain=airWeather(p)*(1-cam.height);
+ const rain=['RAIN','DOWNPOUR','STORM'].includes(weather())?airWeather(p)*(1-cam.height*.85):0;
+ if(weather()==='SNOW'&&cam.height<.8)precipitation(0,0,vw,vh,cam.side*av.travel);
  if(rain>.015){
   c.save();c.globalAlpha=.7*rain;
   const travel=av.travel||0;

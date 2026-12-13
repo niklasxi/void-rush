@@ -231,7 +231,7 @@ function freeArm(p,m,shade,base,light){
  rect(-4,m*8-3,4,2,light);rect(-4,m*8+2,5,1,shade);rect(0,m*8-2,1,4,ink)
 }
 function sprite(p,fallen=false){
- const me=p.kind<0,pal=rankColors[p.role]||suits[p.kind+1],[shade,base,light,dark,eye]=pal;
+ const me=p.kind<0,pal=me&&!p.disguise?coatPalette():rankColors[p.role]||suits[p.kind+1],[shade,base,light,dark,eye]=pal;
  const relaxed=me&&!fallen&&p.swing<=0&&(doorMove||(!p.ammo&&p.fire<=0)||(!activeSite&&!floorNow?.hostile&&(!heat||rail)&&p.attack<=0));
  const shot=!fallen&&(me?!relaxed&&p.swing<=0:p.kind===1);
  c.save();c.translate(round(p.x),round(p.y));c.rotate(p.a);
@@ -281,6 +281,10 @@ function sprite(p,fallen=false){
    c.beginPath();c.arc(0,0,28,-1.45,1.5);c.strokeStyle=me?'#a5fff2':'#ffce94';c.lineWidth=2;c.stroke();
    poly([0,0,5,-27,22,-16,30,0,22,16,5,27],me?'#5affea51':'#ff485455')
   }
+ }
+ if(me&&!fallen)wearPack();
+ if(me&&afterHoursSave().coda===2){
+  circ(0,0,7,'#151326');rect(-3,-6,6,2,'#36243a');rect(-4,3,7,2,'#2d253d');c.restore();return
  }
  // The black visor, bright jacket and stripe motif match the cover.
  rect(-6,-6,12,12,ink);rect(-7,-4,15,8,ink);rect(-4,-7,9,14,ink);

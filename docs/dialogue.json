@@ -2302,5 +2302,277 @@
   "pace": 1.01,
   "readAs": "",
   "length": 1.849
+ },
+ {
+  "id": "djNight",
+  "who": "nix",
+  "text": "It's Nix, on 89.9. Leave a light on for the night shift.",
+  "pace": 1,
+  "readAs": "",
+  "length": 5.026
+ },
+ {
+  "id": "djTrain",
+  "who": "nix",
+  "text": "To the last passenger on the U1. I got your letter. This one's for her.",
+  "pace": 1,
+  "readAs": "",
+  "length": 5.332
+ },
+ {
+  "id": "djHi",
+  "who": "nix",
+  "text": "The city says we're off the air. Funny. My phone hasn't stopped ringing.",
+  "pace": 1,
+  "readAs": "",
+  "length": 5.179
+ },
+ {
+  "id": "callerA",
+  "who": "grey",
+  "text": "I drove the last ferry. All those lights along the pier? People holding up their phones.",
+  "pace": 1,
+  "readAs": "",
+  "length": 6.101
+ },
+ {
+  "id": "callerB",
+  "who": "ika",
+  "text": "I still pay for two cups of tea. They leave the other one on the counter until closing.",
+  "pace": 1,
+  "readAs": "",
+  "length": 5.399
+ },
+ {
+  "id": "callerC",
+  "who": "ori",
+  "text": "Can you leave my name out of it? My brother called. I just wanted someone to know he's alive.",
+  "pace": 1,
+  "readAs": "",
+  "length": 5.417
+ },
+ {
+  "id": "newSong",
+  "who": "uma",
+  "text": "First play anywhere. We cut this downstairs at Club Ion. You can hear the trains underneath.",
+  "pace": 1,
+  "readAs": "",
+  "length": 5.87
+ },
+ {
+  "id": "askKit",
+  "who": "nix",
+  "text": "Kit, tell us about the first night you opened the hall again.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.496
+ },
+ {
+  "id": "kitTalk",
+  "who": "kit",
+  "text": "Nobody had a key. We took the door off its hinges. It's the stage now.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.171
+ },
+ {
+  "id": "askSol",
+  "who": "nix",
+  "text": "Sol, you were at the depot. When did you know they could hear us?",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.999
+ },
+ {
+  "id": "solTalk",
+  "who": "sol",
+  "text": "We got to the third name. Somebody in the crowd said, that's my son.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.949
+ },
+ {
+  "id": "intercept",
+  "who": "voss",
+  "text": "This frequency is state property. You are listening to an illegal transmission.",
+  "pace": 1,
+  "readAs": "",
+  "length": 5.529
+ },
+ {
+  "id": "ghostCall",
+  "who": "lin",
+  "text": "Eli? It's me. Don't let them put my name on the wall. I'm still here.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.757
+ },
+ {
+  "id": "ghostStatic",
+  "who": "lin",
+  "text": "I can see the flowers from here. Are you still listening?",
+  "pace": 1,
+  "readAs": "",
+  "length": 2.904
+ },
+ {
+  "id": "newsChase",
+  "who": "yara",
+  "text": "Breaking news. Several patrol cars are pursuing a rider in a yellow jacket.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.76
+ },
+ {
+  "id": "newsAir",
+  "who": "yara",
+  "text": "A scheduled flight has gone off course. Families are gathering at the arrivals desk.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.994
+ },
+ {
+  "id": "newsFree",
+  "who": "yara",
+  "text": "Another district has gone live. People are coming out on their balconies.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.12
+ },
+ {
+  "id": "newsMourn",
+  "who": "yara",
+  "text": "We've had reports of civilian casualties. The clinic is asking for volunteers.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.866
+ },
+ {
+  "id": "newsGrid",
+  "who": "yara",
+  "text": "Power is out across the district. Look for the blue lights by the platform.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.354
+ },
+ {
+  "id": "newsCrowd",
+  "who": "yara",
+  "text": "Hundreds have taken to the streets again tonight. Listen to them sing.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.864
+ },
+ {
+  "id": "newsJail",
+  "who": "yara",
+  "text": "The Directorate confirms an arrest. No name has been released.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.736
+ },
+ {
+  "id": "newsSafe",
+  "who": "yara",
+  "text": "We've just heard the doors at the Ministry have opened. The names are coming through.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.376
+ },
+ {
+  "id": "towerFM",
+  "who": "miro",
+  "text": "You're on Tower FM. No curfew. Just bass.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.526
+ },
+ {
+  "id": "blueFM",
+  "who": "eve",
+  "text": "Blue Hour. A little company for the long way home.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.209
+ },
+ {
+  "id": "capWind",
+  "who": "ash",
+  "text": "Folks, we're expecting a few bumps up ahead. Please fasten your seat belts.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.418
+ },
+ {
+  "id": "capClear",
+  "who": "ash",
+  "text": "We're through the weather. You're free to move around the cabin.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.112
+ },
+ {
+  "id": "capUp",
+  "who": "ash",
+  "text": "This is your captain. We're climbing out over the coast. City lights on your right.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.68
+ },
+ {
+  "id": "capDown",
+  "who": "ash",
+  "text": "Cabin crew, prepare for landing. We'll be on the ground shortly.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.678
+ },
+ {
+  "id": "capWelcome",
+  "who": "ash",
+  "text": "Welcome aboard. We'll dim the cabin lights for departure.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.506
+ },
+ {
+  "id": "actTwo",
+  "who": "nix",
+  "text": "One transmitter is enough to start a conversation. Can you hear them?",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.545
+ },
+ {
+  "id": "actThree",
+  "who": "voss",
+  "text": "A yellow jacket does not make a hero. Ask the families left behind.",
+  "pace": 1,
+  "readAs": "",
+  "length": 5.397
+ },
+ {
+  "id": "actFour",
+  "who": "nix",
+  "text": "Somebody gave them our address. Do you copy? We're going dark.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.458
+ },
+ {
+  "id": "actFive",
+  "who": "nix",
+  "text": "Eight voices. One last transmission. Bring them home.",
+  "pace": 1,
+  "readAs": "",
+  "length": 4.021
+ },
+ {
+  "id": "finalPhone",
+  "who": "lin",
+  "text": "There's a clean shirt by the window. You can take the helmet off now.",
+  "pace": 1,
+  "readAs": "",
+  "length": 3.629
  }
 ]

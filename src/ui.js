@@ -85,10 +85,10 @@ function radar(){
 }
 function controls(){
  const rider=nearbyRider();
- let act=nearReceiver()?'TUNE RECEIVER':rider?residentAction(rider).text:rail?railPrompt():actions()?.text;
+ let act=rail?.aboard&&(afterHoursSave().coda===2||fileAction())?railPrompt():nearReceiver()?'TUNE RECEIVER':rider?residentAction(rider).text:rail?railPrompt():actions()?.text;
  if(act){
   const txt=(touchMode?'':'E  /  ')+act,w=txt.length*12+46;
-  const x=W/2-w/2,y=W<890&&!rail?H-186:touchMode?H-92:H-80;
+  const x=W/2-w/2,y=car&&dashView?H-159:W<890&&!rail?H-186:touchMode?H-92:H-80;
   slashbar(x,y,w,42,'#040519f5');rect(x+15,y+40,w-30,2,aqua);label(txt,W/2,y+14,1.86,aqua,'center');
   btn(x,y-8,w,60,interact)
  }
@@ -130,7 +130,7 @@ function hud(){
   slashbar(W/2-167,y,334,57,'#050417f2');
   label(title,W/2,y+10,1.95,gold,'center',.31);label(sub,W/2,y+34,1.5,white,'center');
   if(rail.aboard&&ride.open)rect(W/2-156,y+54,300*ride.eta/waitAtStop,3,aqua);
-  if(pin){const d=tileAt(pin.point);const count=wrap(stopIndex(d.stop?.i)-stopIndex(rail.i),stopOrder.length);const clue=!d.stop?d.name+'  /  BY ROAD':count?d.name+'  /  '+count+(count===1?' STOP':' STOPS'):moving?d.name+'  /  NEXT LOOP':'EXIT HERE  /  '+d.name;slashbar(W/2-171,y+65,342,36,ink);label(clue,W/2,y+77,1.76,aqua,'center')}
+  if(pin){const d=tileAt(pin.point);const count=wrap(stopIndex(d.stop?.i)-stopIndex(rail.i),stopOrder.length);const clue=pin.train?(hour()>=5&&hour()<20?'LEV  /  20:00 TO 05:00':!rail.aboard?'BOARD U1  /  CAR 02':hero.x<-167?'LEV  /  CAR 02  >':hero.x>-93?'<  LEV  /  CAR 02':'LEV  /  WINDOW SEAT'):!d.stop?d.name+'  /  BY ROAD':count?d.name+'  /  '+count+(count===1?' STOP':' STOPS'):moving?d.name+'  /  NEXT LOOP':'EXIT HERE  /  '+d.name;slashbar(W/2-171,y+65,342,36,ink);label(clue,W/2,y+77,1.76,aqua,'center')}
   if(noticeTime>0){
    const width=min(W-56,notice.length*10.6+54),ny=afterCompletion(y+(pin?110:68));
    slashbar(W/2-width/2,ny,width,34,ink);label(notice,W/2,ny+11,min(1.6,(width-38)/(notice.length*6.6)),gold,'center')
@@ -196,11 +196,11 @@ function hud(){
    // Leave the Redline facade visible on arrival at Cinder.
    const ny=afterCompletion(!floorNow&&bannerTime<=0&&z.i===0&&near(hero,z.stop,138)?H-208:151);
    slashbar(W/2-span/2,ny,span,34,ink);label(notice,W/2,ny+11,scale,gold,'center')
-  }else if(!touchMode&&W>1020&&!floorNow?.hideout){
-   label('E USE   SPACE RUSH   TAB MAP   T ROUTE   N NOTES   Q RADIO',W/2,H-26,1.41,white,'center')
+  }else if(!touchMode&&W>1020&&!floorNow?.hideout&&!(car&&dashView)){
+   label('E USE   H PHONE   TAB MAP   T ROUTE   N NOTES   Q RADIO',W/2,H-26,1.41,white,'center')
   }
  }
  iconButton(W-40,44,'pause');
  slashbar(W-179,24,106,42,'#07061df1');label(touchMode?'MAP':'TAB MAP',W-125,39,1.62,aqua,'center');
- btn(W-182,20,110,50,()=>openPanel('map'));controls()
+ btn(W-182,20,110,50,()=>openPanel('map'));controls();phoneHud()
 }

@@ -14,7 +14,7 @@ function avSign(msg,x,y,col=aqua,s=1){
 function avPlane(p,x,y,scale,shadow=false){
  const v=p.m,l=v.len/2,s=v.span/2,kind=p.type,wide=kind===2||kind===3,vt=kind===4;
  const base=shadow?'#05041d':!p.hp?'#393155':kind===3?'#a1a1b9':kind===4?'#5e69a0':'#dedcf1';
- const col=shadow?base:v.col,edge=shadow?base:'#151432',dark=shadow?base:'#605c91',hi=shadow?base:'#f9fff9',r=l*(wide?.108:vt?.21:.136);
+ const col=shadow?base:kind===2&&p.id!==5?'#17c7cf':v.col,edge=shadow?base:'#151432',dark=shadow?base:'#605c91',hi=shadow?base:'#f9fff9',r=l*(wide?.108:vt?.21:.136);
  c.save();c.translate(x,y);c.rotate(p.a);c.scale(scale,scale*(1-abs(p.b)*.29));c.transform(1,0,p.b*.069,1,0,0);
  const engines=kind===2?2:kind===0?0:1;
  if(!shadow&&p.hp&&p.s>40){
@@ -64,7 +64,7 @@ function avPlane(p,x,y,scale,shadow=false){
   poly([l*.84,0,l*.78,-r*.74,l*.6,-r*.8,l*.66,0,l*.6,r*.8,l*.78,r*.74],ink);
   line(l*.79,-r*.53,l*.825,0,aqua,1.6);line(l*.825,0,l*.79,r*.53,aqua,1.5);
   if(wide)for(let i=-l*.48;i<l*.55;i+=6)for(const d of [-1,1])rect(i,d*r*.68,3,2,i%5>1?gold:ink);
-  if(kind===2)label('NIGHT AIR',l*.18,-3,.82,ink,'center');
+  if(wide)label(airline(p),l*.18,-3,.82,ink,'center');
   if(kind===0)line(l,-sin(T*36)*15,l,sin(T*36)*15,white,2);
   if(p.hp&&sin(T*7)>.45)lamp(0,0,pink,3.1,.69);
   if(!p.hp)for(let j=0;j<7;j++)glow(l*.34+j*2,-wrap(T*25+j*17,51),13,j<3?'#ff8b23':'#9b789e',.38)

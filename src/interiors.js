@@ -42,7 +42,9 @@ function loadFloor(b,index){
   enemies.length=0;f.populated=f.hostile=false
  }
  if(!f.populated){if(f.hideout)gatherCrew(f);else floorResidents(f)}
- if(!f.hideout)addWitnesses(f)
+ if(!f.hideout)addWitnesses(f);
+ freedInterior(f);
+ if(!index&&b===archive())archiveClerk(f)
 }
 // Only deliberate motion into a threshold can change spaces. Walking across
 // the sidewalk, drifting on a stick, or being shoved past a door cannot.
@@ -65,6 +67,7 @@ function walkThrough(direction){
 }
 function buildingAction(){
  if(!floorNow)return null;
+ if(closed(floorNow.b)&&!floorNow.index&&near(hero,floorNow.down,85))return {text:'WAIT FOR OPENING',act:()=>openShop(floorNow.b)};
  const job=resistanceAction();if(job)return job;
  const {cache,id}=floorNow;
  if(cache&&near(hero,cache,34)&&!run.finds?.includes(id))return {text:'OPEN STASH',act:()=>{
@@ -135,6 +138,7 @@ function drawEntrances(z){
    if(gap<9)rect(u+1,y-22,10-gap,1,col);
    rect(x+d*16-1,y-29,2,28,col);rect(x+d*16-1,y-10,2,6,white)
   }
+  if(closed(b)){plaque('CLOSED '+pad(shopHours(b)[0])+'.00',x,y-44,pink);rect(x-13,y-25,26,24,'#060617b4')}
   rect(x-16,y-32,32,3,col);rect(x-13,y-1,26,2,white);
   for(let i=0;i<b.high;i++)rect(x-10+i*6,y-30,4,1,ink);
   for(let j=1;j<=6;j++)rect(x-14+j,y+3*j,28-2*j,1,col+'48');

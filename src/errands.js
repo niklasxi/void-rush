@@ -174,6 +174,10 @@ function storyAction(){
  }
 }
 function trackedRoom(){
+ if(pin?.episode&&floorNow){
+  if(pin.point===floorNow.b.door)return floorNow.index?'GO TO 1F  /  LOBBY':'LOBBY / '+pin.text;
+  return 'EXIT / '+pin.text
+ }
  if(pin?.order&&run.delivery&&!run.delivery.ready&&floorNow){
   const {o,b,info,room}=deliveryPlace();
   if(floorNow.b===b)return floorNow.index===o.index?'ROOM '+room+'   /   '+info[3]:'GO TO '+(o.index+1)+'F   /   ROOM '+room

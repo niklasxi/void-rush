@@ -39,6 +39,7 @@ screenEl.addEventListener('pointerdown',e=>{
  let p=pointer(e);Object.assign(ptr,p);
  const b=hit(p.x,p.y);
  if(mode!=='play'){if(b&&e.button===0)b.act();return}
+ if(av?.zone==='cabin'&&!av.sit&&!b&&e.button===0&&!touchMode){cabinStrike();return}
  if(b){b.act();return}
  if(touchMode){
   const k=p.x<W*.5?'move':'aim';
@@ -67,12 +68,13 @@ function openPanel(name){
  }
 }
 function pause(){if(mode!=='play')return;mode='paused';clearInput();choice=0;deck.dim(true);save()}
-function resume(){mode='play';clearInput();deck.dim(false);choice=0;guidance=0}
+function resume(){const home=mode==='victory';mode='play';if(home)goTo(cityLinks[0],'GO HOME');clearInput();deck.dim(false);choice=0;guidance=0}
 function retry(){if(mode==='dead'){pin=null;spawn(false);deck.fx('ok')}}
 function toMenu(){
- if(av)airStore(av.p);av=null;save();clearInput();mode='menu';choice=0;deck.dim(false);radioLock=false;deck.play(0)
+ if(av)airStore(av.p);av=null;resetVisits();save();clearInput();mode='menu';choice=0;deck.dim(false);radioLock=false;deck.play(0)
 }
 function back(){
+ if(mode==='device')return deviceBack();
  deck.fx('tap');
  if(mode==='play')pause();
  else if(mode==='paused'||mode==='victory')resume();
@@ -85,6 +87,7 @@ function back(){
 }
 function group(d){radioGroup=wrap(radioGroup+d,radioGroups.length);choice=0;deck.fx('tap')}
 function listen(n,lock=true){
+ afterHoursSave().station=0;
  radioLock=lock;data.mute=false;if(!data.volume)data.volume=7;deck.volume();deck.play(n,true);save()
 }
 function adjust(i,d){
@@ -112,7 +115,7 @@ function select(i){
  if(mode==='confirm'&&i){data.run=fresh();save();location.reload();return}
  if(mode==='radio'){
   if(i===pageCount()-1){
-   radioLock=false;
+   afterHoursSave().station=0;radioLock=false;
    const song=previous==='menu'?0:cityMixTrack();
    deck.play(song,false,song===mixState.chase&&song!==deck.id?chaseBar(song):0);
    save();back()
@@ -131,6 +134,8 @@ window.addEventListener('keydown',e=>{
  if(e.repeat)return;
  unlock();touchMode=false;
 
+ if(mode==='device')return deviceKey(k);
+ if(mode==='film')return filmKey(k);
  if(mode==='menu'&&k==='KeyI')return arrive();
  if(mode==='arrival'&&['Enter','KeyE','Space','Escape','KeyW','ArrowUp'].includes(k)){
   endArrival();if(k==='KeyW'||k==='ArrowUp')keys[k]=true;return
@@ -138,8 +143,13 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyF')return fullscreen();
  if(k==='KeyM')return mute();
  if(k==='Escape'||k==='KeyP'&&(mode==='play'||mode==='paused'))return back();
+ if(k==='Tab'&&mode==='play'&&(room||rideCraft))return phone();
  if(k==='Tab'&&(mode==='play'||mode==='map'))return mode==='play'?openPanel('map'):back();
  if(mode==='play'){
+  if(k==='KeyH'&&!doorMove)return phone();
+  if(room||rideCraft)return specialKey(k);
+  if(car&&k==='KeyC'){dashView=!dashView;return}
+  if(k==='KeyL'&&car)return tuneStation((afterHoursSave().station+1)%channels.length);
   if(avKey(k))return;
   if(av&&k==='KeyG')return;
   if(k==='KeyV'&&!av)return track(vexStops()[0]);
@@ -183,6 +193,8 @@ function frame(now){
  else ctx.setTransform(px,0,0,px,0,0);
  buttons.length=0;
  if(mode==='menu')title();
+ else if(mode==='device')paintDevice();
+ else if(mode==='film')paintFilm(dt);
  else if(mode==='arrival')arrivalFrame(dt);
  else if(['play','paused','dead','victory','talk','map'].includes(mode)){
   world();if(mode!=='play')overlay();else voices.caption()
