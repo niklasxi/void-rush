@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#030412">
+  <title>Void Rush — Official Trailer | Sperrkreis</title>
+  <meta name="description" content="Veyra is under curfew. 89.9 is still transmitting. Watch the Void Rush trailer set to Sperrkreis by Void Rush FM.">
+  <meta property="og:title" content="VOID RUSH — Official Trailer">
+  <meta property="og:image" content="https://niklasxi.github.io/void-rush/trailer/poster.jpg">
+  <meta property="og:image:alt" content="The Void Rusher in a yellow jacket, alone on the last U1 train">
+  <meta property="og:url" content="https://niklasxi.github.io/void-rush/trailer/">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root { color-scheme: dark; --signal: #32f4fa; --quiet: #a7b0ca; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse at 70% 40%, #0c1931, transparent 65%), #030412;
+      color: #f5f8ff;
+      font: bold 14px/1.4 Consolas, "Courier New", monospace;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+    }
+    main { width: min(94vw, 170vh, 1664px); padding: 12px 0; }
+    header, footer, h1, a, .track { display: flex; align-items: center; gap: .85em; }
+    header, footer { justify-content: space-between; }
+    header { margin-bottom: 18px; }
+    h1 { margin: 0; font-size: inherit; }
+    strong {
+      font: italic 1000 clamp(22px, 2.4vw, 36px)/1 Arial, sans-serif;
+      letter-spacing: -.05em;
+    }
+    h1::before {
+      content: "";
+      width: 1.15em;
+      height: 1.5em;
+      transform: skew(-14deg);
+      background: repeating-linear-gradient(to right, #ff185d 0 24%, transparent 24% 38%);
+    }
+    h1 span { color: var(--quiet); font-weight: normal; }
+    h1 span::before { content: "/"; margin-right: .9em; color: var(--signal); }
+    a { color: inherit; text-decoration: none; min-height: 44px; }
+    a:hover { color: var(--signal); }
+    a:focus-visible, button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    header a {
+      color: #070a1a;
+      padding: .65em 1.65em;
+      background: var(--signal);
+      clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+    }
+    header a:is(:hover, :focus-visible) { color: #030412; background: white; }
+    svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; }
+    .screen { position: relative; background: black; box-shadow: 0 15px 70px #0006; }
+    video { display: block; width: 100%; height: auto; aspect-ratio: 32 / 15; }
+    button {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+    button span {
+      display: grid;
+      place-items: center;
+      position: absolute;
+      left: 59.6%;
+      top: 57%;
+      transform: translate(-50%, -50%);
+      width: clamp(46px, 7vw, 104px);
+      aspect-ratio: 1;
+      border: 2px solid var(--signal);
+      border-radius: 50%;
+      background: #030412d9;
+      box-shadow: 0 0 30px #14f4fc44, inset 0 0 10px #14f4fc22;
+      color: white;
+    }
+    button span::after {
+      content: "";
+      width: 35%;
+      height: 41%;
+      margin-left: 9%;
+      background: currentColor;
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+    }
+    button:is(:hover, :focus-visible) span { color: #030412; background: var(--signal); }
+    footer { margin-top: 10px; }
+    .track svg { width: 1.7em; height: 1.7em; color: var(--signal); }
+    .track small, .notice { color: var(--quiet); font-size: .9em; font-weight: normal; }
+    .notice { margin: 0; text-transform: none; letter-spacing: 0; }
+    @media (max-height: 740px) {
+      main { width: min(94vw, calc((100svh - 136px) * 32 / 15)); padding: 6px 0; }
+      header { margin-bottom: 10px; }
+      footer { margin-top: 4px; }
+    }
+    @media (max-width: 670px), (max-height: 500px) {
+      body { font-size: 12px; }
+      main { width: min(96vw, 178vh); padding: 6px 0; }
+      header, footer { margin: 0 2vw; }
+      header { margin-bottom: 10px; }
+      h1 { display: block; }
+      h1::before, h1 span::before { display: none; }
+      h1 span { display: block; font-size: 10px; letter-spacing: .13em; }
+      header a { padding-inline: 1.3em; }
+      .notice { margin: 0 2vw; }
+      .track small { display: none; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      main { width: min(96vw, calc((100svh - 70px) * 32 / 15)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><strong>Void Rush</strong> <span>Official trailer</span></h1>
+      <a href="../">Play game <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+    </header>
+    <div class="screen">
+      <video controls playsinline preload="metadata" width="1920" height="900" poster="poster.jpg" aria-label="Void Rush official trailer" aria-describedby="warning">
+        <source src="sperrkreis.mp4" type="video/mp4">
+        <track kind="captions" label="English" srclang="en" src="en.vtt">
+        <a href="sperrkreis.mp4">Watch the MP4</a>
+      </video>
+      <button hidden type="button" aria-label="Play trailer with sound" aria-describedby="warning"><span></span></button>
+    </div>
+    <footer>
+      <div class="track">
+        <svg aria-hidden="true" viewBox="0 0 22 22"><path d="M2 8v6m4-9v12m4-16v20m4-15v10m4-12v14m4-10v6"/></svg>
+        Sperrkreis <small>Void Rush FM</small>
+      </div>
+      <a download="Void-Rush-Sperrkreis.mp4" href="sperrkreis.mp4">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/></svg>
+        Download MP4
+      </a>
+    </footer>
+    <p class="notice" id="warning">1:10 &nbsp;·&nbsp; Flashing lights and pixel violence</p>
+  </main>
+  <script>
+    const video = document.querySelector('video');
+    const play = document.querySelector('button');
+    function showPoster() {
+      video.controls = false;
+      play.hidden = false;
+    }
+    function showControls() {
+      play.hidden = true;
+      video.controls = true;
+    }
+    play.addEventListener('click', () => {
+      showControls();
+      video.focus();
+      video.play().catch(showControls);
+    });
+    video.addEventListener('play', showControls);
+    video.addEventListener('ended', () => {
+      if (!document.fullscreenElement) {
+        video.load();
+        showPoster();
+      }
+    });
+    showPoster();
+  </script>
+</body>
+</html>

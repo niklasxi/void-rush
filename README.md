@@ -1,5 +1,18 @@
 # VOID RUSH • VEX / After Hours
 
+<a href="https://niklasxi.github.io/void-rush/trailer/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/trailer/cover.png">
+    <img src="docs/trailer/cover.webp" width="100%" alt="Watch the Void Rush trailer set to Sperrkreis. The Void Rusher sits alone on the last U1 train.">
+  </picture>
+</a>
+
+**[Watch the trailer](https://niklasxi.github.io/void-rush/trailer/)** · 1:10 · *Sperrkreis* by Void Rush FM · **[Play in your browser](https://niklasxi.github.io/void-rush/)**
+
+Voss controls the city. One pirate station is still on the air. Ride the U1 across Veyra, find the missing voices and take back the airwaves.
+
+## Play offline
+
 Open **Void-Rush-VEX.html** in a desktop browser. The offline file includes all music, announcements, ambience and game assets. Choose **Enter City** or **Continue**. Press **E** to skip the intro.
 
 ## Daybreak
