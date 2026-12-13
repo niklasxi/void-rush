@@ -9,7 +9,7 @@ const voices=(()=>{
  for(const [id,[,text]] of Object.entries(voiceBank))index.set(text,id);
  function init(context,output,lower){
   ac=context;duck=lower;bus=ac.createGain();bus.connect(output);level();
-  if(data.voices)for(const id of ['curfew','night','next'+run.station,'names','missing','sister'])load(id)
+  if(data.voices)for(const id of ['curfew','night','next'+run.station,'welcome','signal'])load(id)
  }
  function level(){if(bus)bus.gain.setTargetAtTime(data.voices*.138,ac.currentTime,.025)}
  function load(id){
@@ -124,7 +124,7 @@ const voices=(()=>{
   item.until=when+clip.duration+.252
  }
 
- const intro=[[.52,'curfew'],[3.51,'night'],[7.24,'next'],[10.34,'names'],[13.33,'missing'],[16.48,'sister']];
+ const intro=[[.52,'curfew'],[3.51,'night'],[7.24,'next'],[addressStart,'welcome'],[signalStart,'signal']];
  let introAt=-1,previousRide=null,oldRail=null,area=null,lastOpen=null,bedTime=0,publicTime=0;
  let meetingBeat=-1,reactionsAt=0,visit=0,paTurn=0,chatter=0;
  const recent=new Map(),usedDoors=new Set();

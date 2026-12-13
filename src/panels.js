@@ -1,7 +1,6 @@
 const menuList=()=>[run.played?'CONTINUE':'ENTER CITY','PIRATE RADIO','FIELD GUIDE','SETTINGS',...(run.played?['NEW GAME']:[])];
 const pauseList=['RESUME','CITY MAP','PIRATE RADIO','FIELD GUIDE','SETTINGS','SAVE AND QUIT'];
 const prefs=['volume','sfx','blood','shake','armor','rain','voices','captions','privateRooms'];
-const radioGroups=[['NACHTSCHICHT',0,10],['NIGHT EDITION',10,19],['BLACKOUT',19,28],['NIGHT AIR',28,31]];
 let radioGroup=0,previous='menu',mapType=0;
 function textLines(str,x,y,limit,s,col,lineH){
  let row='';

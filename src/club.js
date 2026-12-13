@@ -1,9 +1,3 @@
-const tracks=[['LEERFAHRT',100],['RÜCKSPIEGEL',108],['STÖRFREQUENZ',122],['REGENFILM',88],['DAUERSTROM',134],['BLAUES LICHT',142],['NEONHOTEL',116],['TUNNELBLICK',127],['VOR DEM MORGEN',158],['RESTLICHT',112],['NACHTFUNK',106],...['RÜCKLICHT','LETZTE BAHN','BETONHERZ','SENDESCHLUSS','VIOLETT','GEGENSTROM','KALTBLUT','MORGENGRAU'].map((v,i)=>[v,[110,121,129,138,102,117,125,132][i]])].map(([name,bpm])=>({name,bpm}));
-tracks.push(...tracks.slice(11).map(song=>({...song})));
-const sperrkreis=tracks.length;
-tracks.push({name:'SPERRKREIS',bpm:124});
-const skyTracks=tracks.length;
-tracks.push({name:'LETZTER AUFRUF',bpm:78},{name:'ÜBER VEYRA',bpm:103},{name:'FLUGMODUS',bpm:129});
 let radioLock=false;
 const deck=(()=>{
  let ac,main,music,fxBus,noise,id=0,base=0,dimmer=false,limiter;
@@ -32,15 +26,28 @@ const deck=(()=>{
  }
  // The offline build embeds base64 audio. Pages requests only the active mix.
  const recordings=/*RECORDINGS*/;
- let playback,version=0;
+ let playback,audible,version=0;
+ // Playback trims from integrated loudness measurements. Keep the masters
+ // intact and leave room for announcements and other foreground sounds.
+ const trims=tracks.map(({file})=>{
+  const db=file==='night/0.mp3'?4.4:file==='signal/fernlicht.mp3'?.7:
+   file==='blackout/9.mp3'?-1.1:file==='blackout/5.mp3'?-2.5:
+   file==='blackout/1.mp3'?-3.2:file.startsWith('blackout/')?-3.9:0;
+  return .96*10**(db/20)
+ });
  // Stream a single track at a time. Blob URLs keep the standalone game offline.
  function releasePlayer(p){
+  p.audio.onplaying=p.audio.onended=p.audio.onerror=null;
   p.audio.pause();p.node.disconnect();p.mix.disconnect();
   if(p.blob)URL.revokeObjectURL(p.blob);
   p.audio.removeAttribute('src');p.audio.load()
  }
- function play(n,force=false){
-  if(id===n&&!force)return;
+ function play(n,force=false,bar=0,fade=.8){
+  const loop=radioLock||n>=skyTracks&&!!av||n===sperrkreis&&mixState.scene==='axiom';
+  if(id===n&&!force){
+   if(playback)playback.audio.loop=loop;
+   return
+  }
   id=n;if(!ac)return;
   const token=++version,src=recordings[n],audio=new Audio();
   let blob=null;
@@ -49,16 +56,34 @@ const deck=(()=>{
    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
    blob=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}))
   }
-  // The Axiom master is cut on the downbeat. Keep the same player across loops.
-  audio.loop=(n>=skyTracks&&!radioLock)||n===sperrkreis&&(radioLock||cityMixTrack()===sperrkreis);
-  audio.src=blob||src;
+  // Keep the previous audio audible while a Pages request is still in
+  // flight. Discard a superseded request before it can touch the mix.
+  if(playback&&playback!==audible)releasePlayer(playback);
+  audio.loop=loop;audio.src=blob||src;
+  if(bar)audio.currentTime=bar*240/tracks[n].bpm;
   const mix=gain(music,0),node=ac.createMediaElementSource(audio);
-  node.connect(mix);
-  const old=playback;playback={audio,mix,node,blob};
-  if(old){old.mix.gain.setTargetAtTime(0,ac.currentTime,.14);setTimeout(()=>releasePlayer(old),860)}
-  base=ac.currentTime;
-  mix.gain.setTargetAtTime(n===10?1.52:n>10?1.02:.96,base,.12);
-  audio.onended=()=>{if(token===version)play(radioLock?n:mode==='menu'||run.won?0:(n+1)%tracks.length,true)};
+  node.connect(mix);playback={audio,mix,node,blob};
+  audio.onplaying=()=>{
+   if(token!==version||audible===playback)return;
+   const old=audible,t=ac.currentTime;
+   audible=playback;base=t-audio.currentTime;
+   if(old){
+    const g=old.mix.gain;
+    if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);
+    else{const current=g.value;g.cancelScheduledValues(t);g.setValueAtTime(current,t)}
+    g.linearRampToValueAtTime(0,t+fade);
+    setTimeout(()=>releasePlayer(old),(fade+.2)*1000)
+   }
+   mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(trims[n],t+(old?fade*.77:.25))
+  };
+  audio.onended=()=>{if(token===version)play(nextMix(),true)};
+  audio.onerror=()=>{
+   if(token!==version||playback===audible)return;
+   const failed=playback;
+   playback=audible;id=audible?.id??0;
+   releasePlayer(failed)
+  };
+  playback.id=n;
   audio.play().catch(()=>{if(token===version)audio.addEventListener('canplay',()=>audio.play().catch(()=>{}),{once:true})})
  }
  function env(bus,t,len,amp,a=.002,send=0,hold=0){

@@ -31,10 +31,15 @@ function avRegion(){
  if(av?.zone==='upper'||av.zone==='tower'||av.zone==='foot'&&abs(hero.x-AX)<390&&abs(hero.y-AY)<157)return 'terminal';
  return av.p?.z>8?'sky':'apron'
 }
+function airTrack(){
+ const p=av?.p;
+ const fast=p&&(p.hp<48||p.power>.88&&av.zone==='pilot'&&!p.auto&&(!p.scheduled||p.z<126));
+ return skyTracks+(fast?2:p?.z>8?1:0)
+}
 function avSong(){
- if(!av||radioLock)return;
- const song=av.p&&(av.p.hp<48||av.p.power>.88&&av.zone==='pilot'&&!av.p.auto&&(!av.p.scheduled||av.p.z<126))?30:av.p?.z>8?29:28;
- if(av.song!==song){av.song=song;deck.play(song)}
+ if(!av)return;
+ const song=airTrack();
+ if(av.song!==song){av.song=song;if(!radioLock)deck.play(song)}
 }
 function avEnter(zone,x,y){
  restoreStreet();clearInput();rail=ride=car=activeSite=doorMove=null;
@@ -49,7 +54,7 @@ function startAirport(){
 function avExit(x,y){
  av=null;clearInput();mode='play';transition=.22;
  Object.assign(hero,safeLanding({x,y}),{a:Math.PI,inv:2,cd:0});lastZone=-1;
- if(!radioLock)deck.play(cityMixTrack());moveCamera(1);updateGPS();save()
+ resetMix('air');mixStep(0);moveCamera(1);updateGPS();save()
 }
 function avTalk(n,msg,opts=[]){
  mode='talk';choice=0;talk={p:n,msg,options:[...opts,['LEAVE',()=>{}]]};clearInput();deck.dim(true)

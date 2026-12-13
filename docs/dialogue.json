@@ -16,28 +16,20 @@
   "length": 2.05
  },
  {
-  "id": "names",
+  "id": "welcome",
   "who": "voss",
-  "text": "At midnight, you heard a list of names.",
-  "pace": 1.01,
+  "text": "Welcome to the city of freedom.",
+  "pace": 0.9,
   "readAs": "",
-  "length": 2.463
+  "length": 2.701
  },
  {
-  "id": "missing",
-  "who": "voss",
-  "text": "No one is missing in Veyra.",
-  "pace": 0.986,
-  "readAs": "",
-  "length": 2.373
- },
- {
-  "id": "sister",
+  "id": "signal",
   "who": "nix",
-  "text": "Then where is my sister?",
-  "pace": 0.974,
-  "readAs": "Then where... is my sister?",
-  "length": 1.945
+  "text": "89.9 is still transmitting.",
+  "pace": 1.08,
+  "readAs": "Eighty-nine point nine... is still transmitting.",
+  "length": 3.016
  },
  {
   "id": "next0",

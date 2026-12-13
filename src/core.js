@@ -16,7 +16,7 @@ const ptr={x:790,y:340,l:false,r:false,inside:false},keys={},sticks={move:null,a
 const fresh=()=>({open:0,met:0,picked:0,sent:0,tapes:0,station:0,credits:30,bonus:0,defeated:[],won:false,played:false});
 let data={volume:7,sfx:7,voices:8,captions:true,privateRooms:1,mute:false,blood:2,shake:1,armor:0,rain:1,run:fresh()};
 const storageKey='voidrush.veyra.voice-preview.1';
-try{Object.assign(data,JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{}
+try{Object.assign(data,JSON.parse(localStorage.getItem(storageKey)||localStorage.getItem('voidrush.veyra.1')||'{}'))}catch{}
 let run=data.run;
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(data))}catch{}}
 function resize(){

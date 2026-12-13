@@ -1,7 +1,9 @@
 // Arrival is drawn into the same low-resolution canvas as the playable street.
 // Cache the skyline, then move the layers, cables and passing lights independently.
 let arrival=0,panorama=null;
-const arrivalLength=19.8;
+const addressStart=11.39,signalStart=16.42,signalEnd=20.04,arrivalLength=20.79;
+// Mouth opening sampled every 50 ms from the spoken address.
+const addressMouth='0224444301332222112122111233222221210000132221211100000';
 function arrive(){
  clearInput();arrival=0;mode='arrival';deck.dim(false);deck.play(0);deck.fx('trainOut')
 }
@@ -155,11 +157,11 @@ function arrivalFrame(dt){
  const ease=n=>{n=clamp(n,0,1);return n*n*(3-2*n)};
  c=scene.getContext('2d');c.imageSmoothingEnabled=false;
  if(!panorama||panorama[0].width!==vw+250)panorama=backdrop();
- if(t<10||t>=19.15){
+ if(t<10||t>=signalEnd){
   nightTrain(t,mid,R,ease)
  }else{
   cityBroadcast(t);
-  c.save();c.globalAlpha=1-ease((t-10)*5)+ease((t-18.77)/.38);
+  c.save();c.globalAlpha=1-ease((t-10)*5)+ease((t-signalEnd+.38)/.38);
   rect(0,0,vw,288,'#030418');c.restore()
  }
  c=ctx;c.imageSmoothingEnabled=false;c.drawImage(scene,0,0,W,H);
@@ -176,14 +178,13 @@ function arrivalFrame(dt){
  label('THE CITY THAT NEVER SLEEPS',W/2,267,2.14,white,'center',.22,2.9);c.restore();
  scans();
  rect(0,0,W,74,'#02020c');rect(0,H-74,W,74,'#02020c');
- const interruption=t>=10&&t<19.15,station=t<16?'STATE BROADCAST':'UNLICENSED SIGNAL';
+ const interruption=t>=10&&t<signalEnd,station=t<16?'STATE BROADCAST':'UNLICENSED SIGNAL';
  rect(38,30,6,13,pink);label(interruption?station:'U1    /    NIGHT SERVICE',61,30,1.77,interruption&&t<16?'#ff6480':aqua);
  label('2089    /    03.17',W-38,30,1.77,lilac,'right');
  const sub=t<3.25?'THE DIRECTORATE HAS DECLARED A CURFEW.':
   t<7?'ONLY THE NIGHT LINE IS STILL RUNNING.':
-  t<10||t>=19.15?'NEXT STOP   /   '+(run.station===8?'VEX':maps[run.station].name):
-  t<13.2?'AT MIDNIGHT YOU HEARD A LIST OF NAMES.':
-  t<16?'NO ONE IS MISSING IN VEYRA.':'THEN WHERE IS MY SISTER?';
+  t<10||t>=signalEnd?'NEXT STOP   /   '+(run.station===8?'VEX':maps[run.station].name):
+  t<16?(voiceBank.welcome?.[1]||'Welcome to the city of freedom.'):(voiceBank.signal?.[1]||'89.9 is still transmitting.');
  label(sub,38,H-45,min(1.88,(W-260)/(7*sub.length)),t<7||interruption&&t<16?white:aqua);
  label(touchMode?'TAP TO SKIP':'ENTER  /  SKIP',W-38,H-45,1.64,lilac,'right');
  rect(0,H-2,W*t/arrivalLength,2,pink);
@@ -224,8 +225,7 @@ function directorPortrait(t){
  poly([6,19,14,25,2,36],red);
  poly([9,27,30,29,27,32,5,32],hot);
  poly([7,40,27,40,21,44,9,44],wine);
- const speaking=(t>.28&&t<2.74)||(t>3.32&&t<5.24);
- const mouth=speaking?round(1.7+1.6*sin(t*24)*sin(t*12)):0;
+ const mouth=Number(addressMouth[floor((t+10-addressStart)*20)]||0);
  poly([4,33,13,31,30,32,27,34+mouth,9,34+mouth],black);
  if(mouth>1)rect(11,33,14,1,chalk);
  rect(15,38,10,1,chalk);

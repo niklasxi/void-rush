@@ -33,7 +33,7 @@ const ptr={x:790,y:340,l:false,r:false,inside:false},keys={},sticks={move:null,a
 const fresh=()=>({open:0,met:0,picked:0,sent:0,tapes:0,station:0,credits:30,bonus:0,defeated:[],won:false,played:false});
 let data={volume:7,sfx:7,voices:8,captions:true,privateRooms:1,mute:false,blood:2,shake:1,armor:0,rain:1,run:fresh()};
 const storageKey='voidrush.veyra.voice-preview.1';
-try{Object.assign(data,JSON.parse(localStorage.getItem(storageKey)||'{}'))}catch{}
+try{Object.assign(data,JSON.parse(localStorage.getItem(storageKey)||localStorage.getItem('voidrush.veyra.1')||'{}'))}catch{}
 let run=data.run;
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(data))}catch{}}
 function resize(){
@@ -199,12 +199,43 @@ const spaces=(()=>{
  return {init,place,levels,update}
 })();
 
-const tracks=[['LEERFAHRT',100],['RÜCKSPIEGEL',108],['STÖRFREQUENZ',122],['REGENFILM',88],['DAUERSTROM',134],['BLAUES LICHT',142],['NEONHOTEL',116],['TUNNELBLICK',127],['VOR DEM MORGEN',158],['RESTLICHT',112],['NACHTFUNK',106],...['RÜCKLICHT','LETZTE BAHN','BETONHERZ','SENDESCHLUSS','VIOLETT','GEGENSTROM','KALTBLUT','MORGENGRAU'].map((v,i)=>[v,[110,121,129,138,102,117,125,132][i]])].map(([name,bpm])=>({name,bpm}));
-tracks.push(...tracks.slice(11).map(song=>({...song})));
-const sperrkreis=tracks.length;
-tracks.push({name:'SPERRKREIS',bpm:124});
-const skyTracks=tracks.length;
-tracks.push({name:'LETZTER AUFRUF',bpm:78},{name:'ÜBER VEYRA',bpm:103},{name:'FLUGMODUS',bpm:129});
+// The menu, City Mix and both builds use this same running order. District
+// tapes 1–8 and the theme at 0 keep their original slots for saved games.
+const radioAlbums=[
+ ['NACHTSCHICHT',[
+  ['LEERFAHRT',100,'fm/10'],['RÜCKSPIEGEL',108,'fm/1'],['STÖRFREQUENZ',122,'fm/2'],
+  ['REGENFILM',88,'fm/3'],['DAUERSTROM',134,'fm/4'],['BLAUES LICHT',142,'fm/5'],
+  ['NEONHOTEL',116,'fm/6'],['TUNNELBLICK',127,'fm/7'],['VOR DEM MORGEN',158,'fm/8'],
+  ['RESTLICHT',112,'fm/9']
+ ]],
+ ['SIGNAL',[
+  ['NACHTFUNK',106,'night/0'],['FERNLICHT',102,'signal/fernlicht'],['FLUCHTWEG',126,'signal/fluchtweg']
+ ]],
+ ['BLACKOUT',[
+  ['RÜCKLICHT',110,'blackout/1'],['BETONHERZ',129,'blackout/3'],
+  ['SENDESCHLUSS',138,'blackout/4'],['VIOLETT',102,'blackout/5'],
+  ['KALTBLUT',125,'blackout/7'],['MORGENGRAU',132,'blackout/8'],['SPERRKREIS',124,'blackout/9']
+ ]],
+ ['NIGHT AIR',[
+  ['LETZTER AUFRUF',78,'sky/0'],['ÜBER VEYRA',103,'sky/1'],['FLUGMODUS',129,'sky/2']
+ ]]
+];
+const tracks=[],radioGroups=[];
+for(const [album,entries] of radioAlbums){
+ const start=tracks.length;
+ for(const [name,bpm,path] of entries)tracks.push({name,bpm,file:'music/'+path+'.mp3'});
+ radioGroups.push([album,start,tracks.length])
+}
+const trackIndex=name=>{
+ const id=tracks.findIndex(t=>t.name===name);
+ if(id<0)throw Error('Missing recording '+name);
+ return id
+};
+const fernlicht=trackIndex('FERNLICHT'),fluchtweg=trackIndex('FLUCHTWEG');
+const sperrkreis=trackIndex('SPERRKREIS'),nachtfunk=trackIndex('NACHTFUNK');
+const skyTracks=trackIndex('LETZTER AUFRUF');
+if(typeof module!=='undefined'&&module.exports)module.exports={tracks,radioGroups};
+
 let radioLock=false;
 const deck=(()=>{
  let ac,main,music,fxBus,noise,id=0,base=0,dimmer=false,limiter;
@@ -232,16 +263,29 @@ const deck=(()=>{
   voices.init(ac,main,value=>{ducking=value;volume()});volume();play(id,true);makeAmbience()
  }
  // The offline build embeds base64 audio. Pages requests only the active mix.
- const recordings=["music/fm/10.mp3","music/fm/1.mp3","music/fm/2.mp3","music/fm/3.mp3","music/fm/4.mp3","music/fm/5.mp3","music/fm/6.mp3","music/fm/7.mp3","music/fm/8.mp3","music/fm/9.mp3","music/night/0.mp3","music/night/1.mp3","music/night/2.mp3","music/night/3.mp3","music/night/4.mp3","music/night/5.mp3","music/night/6.mp3","music/night/7.mp3","music/night/8.mp3","music/blackout/1.mp3","music/blackout/2.mp3","music/blackout/3.mp3","music/blackout/4.mp3","music/blackout/5.mp3","music/blackout/6.mp3","music/blackout/7.mp3","music/blackout/8.mp3","music/blackout/9.mp3","music/sky/0.mp3","music/sky/1.mp3","music/sky/2.mp3"];
- let playback,version=0;
+ const recordings=["music/fm/10.mp3","music/fm/1.mp3","music/fm/2.mp3","music/fm/3.mp3","music/fm/4.mp3","music/fm/5.mp3","music/fm/6.mp3","music/fm/7.mp3","music/fm/8.mp3","music/fm/9.mp3","music/night/0.mp3","music/signal/fernlicht.mp3","music/signal/fluchtweg.mp3","music/blackout/1.mp3","music/blackout/3.mp3","music/blackout/4.mp3","music/blackout/5.mp3","music/blackout/7.mp3","music/blackout/8.mp3","music/blackout/9.mp3","music/sky/0.mp3","music/sky/1.mp3","music/sky/2.mp3"];
+ let playback,audible,version=0;
+ // Playback trims from integrated loudness measurements. Keep the masters
+ // intact and leave room for announcements and other foreground sounds.
+ const trims=tracks.map(({file})=>{
+  const db=file==='night/0.mp3'?4.4:file==='signal/fernlicht.mp3'?.7:
+   file==='blackout/9.mp3'?-1.1:file==='blackout/5.mp3'?-2.5:
+   file==='blackout/1.mp3'?-3.2:file.startsWith('blackout/')?-3.9:0;
+  return .96*10**(db/20)
+ });
  // Stream a single track at a time. Blob URLs keep the standalone game offline.
  function releasePlayer(p){
+  p.audio.onplaying=p.audio.onended=p.audio.onerror=null;
   p.audio.pause();p.node.disconnect();p.mix.disconnect();
   if(p.blob)URL.revokeObjectURL(p.blob);
   p.audio.removeAttribute('src');p.audio.load()
  }
- function play(n,force=false){
-  if(id===n&&!force)return;
+ function play(n,force=false,bar=0,fade=.8){
+  const loop=radioLock||n>=skyTracks&&!!av||n===sperrkreis&&mixState.scene==='axiom';
+  if(id===n&&!force){
+   if(playback)playback.audio.loop=loop;
+   return
+  }
   id=n;if(!ac)return;
   const token=++version,src=recordings[n],audio=new Audio();
   let blob=null;
@@ -250,16 +294,34 @@ const deck=(()=>{
    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
    blob=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}))
   }
-  // The Axiom master is cut on the downbeat. Keep the same player across loops.
-  audio.loop=(n>=skyTracks&&!radioLock)||n===sperrkreis&&(radioLock||cityMixTrack()===sperrkreis);
-  audio.src=blob||src;
+  // Keep the previous audio audible while a Pages request is still in
+  // flight. Discard a superseded request before it can touch the mix.
+  if(playback&&playback!==audible)releasePlayer(playback);
+  audio.loop=loop;audio.src=blob||src;
+  if(bar)audio.currentTime=bar*240/tracks[n].bpm;
   const mix=gain(music,0),node=ac.createMediaElementSource(audio);
-  node.connect(mix);
-  const old=playback;playback={audio,mix,node,blob};
-  if(old){old.mix.gain.setTargetAtTime(0,ac.currentTime,.14);setTimeout(()=>releasePlayer(old),860)}
-  base=ac.currentTime;
-  mix.gain.setTargetAtTime(n===10?1.52:n>10?1.02:.96,base,.12);
-  audio.onended=()=>{if(token===version)play(radioLock?n:mode==='menu'||run.won?0:(n+1)%tracks.length,true)};
+  node.connect(mix);playback={audio,mix,node,blob};
+  audio.onplaying=()=>{
+   if(token!==version||audible===playback)return;
+   const old=audible,t=ac.currentTime;
+   audible=playback;base=t-audio.currentTime;
+   if(old){
+    const g=old.mix.gain;
+    if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);
+    else{const current=g.value;g.cancelScheduledValues(t);g.setValueAtTime(current,t)}
+    g.linearRampToValueAtTime(0,t+fade);
+    setTimeout(()=>releasePlayer(old),(fade+.2)*1000)
+   }
+   mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(trims[n],t+(old?fade*.77:.25))
+  };
+  audio.onended=()=>{if(token===version)play(nextMix(),true)};
+  audio.onerror=()=>{
+   if(token!==version||playback===audible)return;
+   const failed=playback;
+   playback=audible;id=audible?.id??0;
+   releasePlayer(failed)
+  };
+  playback.id=n;
   audio.play().catch(()=>{if(token===version)audio.addEventListener('canplay',()=>audio.play().catch(()=>{}),{once:true})})
  }
  function env(bus,t,len,amp,a=.002,send=0,hold=0){
@@ -355,6 +417,137 @@ const deck=(()=>{
  }
  return {init,play,fx,volume,spectrum,ambience,dim:v=>{dimmer=v;volume()},get audio(){return playback?.audio},get id(){return id},get active(){return ac&&ac.state==='running'&&!data.mute&&data.volume},get beat(){return ac?(ac.currentTime-base)*tracks[id].bpm/60:T*1.67}}
 })();
+
+// City Mix. Keep one cue across doors, cars and district boundaries during
+// pursuit. Only an actual change of scene or intensity should change the music.
+const lowHeat=[sperrkreis,fluchtweg,sperrkreis,trackIndex('KALTBLUT'),fluchtweg];
+const highHeat=[fluchtweg,sperrkreis,trackIndex('SENDESCHLUSS'),fluchtweg,trackIndex('BETONHERZ'),sperrkreis];
+const lateDrive=[fernlicht,nachtfunk,sperrkreis,1,fluchtweg,trackIndex('RÜCKLICHT'),7,trackIndex('MORGENGRAU')];
+const afterHours=[fernlicht,9,0,3,nachtfunk,trackIndex('VIOLETT'),fernlicht,6,0];
+const recovery=[fernlicht,9,fernlicht,0,3];
+const mixState={};
+function resetMix(scene='rail',track=0){
+ const radio=run.radio??={cursor:{},cueCount:{}};
+ Object.assign(mixState,radio,{scene,track,prior:0,chase:null,quiet:0,age:0,urgent:false,driving:false,walking:0,lastDistrict:null})
+}
+resetMix();
+function rotateMix(group,list,avoid=deck.id){
+ const turns=mixState.cursor;
+ let pos=turns[group]||0;
+ const next=()=>list[pos++%list.length];
+ let n=next();
+ if(n===avoid&&list.length>1)n=next();
+ turns[group]=pos;
+ return n
+}
+function chooseChase(urgent){
+ const s=mixState;
+ s.urgent=urgent;s.age=0;
+ s.chase=urgent?rotateMix('high',highHeat):rotateMix('low',lowHeat);
+ return s.chase
+}
+// The radio always plays the whole record. For a chase, start on a beat
+// after the intro and use a different section the next time it comes up.
+function chaseBar(n){
+ const cues=n===sperrkreis?[16,48,88,24,96]:n===fluchtweg?[16,64,80,32,8]:[8,16,24];
+ const count=mixState.cueCount[n]||0;
+ mixState.cueCount[n]=count+1;
+ return cues[count%cues.length]
+}
+function selectMix(scene,n,bar=0,seconds=1.35){
+ mixState.scene=scene;mixState.track=n;
+ if(!radioLock)deck.play(n,false,bar,seconds)
+}
+function cityMixTrack(){
+ if(!hero||rail)return 0;
+ if(av)return airTrack();
+ const z=tileAt(hero);
+ if(z.i===8&&!run.won)return sperrkreis;
+ if(mixState.chase!==null)return mixState.chase;
+ if(heat)return heat>=3?fluchtweg:sperrkreis;
+ if(floorNow?.hideout)return nachtfunk;
+ if(z.i>=9)return z.song;
+ if(activeSite&&!free(z)&&z.i<8)return z.i+1;
+ return mixState.track
+}
+function mixStep(dt,z=tileAt(hero)){
+ const s=mixState,old=s.scene;
+ const changed=s.lastDistrict!==null&&s.lastDistrict!==z.i;
+ s.lastDistrict=z.i;
+ s.walking=old==='walk'?s.walking+dt:0;
+ if(z.i===8&&!run.won){
+  if(old!=='axiom'){
+   s.prior=radioLock||s.chase!==null||deck.id===sperrkreis||deck.id>=skyTracks?0:deck.id;
+   s.chase=null;
+   selectMix('axiom',sperrkreis,heat?chaseBar(sperrkreis):0)
+  }
+  return
+ }
+ if(heat||s.chase!==null){
+  // Let a short encounter play out and leave a six-second grace period
+  // for a pursuit to resume. Never switch down through every heat level.
+  s.quiet=heat?0:s.quiet+dt;s.age+=dt;
+  if(s.chase===null||heat>=3&&!s.urgent&&s.age>=12){
+   const n=chooseChase(heat>=3);
+   selectMix('chase',n,radioLock?0:chaseBar(n),.63)
+  }
+  if(heat||s.quiet<6||s.age<21)return;
+  s.chase=null;
+  if(z.i<9&&!activeSite&&!floorNow?.hideout){
+   s.driving=!!car;
+   selectMix(car?'drive':'walk',rotateMix('recovery',recovery),0,3.2);
+   return
+  }
+ }
+ if(floorNow?.hideout){
+  if(old!=='hollow')selectMix('hollow',nachtfunk);
+  return
+ }
+ if(z.i>=9){
+  const scene='region'+z.i;
+  if(old!==scene)selectMix(scene,z.song);
+  return
+ }
+ if(activeSite&&z.i<8&&!free(z)){
+  const scene='site'+z.i;
+  if(old!==scene)selectMix(scene,z.i+1,0,.92);
+  return
+ }
+ if(old==='axiom'&&!car){selectMix('walk',s.prior);return}
+ if(car){
+  s.driving=true;
+  if(old!=='drive')selectMix('drive',rotateMix('drive',lateDrive));
+  return
+ }
+ // Leave a record running when stepping out to make a delivery. Re-entering
+ // the car a moment later shouldn't keep jumping to the next track.
+ if(old==='drive'){
+  if(s.driving){s.driving=false;s.onFoot=0}
+  s.onFoot=(s.onFoot||0)+dt;
+  if(s.onFoot>=12)s.scene='walk';
+  return
+ }
+ if(old==='rail'){s.scene='walk';s.track=radioLock?0:deck.id;return}
+ // A border can cue a fresh record on a long walk. Stepping back across
+ // it immediately should let the song breathe.
+ if(old!=='walk'||changed&&s.walking>=40){
+  s.walking=0;
+  selectMix('walk',rotateMix('streets',afterHours),0,2.1)
+ }
+}
+function nextMix(){
+ if(radioLock)return deck.id;
+ if(mode==='menu'||mode==='arrival'||mode==='victory'||!hero)return 0;
+ const s=mixState;
+ if(av)return airTrack();
+ if(rail)return rotateMix('rail',afterHours);
+ if(s.scene==='axiom')return sperrkreis;
+ if(s.chase!==null)return s.track=chooseChase(heat>=3);
+ s.walking=0;
+ const action=s.scene.startsWith('site');
+ const n=action?rotateMix('venue',highHeat):car?rotateMix('drive',lateDrive):rotateMix('streets',afterHours);
+ return s.track=n
+}
 
 // Rooms are painted back to front. Props share their footprints with collision.
 const maps=[
@@ -1757,7 +1950,7 @@ function onboard(){
  return service(rail.i,t)
 }
 function spawn(aboard){
- av=null;
+ resetMix();av=null;
  restoreStreet();doorMove=null;
  const i=run.station;
  hero={x:0,y:0,a:-Math.PI/2,walk:0,gait:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:run.cell?.loadout||1,ammo:gear[run.cell?.loadout||1].max};
@@ -1768,7 +1961,7 @@ function spawn(aboard){
  if(aboard){
   lineTime=stopIndex(i)*interval-.78;
   rail={i,aboard:true,due:stopIndex(i)*interval};hero.y=243;ride=onboard();deck.fx('trainIn')
- }else{rail=null;toStreet(i)}
+ }else{rail=null;toStreet(i);if(!radioLock)deck.play(0)}
 }
 function start(){
  completions.length=0;
@@ -1786,7 +1979,7 @@ function enterStation(s){
  clearDestination(s);saveStop(s.i);rail={aboard:false,i:s.i};ride=timetable(s.i);
  Object.assign(hero,{x:0,y:79,a:Math.PI/2,rush:0,fire:0,swing:0});
  transition=.24;heat=noticeTime=0;fx=[];shots=[];trails=[];floaters=[];
- clearInput();deck.fx('swap');if(!radioLock)deck.play(0)
+ clearInput();deck.fx('swap');resetMix();if(!radioLock)deck.play(0)
 }
 function toStreet(i){
  if(rail){shots=[];fx=[];hero.rush=hero.fire=hero.swing=0}
@@ -2501,29 +2694,6 @@ const rumors=["Wrong train? Just stay on. The U1 goes all the way around.","They
 const coats=['#22bfb9','#658ef5','#fe8f58','#e472e9','#acdb6c','#81b6e4','#bf8cff','#ff7e99'];
 const handles=['RIO','VIKA','CY','KOU','RUE','DAX','ELI','SIA','SOREN','IX','LIN','ASH','ORI','KAI','TEO','PAX'];
 let talk=null,banner='',bannerTime=0,lastZone=-1,notice='',noticeTime=0;
-let beforeAxiom=0;
-function cityMixTrack(){
- if(av)return av.song>=0?av.song:28;
- if(rail||!hero)return 0;
- const z=tileAt(hero);
- if(z.i>=9)return z.song;
- if(z.i===8)return run.won?0:sperrkreis;
- return car||activeSite?z.i+1:0
-}
-// Let the intro build on the approach. Crossing the Ministry gate or switching
-// cars should not restart it. A manually selected track always takes priority.
-function districtMusic(z){
- if(z.i>=9||lastZone>=9){
-  if(!radioLock)deck.play(cityMixTrack());
-  return
- }
- if(z.i===8){
-  beforeAxiom=radioLock||deck.id===sperrkreis?0:deck.id;
-  if(!radioLock&&!run.won)deck.play(sperrkreis)
- }else if(lastZone===8&&!radioLock&&deck.id===sperrkreis){
-  deck.play(car?z.i+1:beforeAxiom)
- }
-}
 function notify(s,t=3){notice=s;noticeTime=t}
 function announce(s,t=2.6){banner=s;bannerTime=t}
 function populate(z,g){
@@ -2599,11 +2769,11 @@ function transmit(z){
  if(!ready(z))return notify('WARDENS STILL HOLD '+z.m.title);
  if(z.i===8){
   if(run.open!==255)return notify('LINK ALL EIGHT DISTRICTS FIRST');
-  run.won=true;pin=lastPin=focus=null;gps=[];radioLock=false;deck.play(0);mode='victory';choice=0;clearInput()
+  run.won=true;pin=lastPin=focus=null;gps=[];radioLock=false;resetMix('walk');deck.play(0);mode='victory';choice=0;clearInput()
  }else{
   run.open|=1<<z.i;run.credits+=100;hero.hp=hero.maxHp;saveStop(z.i);
   finishJob(z.name+' IS FREE',100,'DISTRICT LIBERATED');
-  if(!radioLock)deck.play(run.open===255?0:9);
+  resetMix('walk',run.open===255?0:9);if(!radioLock)deck.play(mixState.track);
   if(run.open===255){notify('THE MINISTRY IS EXPOSED   /   REACH AXIOM',6)}
  }
  for(const e of enemies)if(e.patrol&&(e.area===z||run.won))e.hp=0;
@@ -2635,7 +2805,7 @@ function hurt(a,type){
 }
 function enterCar(v){
  car=v;v.hull??=6;v.speed=0;Object.assign(hero,{x:v.x,y:v.y,rush:0});
- deck.fx('swap');if(!radioLock)deck.play(cityMixTrack());notify('WASD DRIVE   /   SPACE BRAKE   /   E EXIT')
+ deck.fx('swap');mixStep(0);notify('WASD DRIVE   /   SPACE BRAKE   /   E EXIT')
 }
 function actions(){
  if(av)return avAct();
@@ -2656,7 +2826,7 @@ function actions(){
   if(near(p,z.contact,41)&&clearLine(p,z.contact))return residentAction(z.contact);
   if(abs(p.x-z.stop.x)<59&&p.y-z.stop.y>=-51&&p.y-z.stop.y<=20)return use('U1  /  PLATFORM',()=>enterStation(z.stop));
   if(!(run.tapes&1<<z.i)&&near(p,z.tape,37))return use('RECOVER TAPE',()=>{
-   run.tapes|=1<<z.i;run.credits+=40;deck.play(z.i+1);stepDone(tracks[z.i+1].name,40,'TAPE RECOVERED');save();clearDestination(z.tape)
+   run.tapes|=1<<z.i;run.credits+=40;if(!radioLock)deck.play(z.i+1);stepDone(tracks[z.i+1].name,40,'TAPE RECOVERED');save();clearDestination(z.tape)
   })
  }
  if(!floorNow){const errand=storyAction();if(errand)return errand}
@@ -2748,7 +2918,6 @@ function update(dt){
  if(mode!=='play'||doorMove)return;
  const z=tileAt(hero),site=place(hero);
  if(z.i!==lastZone){
-  districtMusic(z);
   lastZone=z.i;if(z.stop&&(z.i<9||near(hero,z.stop,630)))saveStop(z.stop.i);
   if(!z.stop||dist(hero,z.stop)>130)announce(z.name,1.8);
   guidance=0
@@ -2761,7 +2930,6 @@ function update(dt){
    if(notice.startsWith('TRACKING'))noticeTime=0;
    announce(z.m.title,1.7);
    if(z.i===8)notify(run.open!==255?'MINISTRY LOCK   /   FREE ALL EIGHT SIGNALS':'END THE DIRECTORATE   /   FIND VOSS',4);
-   if(!radioLock&&!free(z))deck.play(cityMixTrack());
    hero.inv=max(.8,hero.inv)
   }
  }
@@ -2783,6 +2951,7 @@ function update(dt){
  }
  shots=shots.filter(b=>b.t>0);
  if(pools.length>130)pools.splice(0,20);
+ if(mode==='play'&&!rail&&!av)mixStep(dt,z);
 
 }
 
@@ -3720,7 +3889,7 @@ function localFixture(){
    const heal=comforts.has(text),play=r.theme==='games',music=['sound','records','dance'].includes(r.theme);
    const options=heal?[['TAKE A MOMENT   +1 HP',()=>{hero.hp=min(hero.maxHp,hero.hp+1);deck.fx('ok');notify('A MINUTE OF PEACE')}]]:
     play?[[run.arcade?.includes(r.key)?'PLAY AGAIN':'TRY FOR A TOKEN',()=>{const win=!run.arcade?.includes(r.key);if(win){(run.arcade??=[]).push(r.key);run.credits+=2;stepDone(r.name,2,'NEW HIGH SCORE')}else{deck.fx('ok');notify('SCORE SAVED')}}]]:
-    music?[['PLAY LOCAL MIX',()=>{deck.play(1+r.seed%21);notify('ON AIR   /   '+r.name)}]]:[];
+    music?[['PLAY LOCAL MIX',()=>{radioLock=false;deck.play(1+r.seed%(skyTracks-1));notify('ON AIR   /   '+r.name)}]]:[];
    avTalk({name:r.name,look:r.seed%8},desc+(r.story===desc?'':' '+r.story),options)
   }}
  }
@@ -5276,7 +5445,6 @@ function hud(){
 const menuList=()=>[run.played?'CONTINUE':'ENTER CITY','PIRATE RADIO','FIELD GUIDE','SETTINGS',...(run.played?['NEW GAME']:[])];
 const pauseList=['RESUME','CITY MAP','PIRATE RADIO','FIELD GUIDE','SETTINGS','SAVE AND QUIT'];
 const prefs=['volume','sfx','blood','shake','armor','rain','voices','captions','privateRooms'];
-const radioGroups=[['NACHTSCHICHT',0,10],['NIGHT EDITION',10,19],['BLACKOUT',19,28],['NIGHT AIR',28,31]];
 let radioGroup=0,previous='menu',mapType=0;
 function textLines(str,x,y,limit,s,col,lineH){
  let row='';
@@ -5528,7 +5696,9 @@ function portrait(p,x,y){
 // Arrival is drawn into the same low-resolution canvas as the playable street.
 // Cache the skyline, then move the layers, cables and passing lights independently.
 let arrival=0,panorama=null;
-const arrivalLength=19.8;
+const addressStart=11.39,signalStart=16.42,signalEnd=20.04,arrivalLength=20.79;
+// Mouth opening sampled every 50 ms from the spoken address.
+const addressMouth='0224444301332222112122111233222221210000132221211100000';
 function arrive(){
  clearInput();arrival=0;mode='arrival';deck.dim(false);deck.play(0);deck.fx('trainOut')
 }
@@ -5682,11 +5852,11 @@ function arrivalFrame(dt){
  const ease=n=>{n=clamp(n,0,1);return n*n*(3-2*n)};
  c=scene.getContext('2d');c.imageSmoothingEnabled=false;
  if(!panorama||panorama[0].width!==vw+250)panorama=backdrop();
- if(t<10||t>=19.15){
+ if(t<10||t>=signalEnd){
   nightTrain(t,mid,R,ease)
  }else{
   cityBroadcast(t);
-  c.save();c.globalAlpha=1-ease((t-10)*5)+ease((t-18.77)/.38);
+  c.save();c.globalAlpha=1-ease((t-10)*5)+ease((t-signalEnd+.38)/.38);
   rect(0,0,vw,288,'#030418');c.restore()
  }
  c=ctx;c.imageSmoothingEnabled=false;c.drawImage(scene,0,0,W,H);
@@ -5703,14 +5873,13 @@ function arrivalFrame(dt){
  label('THE CITY THAT NEVER SLEEPS',W/2,267,2.14,white,'center',.22,2.9);c.restore();
  scans();
  rect(0,0,W,74,'#02020c');rect(0,H-74,W,74,'#02020c');
- const interruption=t>=10&&t<19.15,station=t<16?'STATE BROADCAST':'UNLICENSED SIGNAL';
+ const interruption=t>=10&&t<signalEnd,station=t<16?'STATE BROADCAST':'UNLICENSED SIGNAL';
  rect(38,30,6,13,pink);label(interruption?station:'U1    /    NIGHT SERVICE',61,30,1.77,interruption&&t<16?'#ff6480':aqua);
  label('2089    /    03.17',W-38,30,1.77,lilac,'right');
  const sub=t<3.25?'THE DIRECTORATE HAS DECLARED A CURFEW.':
   t<7?'ONLY THE NIGHT LINE IS STILL RUNNING.':
-  t<10||t>=19.15?'NEXT STOP   /   '+(run.station===8?'VEX':maps[run.station].name):
-  t<13.2?'AT MIDNIGHT YOU HEARD A LIST OF NAMES.':
-  t<16?'NO ONE IS MISSING IN VEYRA.':'THEN WHERE IS MY SISTER?';
+  t<10||t>=signalEnd?'NEXT STOP   /   '+(run.station===8?'VEX':maps[run.station].name):
+  t<16?(voiceBank.welcome?.[1]||'Welcome to the city of freedom.'):(voiceBank.signal?.[1]||'89.9 is still transmitting.');
  label(sub,38,H-45,min(1.88,(W-260)/(7*sub.length)),t<7||interruption&&t<16?white:aqua);
  label(touchMode?'TAP TO SKIP':'ENTER  /  SKIP',W-38,H-45,1.64,lilac,'right');
  rect(0,H-2,W*t/arrivalLength,2,pink);
@@ -5751,8 +5920,7 @@ function directorPortrait(t){
  poly([6,19,14,25,2,36],red);
  poly([9,27,30,29,27,32,5,32],hot);
  poly([7,40,27,40,21,44,9,44],wine);
- const speaking=(t>.28&&t<2.74)||(t>3.32&&t<5.24);
- const mouth=speaking?round(1.7+1.6*sin(t*24)*sin(t*12)):0;
+ const mouth=Number(addressMouth[floor((t+10-addressStart)*20)]||0);
  poly([4,33,13,31,30,32,27,34+mouth,9,34+mouth],black);
  if(mouth>1)rect(11,33,14,1,chalk);
  rect(15,38,10,1,chalk);
@@ -6479,10 +6647,15 @@ function avRegion(){
  if(av?.zone==='upper'||av.zone==='tower'||av.zone==='foot'&&abs(hero.x-AX)<390&&abs(hero.y-AY)<157)return 'terminal';
  return av.p?.z>8?'sky':'apron'
 }
+function airTrack(){
+ const p=av?.p;
+ const fast=p&&(p.hp<48||p.power>.88&&av.zone==='pilot'&&!p.auto&&(!p.scheduled||p.z<126));
+ return skyTracks+(fast?2:p?.z>8?1:0)
+}
 function avSong(){
- if(!av||radioLock)return;
- const song=av.p&&(av.p.hp<48||av.p.power>.88&&av.zone==='pilot'&&!av.p.auto&&(!av.p.scheduled||av.p.z<126))?30:av.p?.z>8?29:28;
- if(av.song!==song){av.song=song;deck.play(song)}
+ if(!av)return;
+ const song=airTrack();
+ if(av.song!==song){av.song=song;if(!radioLock)deck.play(song)}
 }
 function avEnter(zone,x,y){
  restoreStreet();clearInput();rail=ride=car=activeSite=doorMove=null;
@@ -6497,7 +6670,7 @@ function startAirport(){
 function avExit(x,y){
  av=null;clearInput();mode='play';transition=.22;
  Object.assign(hero,safeLanding({x,y}),{a:Math.PI,inv:2,cd:0});lastZone=-1;
- if(!radioLock)deck.play(cityMixTrack());moveCamera(1);updateGPS();save()
+ resetMix('air');mixStep(0);moveCamera(1);updateGPS();save()
 }
 function avTalk(n,msg,opts=[]){
  mode='talk';choice=0;talk={p:n,msg,options:[...opts,['LEAVE',()=>{}]]};clearInput();deck.dim(true)
@@ -6788,11 +6961,11 @@ const suburbs=[
  [2490,-2100,'NORTH RIDGE',5,3],[-1950,900,'THE FOUNDRY',5,3]
 ];
 const regions=[
- ['VEX','VEX AIRPORT',AX,AY,aqua,28,'NIGHT AIR  /  U1'],
- ['LUM','LUMEN',7200,5150,'#ffb245',12,'GOLD COAST'],
- ['FRS','FROST',1020,-2300,'#9dddff',19,'POLAR RELAY'],
- ['WHF','WEST HARBOUR',-1210,1980,'#ff7651',16,'FREEPORT'],
- ['A9','RING ROAD',5250,1980,'#67f6df',0,'VEYRA OUTER BELT']
+ ['VEX','VEX AIRPORT',AX,AY,aqua,skyTracks,'NIGHT AIR  /  U1'],
+ ['LUM','LUMEN',7200,5150,'#ffb245',fernlicht,'GOLD COAST'],
+ ['FRS','FROST',1020,-2300,'#9dddff',trackIndex('VIOLETT'),'POLAR RELAY'],
+ ['WHF','WEST HARBOUR',-1210,1980,'#ff7651',trackIndex('RÜCKLICHT'),'FREEPORT'],
+ ['A9','RING ROAD',5250,1980,'#67f6df',nachtfunk,'VEYRA OUTER BELT']
 ].map(([code,name,x,y,color,song,subtitle],i)=>({code,name,x,y,color,song,subtitle,i:i+9,site:{x,y,w:0,h:0},guards:[],structures:[],gate:{x,y},m:{title:name}}));
 const mapZone=i=>i<9?zones[i]:regions[i-9];
 function regionAt(p){
@@ -8554,7 +8727,7 @@ function airChart(){
 
 // Only overheard voices, reactions, broadcasts and cinematics have recordings. Web builds load short clips on demand; the standalone
 // edition decodes the same bytes from its own script. No mic, network API or accounts.
-const voiceBank={"curfew":["u1","The Directorate has declared a curfew.","voice/curfew.mp3"],"night":["u1","Only the night line is still running.","voice/night.mp3"],"names":["voss","At midnight, you heard a list of names.","voice/names.mp3"],"missing":["voss","No one is missing in Veyra.","voice/missing.mp3"],"sister":["nix","Then where is my sister?","voice/sister.mp3"],"next0":["u1","Next stop, Cinder.","voice/next0.mp3"],"next1":["u1","Next stop, Switchyard.","voice/next1.mp3"],"next2":["u1","Next stop, Prism.","voice/next2.mp3"],"next3":["u1","Next stop, Zenith.","voice/next3.mp3"],"next4":["u1","Next stop, Petal Row.","voice/next4.mp3"],"next5":["u1","Next stop, Undertow.","voice/next5.mp3"],"next6":["u1","Next stop, Crucible.","voice/next6.mp3"],"next7":["u1","Next stop, Halo.","voice/next7.mp3"],"here0":["u1","This is Cinder.","voice/here0.mp3"],"here1":["u1","This is Switchyard.","voice/here1.mp3"],"here2":["u1","This is Prism.","voice/here2.mp3"],"here3":["u1","This is Zenith.","voice/here3.mp3"],"here4":["u1","This is Petal Row.","voice/here4.mp3"],"here5":["u1","This is Undertow.","voice/here5.mp3"],"here6":["u1","This is Crucible.","voice/here6.mp3"],"here7":["u1","This is Halo.","voice/here7.mp3"],"decree0":["voss","The curfew is for your protection. Please return to your homes.","voice/decree0.mp3"],"decree1":["voss","Night shift employees must remain at their assigned stations.","voice/decree1.mp3"],"decree2":["voss","There has been no interruption to normal service.","voice/decree2.mp3"],"decree3":["voss","A quiet city is a safe city. Thank you for your cooperation.","voice/decree3.mp3"],"decree4":["voss","Ration cards are personal. You cannot lend one to a neighbor.","voice/decree4.mp3"],"decree5":["voss","The canal is closed until further notice.","voice/decree5.mp3"],"decree6":["voss","Assembly permits are no longer being issued.","voice/decree6.mp3"],"decree7":["voss","Please look up at your nearest public screen.","voice/decree7.mp3"],"decree8":["voss","This is Director Voss. You are entering a restricted district.","voice/decree8.mp3"],"relay0":["nix","Cinder, can you hear me? That was my sister on the tape.","voice/relay0.mp3"],"relay1":["nix","Switchyard, I have the shift records. Let’s start with the first name.","voice/relay1.mp3"],"relay2":["nix","Prism. Turn the speakers around. Let the whole street hear it.","voice/relay2.mp3"],"relay3":["nix","Zenith. Listen. No curfew tone.","voice/relay3.mp3"],"relay4":["nix","Petal Row, the food accounts are back. Check yours.","voice/relay4.mp3"],"relay5":["nix","Undertow. We have the film. Meet me by the canal.","voice/relay5.mp3"],"relay6":["nix","Crucible, you’re on the air. Let the night shift vote.","voice/relay6.mp3"],"relay7":["nix","Halo. Those are their faces. Take a good look.","voice/relay7.mp3"],"relay8":["nix","My name is Nix. My sister read these names at midnight. I’ll finish the list.","voice/relay8.mp3"],"story0":["nix","Someone in a yellow jacket just gave us our city back.","voice/story0.mp3"],"story1":["nix","I’m still here. If you’re out there, leave a light on.","voice/story1.mp3"],"story2":["nix","To whoever keeps fixing the antenna, thank you.","voice/story2.mp3"],"story3":["nix","They told us nobody was missing. Then we found the shift log.","voice/story3.mp3"],"story4":["nix","You’re listening to eighty-nine point nine. Keep your volume low.","voice/story4.mp3"],"story5":["nix","If you’re coming off a double shift, this next one’s yours.","voice/story5.mp3"],"story6":["nix","Half the city’s awake. How about we play them something?","voice/story6.mp3"],"story7":["nix","We’ve been getting calls from the trains all night.","voice/story7.mp3"],"rail0":["u1","Please stand clear of the closing doors.","voice/rail0.mp3"],"rail1":["u1","Mind the gap between the train and the platform.","voice/rail1.mp3"],"rail2":["u1","The night line is running a clockwise service.","voice/rail2.mp3"],"rail3":["u1","Please take all your belongings with you.","voice/rail3.mp3"],"rail4":["u1","Change here for the street level exits.","voice/rail4.mp3"],"rail5":["u1","Do not leave luggage unattended.","voice/rail5.mp3"],"rail6":["u1","Thank you for travelling on the night line.","voice/rail6.mp3"],"rail7":["u1","The next train is approaching. Stand behind the yellow line.","voice/rail7.mp3"],"hollow0":["rook","There’s a blank page in the log. It’s the same time every night.","voice/hollow0.mp3"],"hollow1":["vale","I got a signal. Hang on... try it now.","voice/hollow1.mp3"],"hollow2":["sena","Rue won’t come down here. I don’t blame her.","voice/hollow2.mp3"],"hollow3":["patch","Bring that box a little closer, would you?","voice/hollow3.mp3"],"hollow4":["rook","All these names. Somebody’s got to tell their families.","voice/hollow4.mp3"],"hollow5":["vale","I can hear a train on her recording. Listen.","voice/hollow5.mp3"],"hollow6":["sena","If somebody knocks, let me answer.","voice/hollow6.mp3"],"hollow7":["patch","There’s coffee by the door. It’s been there a while.","voice/hollow7.mp3"],"street0_0":["lin","That sign used to say open all night.","voice/street0_0.mp3"],"street0_1":["dax","The bar still smells like smoke.","voice/street0_1.mp3"],"street0_2":["ika","Is that her voice on the radio?","voice/street0_2.mp3"],"street0_3":["ash","My coat’s still inside.","voice/street0_3.mp3"],"street0_4":["ori","You go ahead. I’ll wait for the next one.","voice/street0_4.mp3"],"street0_5":["mara","There’s a light on above Redline.","voice/street0_5.mp3"],"street0_6":["grey","I lost a whole week’s tips in there.","voice/street0_6.mp3"],"street0_7":["lou","Did you hear the piano last night?","voice/street0_7.mp3"],"street1_0":["lin","The freight lift stopped again.","voice/street1_0.mp3"],"street1_1":["dax","My dad’s name was on the night shift.","voice/street1_1.mp3"],"street1_2":["ika","Tell them I clocked in at six.","voice/street1_2.mp3"],"street1_3":["ash","I used to sleep through the trains.","voice/street1_3.mp3"],"street1_4":["ori","There’s nobody at the window.","voice/street1_4.mp3"],"street1_5":["mara","Your hands are shaking.","voice/street1_5.mp3"],"street1_6":["grey","We’re short three people again.","voice/street1_6.mp3"],"street1_7":["lou","That’s the last load till morning.","voice/street1_7.mp3"],"street2_0":["lin","I can feel the bass from my apartment.","voice/street2_0.mp3"],"street2_1":["dax","We met in that queue. Remember?","voice/street2_1.mp3"],"street2_2":["ika","They played the same song twice.","voice/street2_2.mp3"],"street2_3":["ash","I liked the old lights better.","voice/street2_3.mp3"],"street2_4":["ori","The stamp won’t come off my wrist.","voice/street2_4.mp3"],"street2_5":["mara","Do you know who’s playing tonight?","voice/street2_5.mp3"],"street2_6":["grey","I think my ears are still ringing.","voice/street2_6.mp3"],"street2_7":["lou","That used to be a record shop.","voice/street2_7.mp3"],"street3_0":["lin","You can see the tower from my bed.","voice/street3_0.mp3"],"street3_1":["dax","Can you turn that down a little?","voice/street3_1.mp3"],"street3_2":["ika","Every window’s got the same blue light.","voice/street3_2.mp3"],"street3_3":["ash","Six flights. The lift’s out.","voice/street3_3.mp3"],"street3_4":["ori","I heard someone singing up there.","voice/street3_4.mp3"],"street3_5":["mara","I left my key in the office.","voice/street3_5.mp3"],"street3_6":["grey","He never takes the stairs.","voice/street3_6.mp3"],"street3_7":["lou","How high does it go?","voice/street3_7.mp3"],"street4_0":["lin","We saved you a bowl.","voice/street4_0.mp3"],"street4_1":["dax","She knew my order before I asked.","voice/street4_1.mp3"],"street4_2":["ika","Nothing fresh since Tuesday.","voice/street4_2.mp3"],"street4_3":["ash","Keep the change. I mean it.","voice/street4_3.mp3"],"street4_4":["ori","Bread’s cheaper after midnight.","voice/street4_4.mp3"],"street4_5":["mara","I could smell it from the station.","voice/street4_5.mp3"],"street4_6":["grey","Two, please. One for my daughter.","voice/street4_6.mp3"],"street4_7":["lou","He used to sell flowers here.","voice/street4_7.mp3"],"street5_0":["lin","I saw my reflection in the canal.","voice/street5_0.mp3"],"street5_1":["dax","The water’s higher than yesterday.","voice/street5_1.mp3"],"street5_2":["ika","Nobody goes under that bridge anymore.","voice/street5_2.mp3"],"street5_3":["ash","The projector’s out of focus.","voice/street5_3.mp3"],"street5_4":["ori","She left the camera running.","voice/street5_4.mp3"],"street5_5":["mara","It’s quieter by the water.","voice/street5_5.mp3"],"street5_6":["grey","That was my building in the film.","voice/street5_6.mp3"],"street5_7":["lou","Don’t lean on the rail.","voice/street5_7.mp3"],"street6_0":["lin","You still got your union card?","voice/street6_0.mp3"],"street6_1":["dax","My mum laid that floor.","voice/street6_1.mp3"],"street6_2":["ika","We used to have Sundays off.","voice/street6_2.mp3"],"street6_3":["ash","I can’t feel my fingers.","voice/street6_3.mp3"],"street6_4":["ori","The meeting ran till four.","voice/street6_4.mp3"],"street6_5":["mara","There’s room for one more in the hall.","voice/street6_5.mp3"],"street6_6":["grey","I kept the first ballot.","voice/street6_6.mp3"],"street6_7":["lou","There’s a band coming in on Friday.","voice/street6_7.mp3"],"street7_0":["lin","It’s bright enough to read out here.","voice/street7_0.mp3"],"street7_1":["dax","Where did the old posters go?","voice/street7_1.mp3"],"street7_2":["ika","Can you see me from there?","voice/street7_2.mp3"],"street7_3":["ash","I miss the fountain.","voice/street7_3.mp3"],"street7_4":["ori","They changed the picture again.","voice/street7_4.mp3"],"street7_5":["mara","We waited right here for hours.","voice/street7_5.mp3"],"street7_6":["grey","She was wearing my scarf.","voice/street7_6.mp3"],"street7_7":["lou","Another screen. That makes six.","voice/street7_7.mp3"],"street8_0":["lin","I don’t like this part of town.","voice/street8_0.mp3"],"street8_1":["dax","Is that the Ministry?","voice/street8_1.mp3"],"street8_2":["ika","We shouldn’t stay here.","voice/street8_2.mp3"],"street8_3":["ash","The windows never open.","voice/street8_3.mp3"],"street8_4":["ori","That car’s been there all night.","voice/street8_4.mp3"],"street8_5":["mara","There used to be a station here.","voice/street8_5.mp3"],"street8_6":["grey","Don’t look at the screens.","voice/street8_6.mp3"],"street8_7":["lou","I promised I’d call when I got home.","voice/street8_7.mp3"],"train0":["lin","I missed my stop again.","voice/train0.mp3"],"train1":["dax","Is this seat taken?","voice/train1.mp3"],"train2":["ika","You can sleep. I’ll wake you up.","voice/train2.mp3"],"train3":["ash","He hasn’t come home since Tuesday.","voice/train3.mp3"],"train4":["ori","Keep your voice down.","voice/train4.mp3"],"train5":["mara","I miss when this city had a morning.","voice/train5.mp3"],"train6":["grey","I’m nearly home. No, I’m fine.","voice/train6.mp3"],"train7":["lou","Did we just pass the same building?","voice/train7.mp3"],"train8":["lin","There’s a seat down the other end.","voice/train8.mp3"],"train9":["dax","My ticket’s in here somewhere.","voice/train9.mp3"],"train10":["ika","My phone’s about to die.","voice/train10.mp3"],"train11":["ash","The doors stick on this one.","voice/train11.mp3"],"train12":["ori","I can still hear the music.","voice/train12.mp3"],"train13":["mara","I thought you were on the early shift.","voice/train13.mp3"],"train14":["grey","One more stop.","voice/train14.mp3"],"train15":["lou","Does this train ever go out of service?","voice/train15.mp3"],"room0":["lin","I heard somebody on the stairs.","voice/room0.mp3"],"room1":["dax","That’s the third time this week.","voice/room1.mp3"],"room2":["ika","Leave the door open, please.","voice/room2.mp3"],"room3":["ash","Would you mind taking your shoes off?","voice/room3.mp3"],"room4":["ori","I’m just here till the rain stops.","voice/room4.mp3"],"room5":["mara","That pipe’s leaking again.","voice/room5.mp3"],"room6":["grey","Somebody left their keys here.","voice/room6.mp3"],"room7":["lou","I’m waiting for a friend.","voice/room7.mp3"],"clear0":["lin","That’s my neighbor on the radio.","voice/clear0.mp3"],"clear1":["dax","I walked home on my own last night.","voice/clear1.mp3"],"clear2":["ika","Do you remember how to dance?","voice/clear2.mp3"],"clear3":["ash","We can open early tomorrow.","voice/clear3.mp3"],"clear4":["ori","Can we put the chairs outside?","voice/clear4.mp3"],"clear5":["mara","I left the curtains open all day.","voice/clear5.mp3"],"clear6":["grey","I hadn’t heard that song in years.","voice/clear6.mp3"],"clear7":["lou","Listen. Somebody’s laughing.","voice/clear7.mp3"],"undertone0":["nix","If you want to find us, follow the sound behind Redline.","voice/undertone0.mp3"],"undertone1":["nix","I hear you. Just... keep talking.","voice/undertone1.mp3"],"react0_0":["lin","Run!","voice/react0_0.mp3"],"react0_1":["lin","Look out!","voice/react0_1.mp3"],"react0_2":["lin","Get back!","voice/react0_2.mp3"],"react0_3":["lin","Get down!","voice/react0_3.mp3"],"react0_4":["lin","Back off!","voice/react0_4.mp3"],"react0_5":["lin","Stop!","voice/react0_5.mp3"],"react0_6":["lin","Easy there.","voice/react0_6.mp3"],"react0_7":["lin","All right.","voice/react0_7.mp3"],"react0_8":["lin","We need to talk.","voice/react0_8.mp3"],"react1_0":["dax","Run!","voice/react1_0.mp3"],"react1_1":["dax","Look out!","voice/react1_1.mp3"],"react1_2":["dax","Get back!","voice/react1_2.mp3"],"react1_3":["dax","Get down!","voice/react1_3.mp3"],"react1_4":["dax","Back off!","voice/react1_4.mp3"],"react1_5":["dax","Stop!","voice/react1_5.mp3"],"react1_6":["dax","Easy there.","voice/react1_6.mp3"],"react1_7":["dax","All right.","voice/react1_7.mp3"],"react1_8":["dax","We need to talk.","voice/react1_8.mp3"],"react2_0":["ika","Run!","voice/react2_0.mp3"],"react2_1":["ika","Look out!","voice/react2_1.mp3"],"react2_2":["ika","Get back!","voice/react2_2.mp3"],"react2_3":["ika","Get down!","voice/react2_3.mp3"],"react2_4":["ika","Back off!","voice/react2_4.mp3"],"react2_5":["ika","Stop!","voice/react2_5.mp3"],"react2_6":["ika","Easy there.","voice/react2_6.mp3"],"react2_7":["ika","All right.","voice/react2_7.mp3"],"react2_8":["ika","We need to talk.","voice/react2_8.mp3"],"react3_0":["ash","Run!","voice/react3_0.mp3"],"react3_1":["ash","Look out!","voice/react3_1.mp3"],"react3_2":["ash","Get back!","voice/react3_2.mp3"],"react3_3":["ash","Get down!","voice/react3_3.mp3"],"react3_4":["ash","Back off!","voice/react3_4.mp3"],"react3_5":["ash","Stop!","voice/react3_5.mp3"],"react3_6":["ash","Easy there.","voice/react3_6.mp3"],"react3_7":["ash","All right.","voice/react3_7.mp3"],"react3_8":["ash","We need to talk.","voice/react3_8.mp3"],"react4_0":["ori","Run!","voice/react4_0.mp3"],"react4_1":["ori","Look out!","voice/react4_1.mp3"],"react4_2":["ori","Get back!","voice/react4_2.mp3"],"react4_3":["ori","Get down!","voice/react4_3.mp3"],"react4_4":["ori","Back off!","voice/react4_4.mp3"],"react4_5":["ori","Stop!","voice/react4_5.mp3"],"react4_6":["ori","Easy there.","voice/react4_6.mp3"],"react4_7":["ori","All right.","voice/react4_7.mp3"],"react4_8":["ori","We need to talk.","voice/react4_8.mp3"],"react5_0":["mara","Run!","voice/react5_0.mp3"],"react5_1":["mara","Look out!","voice/react5_1.mp3"],"react5_2":["mara","Get back!","voice/react5_2.mp3"],"react5_3":["mara","Get down!","voice/react5_3.mp3"],"react5_4":["mara","Back off!","voice/react5_4.mp3"],"react5_5":["mara","Stop!","voice/react5_5.mp3"],"react5_6":["mara","Easy there.","voice/react5_6.mp3"],"react5_7":["mara","All right.","voice/react5_7.mp3"],"react5_8":["mara","We need to talk.","voice/react5_8.mp3"],"react6_0":["grey","Run!","voice/react6_0.mp3"],"react6_1":["grey","Look out!","voice/react6_1.mp3"],"react6_2":["grey","Get back!","voice/react6_2.mp3"],"react6_3":["grey","Get down!","voice/react6_3.mp3"],"react6_4":["grey","Back off!","voice/react6_4.mp3"],"react6_5":["grey","Stop!","voice/react6_5.mp3"],"react6_6":["grey","Easy there.","voice/react6_6.mp3"],"react6_7":["grey","All right.","voice/react6_7.mp3"],"react6_8":["grey","We need to talk.","voice/react6_8.mp3"],"react7_0":["lou","Run!","voice/react7_0.mp3"],"react7_1":["lou","Look out!","voice/react7_1.mp3"],"react7_2":["lou","Get back!","voice/react7_2.mp3"],"react7_3":["lou","Get down!","voice/react7_3.mp3"],"react7_4":["lou","Back off!","voice/react7_4.mp3"],"react7_5":["lou","Stop!","voice/react7_5.mp3"],"react7_6":["lou","Easy there.","voice/react7_6.mp3"],"react7_7":["lou","All right.","voice/react7_7.mp3"],"react7_8":["lou","We need to talk.","voice/react7_8.mp3"],"help_nix":["nix","We need to talk.","voice/help_nix.mp3"],"help_sol":["sol","We need to talk.","voice/help_sol.mp3"],"help_uma":["uma","We need to talk.","voice/help_uma.mp3"],"help_miro":["miro","We need to talk.","voice/help_miro.mp3"],"help_eve":["eve","We need to talk.","voice/help_eve.mp3"],"help_fen":["fen","We need to talk.","voice/help_fen.mp3"],"help_kit":["kit","We need to talk.","voice/help_kit.mp3"],"help_yara":["yara","We need to talk.","voice/help_yara.mp3"],"help_rook":["rook","We need to talk.","voice/help_rook.mp3"],"help_vale":["vale","We need to talk.","voice/help_vale.mp3"],"help_sena":["sena","We need to talk.","voice/help_sena.mp3"],"help_patch":["patch","We need to talk.","voice/help_patch.mp3"],"meeting0":["rook","Which line still runs after curfew?","voice/meeting0.mp3"],"meeting1":["vale","The U1. I can reach every car from Switchyard.","voice/meeting1.mp3"],"meeting2":["sena","Wait. Rue is still out there.","voice/meeting2.mp3"],"meeting3":["rook","Get her account before we go on air.","voice/meeting3.mp3"],"meeting4":["vale","And the names? We need proof.","voice/meeting4.mp3"],"meeting5":["rook","The shift log at Atlas. Second floor.","voice/meeting5.mp3"],"meeting6":["sena","I will get the families to their radios.","voice/meeting6.mp3"],"meeting7":["vale","Then we read every name. Together.","voice/meeting7.mp3"],"meeting8":["rook","We have the log and a witness.","voice/meeting8.mp3"],"meeting9":["vale","Every carriage is listening.","voice/meeting9.mp3"],"meeting10":["sena","Go live. Let them hear the names.","voice/meeting10.mp3"],"meeting11":["vale","Switchyard is back. We own the airwaves.","voice/meeting11.mp3"],"meeting12":["sena","I have her statement on tape.","voice/meeting12.mp3"],"meeting13":["rook","I have the shift log. Forty names.","voice/meeting13.mp3"],"sky0":["vex","Welcome to Veyra International. For departures, follow the blue lights.","voice/sky0.mp3"],"sky1":["vex","Passengers for Lumen Island. Night Air two sixteen is now boarding at gate one.","voice/sky1.mp3"],"sky2":["vex","The Directorate regrets to announce that all international departures have been suspended.","voice/sky2.mp3"],"sky3":["vex","Please keep your travel permit with you at all times.","voice/sky3.mp3"],"sky5":["vex","Attention. A left luggage announcement for Miss Lira Vale. Please return to the transit desk.","voice/sky5.mp3"],"sky6":["vex","We are leaving the gate. Please take your seat.","voice/sky6.mp3"],"sky7":["vex","If you look out to your left, you can still see the lights of the city.","voice/sky7.mp3"],"sky8":["vex","We are approaching the runway. Thank you for flying with Night Air.","voice/sky8.mp3"],"sky9":["vex","Next stop, Veyra International Airport.","voice/sky9.mp3"],"sky10":["vex","Express service to the city. Change here for the night line.","voice/sky10.mp3"],"sky11":["voss","Departure is a privilege. Your city is counting on you to stay.","voice/sky11.mp3"],"sky12":["mara","They put us on the list three years ago.","voice/sky12.mp3"],"sky13":["grey","I only come here to watch the planes.","voice/sky13.mp3"],"sky14":["lin","Look. You can see the whole city from here.","voice/sky14.mp3"],"sky15":["dax","One more night on these benches.","voice/sky15.mp3"],"sky16":["vex","Arrival at gate one. Please collect your luggage in the main hall.","voice/sky16.mp3"],"sky17":["vex","Night Air two sixteen is now boarding for Veyra International.","voice/sky17.mp3"],"next8":["u1","Next stop, Veyra International Airport.","voice/next8.mp3"],"here8":["u1","This is Veyra International Airport.","voice/here8.mp3"],"sky4":["vex","The city line is running from the lower concourse.","voice/sky4.mp3"],"sky18":["vex","Couriers for Frost Relay, your aircraft is now boarding at gate two.","voice/sky18.mp3"],"sky19":["vex","Welcome to Frost Relay. Please watch for ice on the apron.","voice/sky19.mp3"],"sky20":["vex","Welcome to Lumen Island. The night market is still open.","voice/sky20.mp3"],"sky21":["vex","Welcome back to Veyra. The city line is running downstairs.","voice/sky21.mp3"],"street10_0":["lin","I can see the ferry lights.","voice/street10_0.mp3"],"street10_1":["dax","Two of those, please. With the sauce.","voice/street10_1.mp3"],"street10_2":["ika","Smells like summer down here.","voice/street10_2.mp3"],"street10_3":["ash","The tide is coming in.","voice/street10_3.mp3"],"street10_4":["ori","Keep the paper lanterns dry.","voice/street10_4.mp3"],"street10_5":["mara","Last boat was nearly empty.","voice/street10_5.mp3"],"street10_6":["grey","I thought I heard the fog horn.","voice/street10_6.mp3"],"street10_7":["lou","Is that him, on the pier?","voice/street10_7.mp3"],"street11_0":["lin","My gloves are still wet.","voice/street11_0.mp3"],"street11_1":["dax","They said snow until Thursday.","voice/street11_1.mp3"],"street11_2":["ika","Can you hear the static?","voice/street11_2.mp3"],"street11_3":["ash","That dish was turning a minute ago.","voice/street11_3.mp3"],"street11_4":["ori","A little more tea? It is freezing out here.","voice/street11_4.mp3"],"street11_5":["mara","The night bus is stuck on the hill.","voice/street11_5.mp3"],"street11_6":["grey","Look at the sky over the ridge.","voice/street11_6.mp3"],"street11_7":["lou","Did you get the weather report?","voice/street11_7.mp3"],"street12_0":["lin","He is still waiting for his wages.","voice/street12_0.mp3"],"street12_1":["dax","I am on the late shift again.","voice/street12_1.mp3"],"street12_2":["ika","You can hear those cranes a mile away.","voice/street12_2.mp3"],"street12_3":["ash","Which one is the union hall?","voice/street12_3.mp3"],"street12_4":["ori","It came in on the mail boat.","voice/street12_4.mp3"],"street12_5":["mara","Tell them the dock is closed.","voice/street12_5.mp3"],"street12_6":["grey","Been working here since I was sixteen.","voice/street12_6.mp3"],"street12_7":["lou","There is salt all over the windows.","voice/street12_7.mp3"]};
+const voiceBank={"curfew":["u1","The Directorate has declared a curfew.","voice/curfew.mp3"],"night":["u1","Only the night line is still running.","voice/night.mp3"],"welcome":["voss","Welcome to the city of freedom.","voice/welcome.mp3"],"signal":["nix","89.9 is still transmitting.","voice/signal.mp3"],"next0":["u1","Next stop, Cinder.","voice/next0.mp3"],"next1":["u1","Next stop, Switchyard.","voice/next1.mp3"],"next2":["u1","Next stop, Prism.","voice/next2.mp3"],"next3":["u1","Next stop, Zenith.","voice/next3.mp3"],"next4":["u1","Next stop, Petal Row.","voice/next4.mp3"],"next5":["u1","Next stop, Undertow.","voice/next5.mp3"],"next6":["u1","Next stop, Crucible.","voice/next6.mp3"],"next7":["u1","Next stop, Halo.","voice/next7.mp3"],"here0":["u1","This is Cinder.","voice/here0.mp3"],"here1":["u1","This is Switchyard.","voice/here1.mp3"],"here2":["u1","This is Prism.","voice/here2.mp3"],"here3":["u1","This is Zenith.","voice/here3.mp3"],"here4":["u1","This is Petal Row.","voice/here4.mp3"],"here5":["u1","This is Undertow.","voice/here5.mp3"],"here6":["u1","This is Crucible.","voice/here6.mp3"],"here7":["u1","This is Halo.","voice/here7.mp3"],"decree0":["voss","The curfew is for your protection. Please return to your homes.","voice/decree0.mp3"],"decree1":["voss","Night shift employees must remain at their assigned stations.","voice/decree1.mp3"],"decree2":["voss","There has been no interruption to normal service.","voice/decree2.mp3"],"decree3":["voss","A quiet city is a safe city. Thank you for your cooperation.","voice/decree3.mp3"],"decree4":["voss","Ration cards are personal. You cannot lend one to a neighbor.","voice/decree4.mp3"],"decree5":["voss","The canal is closed until further notice.","voice/decree5.mp3"],"decree6":["voss","Assembly permits are no longer being issued.","voice/decree6.mp3"],"decree7":["voss","Please look up at your nearest public screen.","voice/decree7.mp3"],"decree8":["voss","This is Director Voss. You are entering a restricted district.","voice/decree8.mp3"],"relay0":["nix","Cinder, can you hear me? That was my sister on the tape.","voice/relay0.mp3"],"relay1":["nix","Switchyard, I have the shift records. Let’s start with the first name.","voice/relay1.mp3"],"relay2":["nix","Prism. Turn the speakers around. Let the whole street hear it.","voice/relay2.mp3"],"relay3":["nix","Zenith. Listen. No curfew tone.","voice/relay3.mp3"],"relay4":["nix","Petal Row, the food accounts are back. Check yours.","voice/relay4.mp3"],"relay5":["nix","Undertow. We have the film. Meet me by the canal.","voice/relay5.mp3"],"relay6":["nix","Crucible, you’re on the air. Let the night shift vote.","voice/relay6.mp3"],"relay7":["nix","Halo. Those are their faces. Take a good look.","voice/relay7.mp3"],"relay8":["nix","My name is Nix. My sister read these names at midnight. I’ll finish the list.","voice/relay8.mp3"],"story0":["nix","Someone in a yellow jacket just gave us our city back.","voice/story0.mp3"],"story1":["nix","I’m still here. If you’re out there, leave a light on.","voice/story1.mp3"],"story2":["nix","To whoever keeps fixing the antenna, thank you.","voice/story2.mp3"],"story3":["nix","They told us nobody was missing. Then we found the shift log.","voice/story3.mp3"],"story4":["nix","You’re listening to eighty-nine point nine. Keep your volume low.","voice/story4.mp3"],"story5":["nix","If you’re coming off a double shift, this next one’s yours.","voice/story5.mp3"],"story6":["nix","Half the city’s awake. How about we play them something?","voice/story6.mp3"],"story7":["nix","We’ve been getting calls from the trains all night.","voice/story7.mp3"],"rail0":["u1","Please stand clear of the closing doors.","voice/rail0.mp3"],"rail1":["u1","Mind the gap between the train and the platform.","voice/rail1.mp3"],"rail2":["u1","The night line is running a clockwise service.","voice/rail2.mp3"],"rail3":["u1","Please take all your belongings with you.","voice/rail3.mp3"],"rail4":["u1","Change here for the street level exits.","voice/rail4.mp3"],"rail5":["u1","Do not leave luggage unattended.","voice/rail5.mp3"],"rail6":["u1","Thank you for travelling on the night line.","voice/rail6.mp3"],"rail7":["u1","The next train is approaching. Stand behind the yellow line.","voice/rail7.mp3"],"hollow0":["rook","There’s a blank page in the log. It’s the same time every night.","voice/hollow0.mp3"],"hollow1":["vale","I got a signal. Hang on... try it now.","voice/hollow1.mp3"],"hollow2":["sena","Rue won’t come down here. I don’t blame her.","voice/hollow2.mp3"],"hollow3":["patch","Bring that box a little closer, would you?","voice/hollow3.mp3"],"hollow4":["rook","All these names. Somebody’s got to tell their families.","voice/hollow4.mp3"],"hollow5":["vale","I can hear a train on her recording. Listen.","voice/hollow5.mp3"],"hollow6":["sena","If somebody knocks, let me answer.","voice/hollow6.mp3"],"hollow7":["patch","There’s coffee by the door. It’s been there a while.","voice/hollow7.mp3"],"street0_0":["lin","That sign used to say open all night.","voice/street0_0.mp3"],"street0_1":["dax","The bar still smells like smoke.","voice/street0_1.mp3"],"street0_2":["ika","Is that her voice on the radio?","voice/street0_2.mp3"],"street0_3":["ash","My coat’s still inside.","voice/street0_3.mp3"],"street0_4":["ori","You go ahead. I’ll wait for the next one.","voice/street0_4.mp3"],"street0_5":["mara","There’s a light on above Redline.","voice/street0_5.mp3"],"street0_6":["grey","I lost a whole week’s tips in there.","voice/street0_6.mp3"],"street0_7":["lou","Did you hear the piano last night?","voice/street0_7.mp3"],"street1_0":["lin","The freight lift stopped again.","voice/street1_0.mp3"],"street1_1":["dax","My dad’s name was on the night shift.","voice/street1_1.mp3"],"street1_2":["ika","Tell them I clocked in at six.","voice/street1_2.mp3"],"street1_3":["ash","I used to sleep through the trains.","voice/street1_3.mp3"],"street1_4":["ori","There’s nobody at the window.","voice/street1_4.mp3"],"street1_5":["mara","Your hands are shaking.","voice/street1_5.mp3"],"street1_6":["grey","We’re short three people again.","voice/street1_6.mp3"],"street1_7":["lou","That’s the last load till morning.","voice/street1_7.mp3"],"street2_0":["lin","I can feel the bass from my apartment.","voice/street2_0.mp3"],"street2_1":["dax","We met in that queue. Remember?","voice/street2_1.mp3"],"street2_2":["ika","They played the same song twice.","voice/street2_2.mp3"],"street2_3":["ash","I liked the old lights better.","voice/street2_3.mp3"],"street2_4":["ori","The stamp won’t come off my wrist.","voice/street2_4.mp3"],"street2_5":["mara","Do you know who’s playing tonight?","voice/street2_5.mp3"],"street2_6":["grey","I think my ears are still ringing.","voice/street2_6.mp3"],"street2_7":["lou","That used to be a record shop.","voice/street2_7.mp3"],"street3_0":["lin","You can see the tower from my bed.","voice/street3_0.mp3"],"street3_1":["dax","Can you turn that down a little?","voice/street3_1.mp3"],"street3_2":["ika","Every window’s got the same blue light.","voice/street3_2.mp3"],"street3_3":["ash","Six flights. The lift’s out.","voice/street3_3.mp3"],"street3_4":["ori","I heard someone singing up there.","voice/street3_4.mp3"],"street3_5":["mara","I left my key in the office.","voice/street3_5.mp3"],"street3_6":["grey","He never takes the stairs.","voice/street3_6.mp3"],"street3_7":["lou","How high does it go?","voice/street3_7.mp3"],"street4_0":["lin","We saved you a bowl.","voice/street4_0.mp3"],"street4_1":["dax","She knew my order before I asked.","voice/street4_1.mp3"],"street4_2":["ika","Nothing fresh since Tuesday.","voice/street4_2.mp3"],"street4_3":["ash","Keep the change. I mean it.","voice/street4_3.mp3"],"street4_4":["ori","Bread’s cheaper after midnight.","voice/street4_4.mp3"],"street4_5":["mara","I could smell it from the station.","voice/street4_5.mp3"],"street4_6":["grey","Two, please. One for my daughter.","voice/street4_6.mp3"],"street4_7":["lou","He used to sell flowers here.","voice/street4_7.mp3"],"street5_0":["lin","I saw my reflection in the canal.","voice/street5_0.mp3"],"street5_1":["dax","The water’s higher than yesterday.","voice/street5_1.mp3"],"street5_2":["ika","Nobody goes under that bridge anymore.","voice/street5_2.mp3"],"street5_3":["ash","The projector’s out of focus.","voice/street5_3.mp3"],"street5_4":["ori","She left the camera running.","voice/street5_4.mp3"],"street5_5":["mara","It’s quieter by the water.","voice/street5_5.mp3"],"street5_6":["grey","That was my building in the film.","voice/street5_6.mp3"],"street5_7":["lou","Don’t lean on the rail.","voice/street5_7.mp3"],"street6_0":["lin","You still got your union card?","voice/street6_0.mp3"],"street6_1":["dax","My mum laid that floor.","voice/street6_1.mp3"],"street6_2":["ika","We used to have Sundays off.","voice/street6_2.mp3"],"street6_3":["ash","I can’t feel my fingers.","voice/street6_3.mp3"],"street6_4":["ori","The meeting ran till four.","voice/street6_4.mp3"],"street6_5":["mara","There’s room for one more in the hall.","voice/street6_5.mp3"],"street6_6":["grey","I kept the first ballot.","voice/street6_6.mp3"],"street6_7":["lou","There’s a band coming in on Friday.","voice/street6_7.mp3"],"street7_0":["lin","It’s bright enough to read out here.","voice/street7_0.mp3"],"street7_1":["dax","Where did the old posters go?","voice/street7_1.mp3"],"street7_2":["ika","Can you see me from there?","voice/street7_2.mp3"],"street7_3":["ash","I miss the fountain.","voice/street7_3.mp3"],"street7_4":["ori","They changed the picture again.","voice/street7_4.mp3"],"street7_5":["mara","We waited right here for hours.","voice/street7_5.mp3"],"street7_6":["grey","She was wearing my scarf.","voice/street7_6.mp3"],"street7_7":["lou","Another screen. That makes six.","voice/street7_7.mp3"],"street8_0":["lin","I don’t like this part of town.","voice/street8_0.mp3"],"street8_1":["dax","Is that the Ministry?","voice/street8_1.mp3"],"street8_2":["ika","We shouldn’t stay here.","voice/street8_2.mp3"],"street8_3":["ash","The windows never open.","voice/street8_3.mp3"],"street8_4":["ori","That car’s been there all night.","voice/street8_4.mp3"],"street8_5":["mara","There used to be a station here.","voice/street8_5.mp3"],"street8_6":["grey","Don’t look at the screens.","voice/street8_6.mp3"],"street8_7":["lou","I promised I’d call when I got home.","voice/street8_7.mp3"],"train0":["lin","I missed my stop again.","voice/train0.mp3"],"train1":["dax","Is this seat taken?","voice/train1.mp3"],"train2":["ika","You can sleep. I’ll wake you up.","voice/train2.mp3"],"train3":["ash","He hasn’t come home since Tuesday.","voice/train3.mp3"],"train4":["ori","Keep your voice down.","voice/train4.mp3"],"train5":["mara","I miss when this city had a morning.","voice/train5.mp3"],"train6":["grey","I’m nearly home. No, I’m fine.","voice/train6.mp3"],"train7":["lou","Did we just pass the same building?","voice/train7.mp3"],"train8":["lin","There’s a seat down the other end.","voice/train8.mp3"],"train9":["dax","My ticket’s in here somewhere.","voice/train9.mp3"],"train10":["ika","My phone’s about to die.","voice/train10.mp3"],"train11":["ash","The doors stick on this one.","voice/train11.mp3"],"train12":["ori","I can still hear the music.","voice/train12.mp3"],"train13":["mara","I thought you were on the early shift.","voice/train13.mp3"],"train14":["grey","One more stop.","voice/train14.mp3"],"train15":["lou","Does this train ever go out of service?","voice/train15.mp3"],"room0":["lin","I heard somebody on the stairs.","voice/room0.mp3"],"room1":["dax","That’s the third time this week.","voice/room1.mp3"],"room2":["ika","Leave the door open, please.","voice/room2.mp3"],"room3":["ash","Would you mind taking your shoes off?","voice/room3.mp3"],"room4":["ori","I’m just here till the rain stops.","voice/room4.mp3"],"room5":["mara","That pipe’s leaking again.","voice/room5.mp3"],"room6":["grey","Somebody left their keys here.","voice/room6.mp3"],"room7":["lou","I’m waiting for a friend.","voice/room7.mp3"],"clear0":["lin","That’s my neighbor on the radio.","voice/clear0.mp3"],"clear1":["dax","I walked home on my own last night.","voice/clear1.mp3"],"clear2":["ika","Do you remember how to dance?","voice/clear2.mp3"],"clear3":["ash","We can open early tomorrow.","voice/clear3.mp3"],"clear4":["ori","Can we put the chairs outside?","voice/clear4.mp3"],"clear5":["mara","I left the curtains open all day.","voice/clear5.mp3"],"clear6":["grey","I hadn’t heard that song in years.","voice/clear6.mp3"],"clear7":["lou","Listen. Somebody’s laughing.","voice/clear7.mp3"],"undertone0":["nix","If you want to find us, follow the sound behind Redline.","voice/undertone0.mp3"],"undertone1":["nix","I hear you. Just... keep talking.","voice/undertone1.mp3"],"react0_0":["lin","Run!","voice/react0_0.mp3"],"react0_1":["lin","Look out!","voice/react0_1.mp3"],"react0_2":["lin","Get back!","voice/react0_2.mp3"],"react0_3":["lin","Get down!","voice/react0_3.mp3"],"react0_4":["lin","Back off!","voice/react0_4.mp3"],"react0_5":["lin","Stop!","voice/react0_5.mp3"],"react0_6":["lin","Easy there.","voice/react0_6.mp3"],"react0_7":["lin","All right.","voice/react0_7.mp3"],"react0_8":["lin","We need to talk.","voice/react0_8.mp3"],"react1_0":["dax","Run!","voice/react1_0.mp3"],"react1_1":["dax","Look out!","voice/react1_1.mp3"],"react1_2":["dax","Get back!","voice/react1_2.mp3"],"react1_3":["dax","Get down!","voice/react1_3.mp3"],"react1_4":["dax","Back off!","voice/react1_4.mp3"],"react1_5":["dax","Stop!","voice/react1_5.mp3"],"react1_6":["dax","Easy there.","voice/react1_6.mp3"],"react1_7":["dax","All right.","voice/react1_7.mp3"],"react1_8":["dax","We need to talk.","voice/react1_8.mp3"],"react2_0":["ika","Run!","voice/react2_0.mp3"],"react2_1":["ika","Look out!","voice/react2_1.mp3"],"react2_2":["ika","Get back!","voice/react2_2.mp3"],"react2_3":["ika","Get down!","voice/react2_3.mp3"],"react2_4":["ika","Back off!","voice/react2_4.mp3"],"react2_5":["ika","Stop!","voice/react2_5.mp3"],"react2_6":["ika","Easy there.","voice/react2_6.mp3"],"react2_7":["ika","All right.","voice/react2_7.mp3"],"react2_8":["ika","We need to talk.","voice/react2_8.mp3"],"react3_0":["ash","Run!","voice/react3_0.mp3"],"react3_1":["ash","Look out!","voice/react3_1.mp3"],"react3_2":["ash","Get back!","voice/react3_2.mp3"],"react3_3":["ash","Get down!","voice/react3_3.mp3"],"react3_4":["ash","Back off!","voice/react3_4.mp3"],"react3_5":["ash","Stop!","voice/react3_5.mp3"],"react3_6":["ash","Easy there.","voice/react3_6.mp3"],"react3_7":["ash","All right.","voice/react3_7.mp3"],"react3_8":["ash","We need to talk.","voice/react3_8.mp3"],"react4_0":["ori","Run!","voice/react4_0.mp3"],"react4_1":["ori","Look out!","voice/react4_1.mp3"],"react4_2":["ori","Get back!","voice/react4_2.mp3"],"react4_3":["ori","Get down!","voice/react4_3.mp3"],"react4_4":["ori","Back off!","voice/react4_4.mp3"],"react4_5":["ori","Stop!","voice/react4_5.mp3"],"react4_6":["ori","Easy there.","voice/react4_6.mp3"],"react4_7":["ori","All right.","voice/react4_7.mp3"],"react4_8":["ori","We need to talk.","voice/react4_8.mp3"],"react5_0":["mara","Run!","voice/react5_0.mp3"],"react5_1":["mara","Look out!","voice/react5_1.mp3"],"react5_2":["mara","Get back!","voice/react5_2.mp3"],"react5_3":["mara","Get down!","voice/react5_3.mp3"],"react5_4":["mara","Back off!","voice/react5_4.mp3"],"react5_5":["mara","Stop!","voice/react5_5.mp3"],"react5_6":["mara","Easy there.","voice/react5_6.mp3"],"react5_7":["mara","All right.","voice/react5_7.mp3"],"react5_8":["mara","We need to talk.","voice/react5_8.mp3"],"react6_0":["grey","Run!","voice/react6_0.mp3"],"react6_1":["grey","Look out!","voice/react6_1.mp3"],"react6_2":["grey","Get back!","voice/react6_2.mp3"],"react6_3":["grey","Get down!","voice/react6_3.mp3"],"react6_4":["grey","Back off!","voice/react6_4.mp3"],"react6_5":["grey","Stop!","voice/react6_5.mp3"],"react6_6":["grey","Easy there.","voice/react6_6.mp3"],"react6_7":["grey","All right.","voice/react6_7.mp3"],"react6_8":["grey","We need to talk.","voice/react6_8.mp3"],"react7_0":["lou","Run!","voice/react7_0.mp3"],"react7_1":["lou","Look out!","voice/react7_1.mp3"],"react7_2":["lou","Get back!","voice/react7_2.mp3"],"react7_3":["lou","Get down!","voice/react7_3.mp3"],"react7_4":["lou","Back off!","voice/react7_4.mp3"],"react7_5":["lou","Stop!","voice/react7_5.mp3"],"react7_6":["lou","Easy there.","voice/react7_6.mp3"],"react7_7":["lou","All right.","voice/react7_7.mp3"],"react7_8":["lou","We need to talk.","voice/react7_8.mp3"],"help_nix":["nix","We need to talk.","voice/help_nix.mp3"],"help_sol":["sol","We need to talk.","voice/help_sol.mp3"],"help_uma":["uma","We need to talk.","voice/help_uma.mp3"],"help_miro":["miro","We need to talk.","voice/help_miro.mp3"],"help_eve":["eve","We need to talk.","voice/help_eve.mp3"],"help_fen":["fen","We need to talk.","voice/help_fen.mp3"],"help_kit":["kit","We need to talk.","voice/help_kit.mp3"],"help_yara":["yara","We need to talk.","voice/help_yara.mp3"],"help_rook":["rook","We need to talk.","voice/help_rook.mp3"],"help_vale":["vale","We need to talk.","voice/help_vale.mp3"],"help_sena":["sena","We need to talk.","voice/help_sena.mp3"],"help_patch":["patch","We need to talk.","voice/help_patch.mp3"],"meeting0":["rook","Which line still runs after curfew?","voice/meeting0.mp3"],"meeting1":["vale","The U1. I can reach every car from Switchyard.","voice/meeting1.mp3"],"meeting2":["sena","Wait. Rue is still out there.","voice/meeting2.mp3"],"meeting3":["rook","Get her account before we go on air.","voice/meeting3.mp3"],"meeting4":["vale","And the names? We need proof.","voice/meeting4.mp3"],"meeting5":["rook","The shift log at Atlas. Second floor.","voice/meeting5.mp3"],"meeting6":["sena","I will get the families to their radios.","voice/meeting6.mp3"],"meeting7":["vale","Then we read every name. Together.","voice/meeting7.mp3"],"meeting8":["rook","We have the log and a witness.","voice/meeting8.mp3"],"meeting9":["vale","Every carriage is listening.","voice/meeting9.mp3"],"meeting10":["sena","Go live. Let them hear the names.","voice/meeting10.mp3"],"meeting11":["vale","Switchyard is back. We own the airwaves.","voice/meeting11.mp3"],"meeting12":["sena","I have her statement on tape.","voice/meeting12.mp3"],"meeting13":["rook","I have the shift log. Forty names.","voice/meeting13.mp3"],"sky0":["vex","Welcome to Veyra International. For departures, follow the blue lights.","voice/sky0.mp3"],"sky1":["vex","Passengers for Lumen Island. Night Air two sixteen is now boarding at gate one.","voice/sky1.mp3"],"sky2":["vex","The Directorate regrets to announce that all international departures have been suspended.","voice/sky2.mp3"],"sky3":["vex","Please keep your travel permit with you at all times.","voice/sky3.mp3"],"sky5":["vex","Attention. A left luggage announcement for Miss Lira Vale. Please return to the transit desk.","voice/sky5.mp3"],"sky6":["vex","We are leaving the gate. Please take your seat.","voice/sky6.mp3"],"sky7":["vex","If you look out to your left, you can still see the lights of the city.","voice/sky7.mp3"],"sky8":["vex","We are approaching the runway. Thank you for flying with Night Air.","voice/sky8.mp3"],"sky9":["vex","Next stop, Veyra International Airport.","voice/sky9.mp3"],"sky10":["vex","Express service to the city. Change here for the night line.","voice/sky10.mp3"],"sky11":["voss","Departure is a privilege. Your city is counting on you to stay.","voice/sky11.mp3"],"sky12":["mara","They put us on the list three years ago.","voice/sky12.mp3"],"sky13":["grey","I only come here to watch the planes.","voice/sky13.mp3"],"sky14":["lin","Look. You can see the whole city from here.","voice/sky14.mp3"],"sky15":["dax","One more night on these benches.","voice/sky15.mp3"],"sky16":["vex","Arrival at gate one. Please collect your luggage in the main hall.","voice/sky16.mp3"],"sky17":["vex","Night Air two sixteen is now boarding for Veyra International.","voice/sky17.mp3"],"next8":["u1","Next stop, Veyra International Airport.","voice/next8.mp3"],"here8":["u1","This is Veyra International Airport.","voice/here8.mp3"],"sky4":["vex","The city line is running from the lower concourse.","voice/sky4.mp3"],"sky18":["vex","Couriers for Frost Relay, your aircraft is now boarding at gate two.","voice/sky18.mp3"],"sky19":["vex","Welcome to Frost Relay. Please watch for ice on the apron.","voice/sky19.mp3"],"sky20":["vex","Welcome to Lumen Island. The night market is still open.","voice/sky20.mp3"],"sky21":["vex","Welcome back to Veyra. The city line is running downstairs.","voice/sky21.mp3"],"street10_0":["lin","I can see the ferry lights.","voice/street10_0.mp3"],"street10_1":["dax","Two of those, please. With the sauce.","voice/street10_1.mp3"],"street10_2":["ika","Smells like summer down here.","voice/street10_2.mp3"],"street10_3":["ash","The tide is coming in.","voice/street10_3.mp3"],"street10_4":["ori","Keep the paper lanterns dry.","voice/street10_4.mp3"],"street10_5":["mara","Last boat was nearly empty.","voice/street10_5.mp3"],"street10_6":["grey","I thought I heard the fog horn.","voice/street10_6.mp3"],"street10_7":["lou","Is that him, on the pier?","voice/street10_7.mp3"],"street11_0":["lin","My gloves are still wet.","voice/street11_0.mp3"],"street11_1":["dax","They said snow until Thursday.","voice/street11_1.mp3"],"street11_2":["ika","Can you hear the static?","voice/street11_2.mp3"],"street11_3":["ash","That dish was turning a minute ago.","voice/street11_3.mp3"],"street11_4":["ori","A little more tea? It is freezing out here.","voice/street11_4.mp3"],"street11_5":["mara","The night bus is stuck on the hill.","voice/street11_5.mp3"],"street11_6":["grey","Look at the sky over the ridge.","voice/street11_6.mp3"],"street11_7":["lou","Did you get the weather report?","voice/street11_7.mp3"],"street12_0":["lin","He is still waiting for his wages.","voice/street12_0.mp3"],"street12_1":["dax","I am on the late shift again.","voice/street12_1.mp3"],"street12_2":["ika","You can hear those cranes a mile away.","voice/street12_2.mp3"],"street12_3":["ash","Which one is the union hall?","voice/street12_3.mp3"],"street12_4":["ori","It came in on the mail boat.","voice/street12_4.mp3"],"street12_5":["mara","Tell them the dock is closed.","voice/street12_5.mp3"],"street12_6":["grey","Been working here since I was sixteen.","voice/street12_6.mp3"],"street12_7":["lou","There is salt all over the windows.","voice/street12_7.mp3"]};
 const voices=(()=>{
  let ac,bus,duck,active=null,lastMode='';
  const pool=new Map(),index=new Map();
@@ -8563,7 +8736,7 @@ const voices=(()=>{
  for(const [id,[,text]] of Object.entries(voiceBank))index.set(text,id);
  function init(context,output,lower){
   ac=context;duck=lower;bus=ac.createGain();bus.connect(output);level();
-  if(data.voices)for(const id of ['curfew','night','next'+run.station,'names','missing','sister'])load(id)
+  if(data.voices)for(const id of ['curfew','night','next'+run.station,'welcome','signal'])load(id)
  }
  function level(){if(bus)bus.gain.setTargetAtTime(data.voices*.138,ac.currentTime,.025)}
  function load(id){
@@ -8678,7 +8851,7 @@ const voices=(()=>{
   item.until=when+clip.duration+.252
  }
 
- const intro=[[.52,'curfew'],[3.51,'night'],[7.24,'next'],[10.34,'names'],[13.33,'missing'],[16.48,'sister']];
+ const intro=[[.52,'curfew'],[3.51,'night'],[7.24,'next'],[addressStart,'welcome'],[signalStart,'signal']];
  let introAt=-1,previousRide=null,oldRail=null,area=null,lastOpen=null,bedTime=0,publicTime=0;
  let meetingBeat=-1,reactionsAt=0,visit=0,paTurn=0,chatter=0;
  const recent=new Map(),usedDoors=new Set();
@@ -8900,7 +9073,7 @@ function openPanel(name){
  mode=name;choice=0;deck.dim(false);deck.fx('tap');
  if(name==='map'){choice=av?airFocus:rail?stopZone(rail.i).i:tileAt(hero).i;bigMap=choice>=9;mapType=0}
  if(name==='radio'){
-  radioGroup=deck.id<10?0:deck.id<19?1:deck.id<28?2:3;
+  radioGroup=radioGroups.findIndex(([,start,end])=>deck.id>=start&&deck.id<end);
   choice=deck.id-radioGroups[radioGroup][1]
  }
 }
@@ -8949,7 +9122,12 @@ function select(i){
  }
  if(mode==='confirm'&&i){data.run=fresh();save();location.reload();return}
  if(mode==='radio'){
-  if(i===pageCount()-1){radioLock=false;deck.play(previous==='menu'?0:cityMixTrack());save();back()}
+  if(i===pageCount()-1){
+   radioLock=false;
+   const song=previous==='menu'?0:cityMixTrack();
+   deck.play(song,false,song===mixState.chase&&song!==deck.id?chaseBar(song):0);
+   save();back()
+  }
   else{choice=i;listen(radioGroups[radioGroup][1]+i)}
   return
  }

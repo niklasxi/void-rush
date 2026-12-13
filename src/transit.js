@@ -33,7 +33,7 @@ function onboard(){
  return service(rail.i,t)
 }
 function spawn(aboard){
- av=null;
+ resetMix();av=null;
  restoreStreet();doorMove=null;
  const i=run.station;
  hero={x:0,y:0,a:-Math.PI/2,walk:0,gait:0,kind:-1,hp:5,inv:1.6,cd:0,rush:0,attack:0,swing:0,fire:0,step:0,bloody:0,weapon:run.cell?.loadout||1,ammo:gear[run.cell?.loadout||1].max};
@@ -44,7 +44,7 @@ function spawn(aboard){
  if(aboard){
   lineTime=stopIndex(i)*interval-.78;
   rail={i,aboard:true,due:stopIndex(i)*interval};hero.y=243;ride=onboard();deck.fx('trainIn')
- }else{rail=null;toStreet(i)}
+ }else{rail=null;toStreet(i);if(!radioLock)deck.play(0)}
 }
 function start(){
  completions.length=0;
@@ -62,7 +62,7 @@ function enterStation(s){
  clearDestination(s);saveStop(s.i);rail={aboard:false,i:s.i};ride=timetable(s.i);
  Object.assign(hero,{x:0,y:79,a:Math.PI/2,rush:0,fire:0,swing:0});
  transition=.24;heat=noticeTime=0;fx=[];shots=[];trails=[];floaters=[];
- clearInput();deck.fx('swap');if(!radioLock)deck.play(0)
+ clearInput();deck.fx('swap');resetMix();if(!radioLock)deck.play(0)
 }
 function toStreet(i){
  if(rail){shots=[];fx=[];hero.rush=hero.fire=hero.swing=0}

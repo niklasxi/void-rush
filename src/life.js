@@ -13,29 +13,6 @@ const rumors=["Wrong train? Just stay on. The U1 goes all the way around.","They
 const coats=['#22bfb9','#658ef5','#fe8f58','#e472e9','#acdb6c','#81b6e4','#bf8cff','#ff7e99'];
 const handles=['RIO','VIKA','CY','KOU','RUE','DAX','ELI','SIA','SOREN','IX','LIN','ASH','ORI','KAI','TEO','PAX'];
 let talk=null,banner='',bannerTime=0,lastZone=-1,notice='',noticeTime=0;
-let beforeAxiom=0;
-function cityMixTrack(){
- if(av)return av.song>=0?av.song:28;
- if(rail||!hero)return 0;
- const z=tileAt(hero);
- if(z.i>=9)return z.song;
- if(z.i===8)return run.won?0:sperrkreis;
- return car||activeSite?z.i+1:0
-}
-// Let the intro build on the approach. Crossing the Ministry gate or switching
-// cars should not restart it. A manually selected track always takes priority.
-function districtMusic(z){
- if(z.i>=9||lastZone>=9){
-  if(!radioLock)deck.play(cityMixTrack());
-  return
- }
- if(z.i===8){
-  beforeAxiom=radioLock||deck.id===sperrkreis?0:deck.id;
-  if(!radioLock&&!run.won)deck.play(sperrkreis)
- }else if(lastZone===8&&!radioLock&&deck.id===sperrkreis){
-  deck.play(car?z.i+1:beforeAxiom)
- }
-}
 function notify(s,t=3){notice=s;noticeTime=t}
 function announce(s,t=2.6){banner=s;bannerTime=t}
 function populate(z,g){
@@ -111,11 +88,11 @@ function transmit(z){
  if(!ready(z))return notify('WARDENS STILL HOLD '+z.m.title);
  if(z.i===8){
   if(run.open!==255)return notify('LINK ALL EIGHT DISTRICTS FIRST');
-  run.won=true;pin=lastPin=focus=null;gps=[];radioLock=false;deck.play(0);mode='victory';choice=0;clearInput()
+  run.won=true;pin=lastPin=focus=null;gps=[];radioLock=false;resetMix('walk');deck.play(0);mode='victory';choice=0;clearInput()
  }else{
   run.open|=1<<z.i;run.credits+=100;hero.hp=hero.maxHp;saveStop(z.i);
   finishJob(z.name+' IS FREE',100,'DISTRICT LIBERATED');
-  if(!radioLock)deck.play(run.open===255?0:9);
+  resetMix('walk',run.open===255?0:9);if(!radioLock)deck.play(mixState.track);
   if(run.open===255){notify('THE MINISTRY IS EXPOSED   /   REACH AXIOM',6)}
  }
  for(const e of enemies)if(e.patrol&&(e.area===z||run.won))e.hp=0;
@@ -147,7 +124,7 @@ function hurt(a,type){
 }
 function enterCar(v){
  car=v;v.hull??=6;v.speed=0;Object.assign(hero,{x:v.x,y:v.y,rush:0});
- deck.fx('swap');if(!radioLock)deck.play(cityMixTrack());notify('WASD DRIVE   /   SPACE BRAKE   /   E EXIT')
+ deck.fx('swap');mixStep(0);notify('WASD DRIVE   /   SPACE BRAKE   /   E EXIT')
 }
 function actions(){
  if(av)return avAct();
@@ -168,7 +145,7 @@ function actions(){
   if(near(p,z.contact,41)&&clearLine(p,z.contact))return residentAction(z.contact);
   if(abs(p.x-z.stop.x)<59&&p.y-z.stop.y>=-51&&p.y-z.stop.y<=20)return use('U1  /  PLATFORM',()=>enterStation(z.stop));
   if(!(run.tapes&1<<z.i)&&near(p,z.tape,37))return use('RECOVER TAPE',()=>{
-   run.tapes|=1<<z.i;run.credits+=40;deck.play(z.i+1);stepDone(tracks[z.i+1].name,40,'TAPE RECOVERED');save();clearDestination(z.tape)
+   run.tapes|=1<<z.i;run.credits+=40;if(!radioLock)deck.play(z.i+1);stepDone(tracks[z.i+1].name,40,'TAPE RECOVERED');save();clearDestination(z.tape)
   })
  }
  if(!floorNow){const errand=storyAction();if(errand)return errand}
@@ -260,7 +237,6 @@ function update(dt){
  if(mode!=='play'||doorMove)return;
  const z=tileAt(hero),site=place(hero);
  if(z.i!==lastZone){
-  districtMusic(z);
   lastZone=z.i;if(z.stop&&(z.i<9||near(hero,z.stop,630)))saveStop(z.stop.i);
   if(!z.stop||dist(hero,z.stop)>130)announce(z.name,1.8);
   guidance=0
@@ -273,7 +249,6 @@ function update(dt){
    if(notice.startsWith('TRACKING'))noticeTime=0;
    announce(z.m.title,1.7);
    if(z.i===8)notify(run.open!==255?'MINISTRY LOCK   /   FREE ALL EIGHT SIGNALS':'END THE DIRECTORATE   /   FIND VOSS',4);
-   if(!radioLock&&!free(z))deck.play(cityMixTrack());
    hero.inv=max(.8,hero.inv)
   }
  }
@@ -295,6 +270,7 @@ function update(dt){
  }
  shots=shots.filter(b=>b.t>0);
  if(pools.length>130)pools.splice(0,20);
+ if(mode==='play'&&!rail&&!av)mixStep(dt,z);
 
 }
 

@@ -150,7 +150,7 @@ function localFixture(){
    const heal=comforts.has(text),play=r.theme==='games',music=['sound','records','dance'].includes(r.theme);
    const options=heal?[['TAKE A MOMENT   +1 HP',()=>{hero.hp=min(hero.maxHp,hero.hp+1);deck.fx('ok');notify('A MINUTE OF PEACE')}]]:
     play?[[run.arcade?.includes(r.key)?'PLAY AGAIN':'TRY FOR A TOKEN',()=>{const win=!run.arcade?.includes(r.key);if(win){(run.arcade??=[]).push(r.key);run.credits+=2;stepDone(r.name,2,'NEW HIGH SCORE')}else{deck.fx('ok');notify('SCORE SAVED')}}]]:
-    music?[['PLAY LOCAL MIX',()=>{deck.play(1+r.seed%21);notify('ON AIR   /   '+r.name)}]]:[];
+    music?[['PLAY LOCAL MIX',()=>{radioLock=false;deck.play(1+r.seed%(skyTracks-1));notify('ON AIR   /   '+r.name)}]]:[];
    avTalk({name:r.name,look:r.seed%8},desc+(r.story===desc?'':' '+r.story),options)
   }}
  }

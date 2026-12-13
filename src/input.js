@@ -62,7 +62,7 @@ function openPanel(name){
  mode=name;choice=0;deck.dim(false);deck.fx('tap');
  if(name==='map'){choice=av?airFocus:rail?stopZone(rail.i).i:tileAt(hero).i;bigMap=choice>=9;mapType=0}
  if(name==='radio'){
-  radioGroup=deck.id<10?0:deck.id<19?1:deck.id<28?2:3;
+  radioGroup=radioGroups.findIndex(([,start,end])=>deck.id>=start&&deck.id<end);
   choice=deck.id-radioGroups[radioGroup][1]
  }
 }
@@ -111,7 +111,12 @@ function select(i){
  }
  if(mode==='confirm'&&i){data.run=fresh();save();location.reload();return}
  if(mode==='radio'){
-  if(i===pageCount()-1){radioLock=false;deck.play(previous==='menu'?0:cityMixTrack());save();back()}
+  if(i===pageCount()-1){
+   radioLock=false;
+   const song=previous==='menu'?0:cityMixTrack();
+   deck.play(song,false,song===mixState.chase&&song!==deck.id?chaseBar(song):0);
+   save();back()
+  }
   else{choice=i;listen(radioGroups[radioGroup][1]+i)}
   return
  }

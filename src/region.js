@@ -7,11 +7,11 @@ const suburbs=[
  [2490,-2100,'NORTH RIDGE',5,3],[-1950,900,'THE FOUNDRY',5,3]
 ];
 const regions=[
- ['VEX','VEX AIRPORT',AX,AY,aqua,28,'NIGHT AIR  /  U1'],
- ['LUM','LUMEN',7200,5150,'#ffb245',12,'GOLD COAST'],
- ['FRS','FROST',1020,-2300,'#9dddff',19,'POLAR RELAY'],
- ['WHF','WEST HARBOUR',-1210,1980,'#ff7651',16,'FREEPORT'],
- ['A9','RING ROAD',5250,1980,'#67f6df',0,'VEYRA OUTER BELT']
+ ['VEX','VEX AIRPORT',AX,AY,aqua,skyTracks,'NIGHT AIR  /  U1'],
+ ['LUM','LUMEN',7200,5150,'#ffb245',fernlicht,'GOLD COAST'],
+ ['FRS','FROST',1020,-2300,'#9dddff',trackIndex('VIOLETT'),'POLAR RELAY'],
+ ['WHF','WEST HARBOUR',-1210,1980,'#ff7651',trackIndex('RÜCKLICHT'),'FREEPORT'],
+ ['A9','RING ROAD',5250,1980,'#67f6df',nachtfunk,'VEYRA OUTER BELT']
 ].map(([code,name,x,y,color,song,subtitle],i)=>({code,name,x,y,color,song,subtitle,i:i+9,site:{x,y,w:0,h:0},guards:[],structures:[],gate:{x,y},m:{title:name}}));
 const mapZone=i=>i<9?zones[i]:regions[i-9];
 function regionAt(p){

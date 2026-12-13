@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=['core','acoustics','club','maps','city','layout','transit','game','completion','life','residents','traffic','wardens','interiors','addresses','plans','errands','shift','resistance','arrival','course','window','flight','terminal','field','region','asphalt','departures','airside','voices'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n').replace('/*SPACES*/','{}').replace('/*RECORDINGS*/','[]').replace('/*VOICEBANK*/',()=>JSON.stringify(Object.fromEntries(require('../src/dialogue.json').map(({id,who,text})=>[id,[who,text,'voice/'+id+'.mp3']]))));
+const source=['core','acoustics','catalog','club','mix','maps','city','layout','transit','game','completion','life','residents','traffic','wardens','interiors','addresses','plans','errands','shift','resistance','arrival','course','window','flight','terminal','field','region','asphalt','departures','airside','voices'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n').replace('/*SPACES*/','{}').replace('/*RECORDINGS*/','[]').replace('/*VOICEBANK*/',()=>JSON.stringify(Object.fromEntries(require('../src/dialogue.json').map(({id,who,text})=>[id,[who,text,'voice/'+id+'.mp3']]))));
 const canvas=()=>({getContext:()=>({fillRect(){}})});
 function simulation(check){
  const bag=new Map();
@@ -113,21 +113,21 @@ test('Waiting on the platform never boards without a player action',()=>simulati
  assert.equal(rail.i,0);assert.equal(rail.aboard,false);
  tick(850,'S');assert.equal(rail.aboard,true)
 }));
-test('Radio groups cover all 31 local MP3s, with Sperrkreis on Blackout 09',()=>{
- const file=n=>fs.readFileSync(path.join(__dirname,'../src/'+n),'utf8');
- const album=vm.runInNewContext(file('club.js').split('const deck')[0]+';tracks');
- const groups=vm.runInNewContext(file('panels.js').split('let radioGroup')[0]+';radioGroups');
- const list=JSON.parse(fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8').match(/const recordings=(\[.*?\]);/)[1]);
- assert.equal(album[0].name,'LEERFAHRT');assert.equal(list[0],'music/fm/10.mp3');
- assert.equal(list.length,31);assert.deepEqual(Array.from(groups[3]),['NIGHT AIR',28,31]);assert.equal(album.length,list.length);
+test('Pirate Radio, packaged tracks and the hosted mix share the same 23 recordings',()=>{
+ const {tracks,radioGroups}=require('../src/catalog.js');
+ const docs=path.join(__dirname,'../docs');
+ const list=JSON.parse(fs.readFileSync(path.join(docs,'index.html'),'utf8').match(/const recordings=(\[.*?\]);/)[1]);
+ assert.deepEqual(tracks.map(t=>t.file),list);assert.equal(tracks.length,23);
  assert.equal(new Set(list).size,list.length);
- assert.deepEqual(Array.from(groups[2]),['BLACKOUT',19,28]);
- assert.equal(album[27].name,'SPERRKREIS');assert.equal(album[27].bpm,124);
- assert.equal(list[27],'music/blackout/9.mp3');
- for(const [,first,end] of groups)for(let i=first;i<end;i++){
-  assert.ok(album[i].name);
-  assert.ok(fs.statSync(path.join(__dirname,'../docs',list[i])).size>1000000)
- }
+ assert.equal(new Set(tracks.map(t=>t.name)).size,list.length);
+ assert.deepEqual(radioGroups,[['NACHTSCHICHT',0,10],['SIGNAL',10,13],['BLACKOUT',13,20],['NIGHT AIR',20,23]]);
+ assert.deepEqual(tracks.slice(10,13).map(t=>t.name),['NACHTFUNK','FERNLICHT','FLUCHTWEG']);
+ assert.equal(tracks[0].name,'LEERFAHRT');assert.equal(list[0],'music/fm/10.mp3');
+ assert.equal(tracks[19].name,'SPERRKREIS');assert.equal(list[19],'music/blackout/9.mp3');
+ assert.deepEqual(list.filter(f=>f.startsWith('music/night/')),['music/night/0.mp3']);
+ const onDisk=fs.readdirSync(path.join(docs,'music'),{recursive:true}).filter(f=>f.endsWith('.mp3')).map(f=>'music/'+f.split(path.sep).join('/'));
+ assert.deepEqual(onDisk.sort(),list.slice().sort());
+ for(const file of list)assert.ok(fs.statSync(path.join(docs,file)).size>1000000)
 });
 
 test('Axiom starts Sperrkreis on approach and respects the journey, radio lock and final broadcast',()=>simulation(tick=>{
@@ -661,12 +661,14 @@ test('All dialogue files are local, present and fit their intro and meeting wind
  const rows=require('../src/dialogue.json');
  const line=new Map(rows.map(d=>[d.id,d]));
  assert.equal(rows.length,line.size);
+ assert.equal(line.get('welcome').text,'Welcome to the city of freedom.');
+ assert.equal(line.get('signal').text,'89.9 is still transmitting.');
  for(const d of rows){
   assert.ok(fs.statSync(path.join(__dirname,'../docs/voice',d.id+'.mp3')).size>1000);
   assert.ok(d.length>0&&d.who&&d.text);
   if(/^hollow|^meeting/.test(d.id))assert.ok(d.length<4.6)
  }
- for(const [key,limit] of Object.entries({curfew:2.73,night:3.49,names:2.83,missing:2.67,sister:2.67})){
+ for(const [key,limit] of Object.entries({curfew:2.73,night:3.49,welcome:4.25,signal:3.37})){
   assert.ok(line.get(key).length<limit)
  }
 });
@@ -1076,4 +1078,58 @@ test('Arrival chimes and airport greetings only play after a trip, even when vie
  assert.equal(completions.length,1);assert.equal(completions[0].tag,'FLIGHT COMPLETE');
  assert.equal(completions[0].title,ports[1].name);
  avSwitchCabin();tick(55);assert.equal(completions.length,1)
+}));
+
+test('Street heat starts on the beat, survives car and zone changes and cools down to Fernlicht',()=>simulation(tick=>{
+ toStreet(0);tick(3);
+ const plays=[],play=deck.play;
+ deck.play=(n,force,bar,fade)=>{plays.push({n,bar,fade});play(n,force,bar,fade)};
+ alarm(hero,1);tick(2);
+ assert.equal(heat,1);assert.equal(deck.id,sperrkreis);assert.equal(plays[0].bar,16);
+ enterCar({x:hero.x,y:hero.y});mixStep(.4,zones[3]);car=null;
+ mixStep(6,zones[0]);assert.equal(plays.length,1);
+ heat=0;mixStep(5);assert.equal(deck.id,sperrkreis);
+ heat=2;mixStep(3);assert.equal(plays.length,1);
+ heat=0;mixStep(5.5);assert.equal(deck.id,sperrkreis);
+ mixStep(2);assert.equal(deck.id,fernlicht);assert.ok(plays[1].fade>=3);
+ heat=1;mixStep(.1);assert.equal(deck.id,fluchtweg);
+ heat=0;mixStep(22);heat=1;mixStep(.1);assert.equal(deck.id,sperrkreis);
+ assert.equal(plays.at(-1).bar,48);
+ save();assert.equal(JSON.parse(localStorage.getItem(storageKey)).run.radio.cueCount[sperrkreis],2)
+}));
+test('Escalating pursuit changes once, respects radio lock and yields to the U1',()=>simulation(tick=>{
+ toStreet(1);tick(3);heat=1;mixStep(.01);assert.equal(deck.id,sperrkreis);
+ heat=4;mixStep(11);assert.equal(deck.id,sperrkreis);mixStep(1.1);assert.equal(deck.id,fluchtweg);
+ heat=1;mixStep(6);heat=4;mixStep(16);assert.equal(deck.id,fluchtweg);
+ radioLock=true;deck.play(nachtfunk);heat=0;mixStep(25);heat=3;mixStep(.1);
+ assert.equal(deck.id,nachtfunk);assert.equal(nextMix(),nachtfunk);
+ radioLock=false;deck.play(cityMixTrack());assert.ok(highHeat.includes(deck.id));
+ enterStation(stations[1]);assert.equal(deck.id,0);assert.equal(mixState.chase,null);
+ assert.equal(nextMix(),fernlicht)
+}));
+test('Quiet drives and walks rotate, with separate mixes for the Hollow, airport and islands',()=>simulation(tick=>{
+ toStreet(0);tick(3);assert.equal(deck.id,0);
+ mixStep(43,zones[1]);assert.equal(deck.id,fernlicht);
+ mixStep(1,zones[0]);assert.equal(deck.id,fernlicht);
+ deck.play(0);enterCar({x:hero.x,y:hero.y});assert.equal(deck.id,fernlicht);
+ car=null;mixStep(3);enterCar({x:hero.x,y:hero.y});assert.equal(deck.id,fernlicht);
+ car=null;mixStep(13);enterCar({x:hero.x,y:hero.y});assert.equal(deck.id,nachtfunk);
+ car=null;floorNow={hideout:true,z:zones[0]};mixStep(.5);assert.equal(deck.id,nachtfunk);
+ floorNow=null;
+ for(const [i,name] of ['LETZTER AUFRUF','FERNLICHT','VIOLETT','RÜCKLICHT','NACHTFUNK'].entries()){
+  mixStep(.01,regions[i]);assert.equal(tracks[deck.id].name,name)
+ }
+ startAirport();avBoard(airframes[5],true);assert.equal(deck.id,skyTracks);
+ av.p.z=143;avSong();assert.equal(deck.id,skyTracks+1);
+ av.p.hp=34;avSong();assert.equal(deck.id,skyTracks+2)
+}));
+test('The city can reach every non-flight recording without visiting the radio menu',()=>simulation(()=>{
+ toStreet(0);const heard=new Set([deck.id]);
+ for(let i=0;i<8;i++){
+  const z=zones[i];activeSite=z;mixStep(.2,z);heard.add(deck.id);activeSite=null;
+  for(const n of [0,1,0,4]){heat=n;mixStep(23,z);heard.add(deck.id)}
+  heat=0;mixStep(23,z);car={};mixStep(1,z);heard.add(deck.id);car=null;mixStep(13,z)
+ }
+ for(let i=0;i<12;i++){deck.play(nextMix());heard.add(deck.id)}
+ for(let i=0;i<skyTracks;i++)assert.ok(heard.has(i),tracks[i].name)
 }));

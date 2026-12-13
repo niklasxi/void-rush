@@ -85,7 +85,18 @@ Thirty new buildings have 71 floors between them. Walk up through a marked entra
 
 ## Audio and progress
 
-Direct conversations remain text-only. Overheard remarks, the U1, terminal announcements and cabin messages have recorded voices. Pirate Radio includes all 31 tracks. The Night Air collection includes LETZTER AUFRUF, ÜBER VEYRA and FLUGMODUS.
+Direct conversations remain text-only. Overheard remarks, the U1, terminal announcements and cabin messages have recorded voices.
+
+**B** opens Pirate Radio. Use **Left** and **Right** to browse the four tapes. Select any of the 23 recordings to play it in full on repeat. Choose **City Mix** to resume adaptive music, or press **Q** during play to skip a track. Press **I** on the title screen to replay the opening broadcast.
+
+| Tape | What to listen for |
+|---|---|
+| Nachtschicht | **Leerfahrt** opens the game and returns on the U1. The eight district tapes and **Restlicht** are here too. |
+| Signal | **Nachtfunk** plays at the resistance hideout and on the ring road. **Fernlicht** opens a quiet drive. **Fluchtweg** kicks in during pursuits. |
+| Blackout | **Sperrkreis** is track 07. Hear the intro on the approach to occupied Axiom, or jump straight into the beat when a chase starts. |
+| Night Air | **Letzter Aufruf**, **Über Veyra** and **Flugmodus** follow boarding, flight and high-speed flying. |
+
+In City Mix, rising heat brings in a pursuit track. A prolonged chase can change intensity once you reach three heat. Switching cars and crossing ordinary district lines keep the music going. After you lose heat, the mix gives the beat a few seconds to settle before fading into something quieter. Return visits use different sections of the same records.
 
 Progress is saved in browser local storage. This includes the city campaign, airport story, regional jobs, street stories, active delivery, tickets, pilot permit and parked aircraft. A new play session starts at the most recently saved U1 stop. In-flight position is temporary. Some browsers isolate saves between local files. Keep the offline file at the same path for the best chance of maintaining an existing local save.
 
@@ -96,6 +107,8 @@ The `src/addresses.js` and `src/plans.js` modules assign businesses and construc
 The eleven new environmental sound loops are included. To render them again, use Python with NumPy, SciPy and SoundFile and run `python scripts/rooms.py`. The muffled hotel vocals are synthesized with oscillators, harmonic filters and filtered noise. The voice recordings catalog covers the spoken lines.
 
 Use Node.js 20 or later. Run `node build.cjs` to build `docs/index.html` for static hosting and `dist/Void-Rush-VEX.html` for offline play. Run `node --test scripts/world.test.cjs` for the simulations. The build uses pre-rendered music and speech and has no package dependencies.
+
+The track order and file paths live in `src/catalog.js`. City Mix uses `src/mix.js` for context and cue points. To regenerate the original Signal compositions, install FFmpeg with libmp3lame on your path or set the FFMPEG environment variable. Run `node scripts/fernlicht.cjs` and `node scripts/fluchtweg.cjs`. Each writes a full stereo master and a lossless loop to `dist/`, plus a compressed loop for the game. Rebuild the game to embed any new masters.
 
 Regional geometry, traffic links, navigation and jobs live in `src/region.js`. The map and regional scenery are in `src/atlas.js`. Airport access, aircraft, timetables and cabin interaction are in `src/departures.js`, `src/flight.js` and `src/terminal.js`. Aircraft and passengers use arcade physics and timed animations. The aerial view simplifies distant streets and traffic. The window uses a stylized side view keyed to the nearest airport. Flight paths and speed profiles are in `src/course.js`, the window view is in `src/window.js`, and the progress and reward cards are in `src/completion.js`.
 
