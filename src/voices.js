@@ -244,22 +244,22 @@ const voices=(()=>{
   aside(person,id,'idle',.025,id==='sigh'?.29:.41)
  }
  function systemRadio(){
-  if(rail||floorNow||!hero)return;
+  if(rail||floorNow||!hero||radioLock)return;
   const z=tileAt(hero);
   if(!free(z)){
    const speaker=z.stop||z.gate;
    if(z.i<9&&(z.i===8||near(hero,speaker,390))){
     const id='decree'+z.i;
-    if(repeatOK(id,103))cue(id,'local',z.i===8?null:speaker,580)
+    if(reserveAirtime(id))cue(id,'local',z.i===8?null:speaker,580)
    }else if(!heat){
     const id='decree'+[0,2,3][visit%3];
-    if(repeatOK(id,117))cue(id,'local',null)
+    if(reserveAirtime(id))cue(id,'local',null)
    }
   }else{
    const turn=visit++%7+1;
    const which=run.won&&visit%3===0?0:turn===3&&!(run.cell?.ready&1||run.cell?.paid&1)?5:turn;
    const id='story'+which;
-   if(repeatOK(id,135))cue(id,'radio')
+   if(reserveAirtime(id))cue(id,'radio')
   }
  }
  function streetChatter(){
@@ -351,14 +351,14 @@ const voices=(()=>{
   const placeNow=rail||floorNow||tileAt(hero);
   if(area!==placeNow){
    if(active&&['tannoy','local','crowd','meeting','reaction'].includes(active.kind))finish();
-   area=placeNow;previousRide=null;bedTime=elapsed+(rail?2.45:5.1);publicTime=elapsed+(rail?32:10);
+   area=placeNow;previousRide=null;bedTime=elapsed+(rail?2.45:5.1);publicTime=max(publicTime,elapsed+70);
    if(floorNow?.passage&&!usedDoors.has(floorNow.id)){usedDoors.add(floorNow.id);cue('undertone0','local',floorNow.passage,460)}
    if(floorNow?.hideout&&!usedDoors.has('hollow')){usedDoors.add('hollow');cue('undertone1','local')}
   }
   if(rail)station();else{previousRide=null;oldRail=null}
   if(floorNow?.hideout){hollow();return}
   if(!active&&!rail&&!floorNow&&publicTime<=elapsed){
-   publicTime=elapsed+46+Math.random()*19;visit++;systemRadio()
+   publicTime=elapsed+rand(180,270);visit++;systemRadio()
   }
   if(!active&&!bystanders.size&&bedTime<=elapsed){
    bedTime=elapsed+3.1;

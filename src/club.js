@@ -76,7 +76,7 @@ const deck=(()=>{
    }
    mix.gain.setValueAtTime(0,t);mix.gain.linearRampToValueAtTime(trims[n],t+(old?fade*.77:.25))
   };
-  audio.onended=()=>{if(token===version){if(mode==='play'&&!av&&!rail&&!radioLock)airCue(pick(['djNight','djHi','djTrain']));play(nextMix(),true)}};
+  audio.onended=()=>{if(token===version)play(nextMix(),true)};
   audio.onerror=()=>{
    if(token!==version||playback===audible)return;
    const failed=playback;

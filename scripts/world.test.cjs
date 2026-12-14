@@ -1554,6 +1554,49 @@ test('Daybreak / campaign choices, district projects and sunrise coda',()=>simul
  enterStation(stations[0]);rail.aboard=true;railAction();assert.equal(film.act,7);assert.equal(deck.id,0);
  filmKey('Enter');assert.equal(s.coda,0);assert.ok(s.dawn);assert.equal(mode,'play');assert.equal(rail,null)
 }));
+test('Radio / repeated casualties stay on City Wire without replaying the clinic appeal',()=>simulation(()=>{
+ toStreet(0);heat=1;
+ const heard=[],s=afterHoursSave();
+ voices.broadcast=id=>heard.push(id);
+ for(let i=0;i<90;i++){
+  elapsed=i*10;
+  if(i===5){resetVisits();passTime(600)}
+  casualty();elapsed+=.25;broadcastStep(.25)
+ }
+ assert.equal(s.harm,90);assert.equal(s.log.length,12);assert.match(s.log[0],/clinic/);
+ assert.deepEqual(heard,['newsMourn']);assert.equal(onAir.length,0);
+ elapsed=900;casualty();elapsed+=.25;broadcastStep(.25);
+ assert.deepEqual(heard,['newsMourn','newsMourn'])
+}));
+test('Radio / city news, street speakers and shows share a gap across districts',()=>simulation(()=>{
+ toStreet(0);people.length=0;
+ globalThis.fetch=()=>new Promise(()=>{});
+ voices.init({createGain:()=>({connect(){},gain:{setTargetAtTime(){}}})},{},()=>{});
+ voices.frame();
+ const heard=[];voices.broadcast=id=>heard.push(id);
+ news('Outage','newsGrid');elapsed=.25;broadcastStep(.25);
+ elapsed=71;voices.frame();assert.equal(voices.current,undefined);
+ toStreet(1);voices.frame();elapsed=110;news('March','newsCrowd');
+ nextShow=110;broadcastStep(.1);assert.deepEqual(heard,['newsGrid']);assert.equal(onAir.length,0);
+ elapsed=120;broadcastStep(.1);elapsed+=.25;broadcastStep(.25);
+ assert.deepEqual(heard,['newsGrid','djNight']);assert.ok(nextShow>=300&&nextShow<=390);
+ elapsed=245;news('More outages','newsGrid');assert.equal(onAir.length,0);
+ elapsed=260;news('New march','newsCrowd');elapsed+=.25;broadcastStep(.25);
+ assert.deepEqual(heard,['newsGrid','djNight','newsCrowd'])
+}));
+test('Radio / interviews stay in pairs and scripted cues and manual tuning still play',()=>simulation(()=>{
+ toStreet(0);
+ const heard=[];voices.broadcast=id=>heard.push(id);
+ radioTurn=radioProgram.findIndex(b=>b[0]==='askKit');nextShow=0;
+ broadcastStep(.01);elapsed=.3;broadcastStep(.1);
+ news('Pursuit','newsChase');elapsed=8;broadcastStep(.1);
+ airCue('ghostCall');elapsed=16;broadcastStep(.1);
+ assert.deepEqual(heard,['askKit','kitTalk','ghostCall']);
+ tuneStation(1);elapsed=22;broadcastStep(.1);
+ assert.equal(heard.at(-1),'towerFM');
+ elapsed=200;deck.play(nextMix());assert.equal(onAir.length,0);
+ elapsed=617;deck.play(nextMix());assert.deepEqual(onAir,['towerFM'])
+}));
 test('Daybreak / each channel advances within its own rotation',()=>simulation(()=>{
  for(let i=1;i<channels.length;i++){
   tuneStation(i);assert.equal(radioLock,true);const n=nextMix();assert.notEqual(n,deck.id);assert.ok(channels[i][2].includes(n))

@@ -24,11 +24,25 @@ function message(from,text){
  list.unshift([from,text,watch()]);list.length=min(28,list.length);
  afterHoursSave().unread=true
 }
-let onAir=[],nextShow=40,radioTurn=0,bulletin='',bulletinTime=0,signalCut=0;
+const radioProgram=[['djNight'],['callerA'],['newSong'],['callerB'],['intercept'],['askKit','kitTalk'],['djTrain'],['callerC'],['silence'],['askSol','solTalk'],['djHi']];
+let onAir=[],nextShow=150,radioTurn=0,bulletin='',bulletinTime=0,signalCut=0;
 function airCue(id){if(!onAir.length)radioAt=max(radioAt,elapsed+.18);if(!onAir.includes(id)&&onAir.length<5)onAir.push(id)}
+// Automatic broadcasts share one clock in active play seconds. Drop missed
+// bulletins instead of letting old reports pile up behind the current show.
+const radioRepeatAt=new Map();
+let radioQuietUntil=0;
+function markAirtime(id){
+ radioQuietUntil=elapsed+120;
+ radioRepeatAt.set(id,elapsed+(id==='newsMourn'?900:600))
+}
+function reserveAirtime(id){
+ if(elapsed<radioQuietUntil||elapsed<(radioRepeatAt.get(id)??0)||signalCut>0||onAir.length||
+    voices.current||data.mute||!data.voices||afterHoursSave().coda||room?.tv)return false;
+ markAirtime(id);return true
+}
 function news(text,id){
  const s=afterHoursSave();s.log.unshift(watch()+' / '+text);s.log=s.log.slice(0,12);
- if(id&&s.station===0)airCue(id)
+ if(id&&s.station===0&&!radioLock&&!rail&&(!av||id==='newsAir')&&reserveAirtime(id))airCue(id)
 }
 function reputation(){const s=afterHoursSave();return max(0,12*count(run.open)+s.fame+s.harm*3)}
 function casualty(){
@@ -46,24 +60,29 @@ const channels=[
 function tuneStation(i){
  const s=afterHoursSave();s.station=i;radioLock=i!==0;radioTurn=0;onAir=[];signalCut=0;
  deck.dim(false);deck.play(i?channels[i][2][0]:cityMixTrack(),true);
- airCue(['djHi','towerFM','blueFM','capWelcome'][i]);nextShow=elapsed+48;save()
+ const ident=['djHi','towerFM','blueFM','capWelcome'][i];
+ markAirtime(ident);airCue(ident);nextShow=elapsed+rand(180,270);save()
 }
 function rotateStation(){
  const s=afterHoursSave(),list=channels[s.station][2];
  if(!list.length||!radioLock)return null;
- airCue(['djNight','towerFM','blueFM','capClear'][s.station]);
+ const ident=['djNight','towerFM','blueFM','capClear'][s.station];
+ if(!av&&!rail&&reserveAirtime(ident))airCue(ident);
  return list[wrap(list.indexOf(deck.id)+1,list.length)]
 }
 function broadcastStep(dt){
  const s=afterHoursSave();
  if(signalCut>0){signalCut-=dt;if(signalCut<=0){deck.dim(false);airCue('ghostStatic')}}
- if(elapsed>nextShow&&!av&&!rail&&!room?.tv&&!s.station&&!radioLock&&!heat){
-  const program=[['djNight'],['callerA'],['newSong'],['callerB'],['intercept'],['askKit','kitTalk'],['djTrain'],['callerC'],['silence'],['askSol','solTalk'],['djHi']];
-  const block=program[radioTurn++%program.length];
-  if(block[0]==='silence'){signalCut=3.8;deck.dim(true);bulletin='89.9    /    NO CARRIER';bulletinTime=elapsed+3.8}
-  else if(block[0]!=='intercept'||!run.won)block.forEach(airCue);
-  if(block[0]==='newSong')deck.play(14,true);
-  nextShow=elapsed+54+random()*26
+ if(elapsed>=nextShow&&!av&&!rail&&!s.station&&!radioLock&&!heat){
+  const block=radioProgram[radioTurn%radioProgram.length],id=block[0];
+  if(id==='intercept'&&run.won)radioTurn++;
+  else if(reserveAirtime(id)){
+   radioTurn++;nextShow=elapsed+rand(180,270);
+   // A question and its answer belong to the same break.
+   if(id==='silence'){signalCut=3.8;deck.dim(true);bulletin='89.9    /    NO CARRIER';bulletinTime=elapsed+3.8}
+   else block.forEach(airCue);
+   if(id==='newSong')deck.play(14,true)
+  }
  }
  if(!voices.current&&onAir.length&&elapsed>=radioAt&&(!rail||s.station||onAir[0]==='ghostCall')){
   const id=onAir.shift();

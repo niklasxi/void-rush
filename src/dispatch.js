@@ -8,7 +8,7 @@ const taxiTales=[
 ];
 function resetVisits(){
  room=rideCraft=assignment=lightShip=null;dashView=false;pursuits=[];caught=lastHeat=0;
- onAir=[];signalCut=0;nextShow=elapsed+51;radioAt=elapsed;endCityEvent();
+ onAir=[];signalCut=0;nextShow=elapsed+rand(150,210);radioAt=elapsed;endCityEvent();
  if(airReady){linkCity();prepareFleet()}
 }
 function prepareFleet(){
