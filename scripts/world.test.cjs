@@ -1319,6 +1319,41 @@ test('Street heat starts on the beat, survives car and zone changes and cools do
  assert.equal(plays.at(-1).bar,48);
  save();assert.equal(JSON.parse(localStorage.getItem(storageKey)).run.radio.cueCount[sperrkreis],2)
 }));
+test('Campaign music / all eight venues take priority over a chase until the player leaves',()=>simulation(tick=>{
+ for(const z of zones.slice(0,8)){
+  toStreet(z.i);
+  setHeat(2,30);tick(1);assert.equal(mixState.scene,'chase');
+  // Spire FM opens to the south. The other seven entrances face west.
+  const atGate=d=>Object.assign(hero,{x:z.gate.x+(z.i===3?0:d),y:z.gate.y-(z.i===3?d:0)});
+  atGate(18);tick(1);
+  const song=z.i+1;
+  assert.ok(activeSite===z,z.m.title);
+  assert.equal(deck.id,song,z.m.title);
+  assert.equal(mixState.chase,null);
+  assert.equal(cityMixTrack(),song);
+  setHeat(5,30);mixStep(15);
+  assert.equal(nextMix(),song);assert.equal(deck.id,song);
+  atGate(-18);tick(1);
+  assert.equal(activeSite,null);assert.equal(mixState.scene,'chase');
+  assert.ok(highHeat.includes(deck.id))
+ }
+}));
+test('Campaign music / heat gained inside, track endings and scheduled premieres keep the venue score',()=>simulation(tick=>{
+ const z=zones[0];toStreet(0);Object.assign(hero,{x:z.gate.x+18,y:z.gate.y});tick(1);
+ assert.equal(deck.id,1);assert.equal(nextMix(),1);
+ const play=deck.play,changes=[];
+ deck.play=(...args)=>{changes.push(args[0]);play(...args)};
+ setHeat(1,30);mixStep(.1);setHeat(4,30);mixStep(14);
+ assert.equal(cityMixTrack(),1);assert.equal(nextMix(),1);
+ setHeat();mixStep(30);
+ radioTurn=radioProgram.findIndex(b=>b[0]==='newSong');nextShow=0;broadcastStep(.1);
+ assert.deepEqual(changes,[]);assert.equal(onAir.length,0);
+ tuneStation(1);setHeat(3,30);mixStep(20);
+ assert.equal(deck.id,channels[1][2][0]);
+ tuneStation(0);assert.equal(deck.id,1);
+ setHeat();hero.x=z.gate.x-18;tick(1);
+ assert.equal(mixState.scene,'walk');assert.equal(mixState.chase,null)
+}));
 test('Escalating pursuit changes once, respects radio lock and yields to the U1',()=>simulation(tick=>{
  toStreet(1);tick(3);heat=1;mixStep(.01);assert.equal(deck.id,sperrkreis);
  heat=4;mixStep(11);assert.equal(deck.id,sperrkreis);mixStep(1.1);assert.equal(deck.id,fluchtweg);

@@ -43,7 +43,7 @@ const deck=(()=>{
   p.audio.removeAttribute('src');p.audio.load()
  }
  function play(n,force=false,bar=0,fade=.8){
-  const loop=radioLock&&!afterHoursSave().station||n>=skyTracks&&!!av||n===sperrkreis&&mixState.scene==='axiom';
+  const loop=radioLock&&!afterHoursSave().station||n>=skyTracks&&!!av||!radioLock&&n===campaignTrack();
   if(id===n&&!force){
    if(playback)playback.audio.loop=loop;
    return

@@ -1,5 +1,5 @@
-// City Mix. Keep one cue across doors, cars and district boundaries during
-// pursuit. Only an actual change of scene or intensity should change the music.
+// City Mix. Street pursuits carry across cars and district boundaries.
+// Campaign locations keep their own scores until exit or liberation.
 const lowHeat=[sperrkreis,fluchtweg,sperrkreis,trackIndex('KALTBLUT'),fluchtweg];
 const highHeat=[fluchtweg,sperrkreis,trackIndex('SENDESCHLUSS'),fluchtweg,trackIndex('BETONHERZ'),sperrkreis];
 const lateDrive=[fernlicht,nachtfunk,sperrkreis,1,fluchtweg,trackIndex('RÜCKLICHT'),7,trackIndex('MORGENGRAU')];
@@ -38,16 +38,21 @@ function selectMix(scene,n,bar=0,seconds=1.35){
  mixState.scene=scene;mixState.track=n;
  if(!radioLock)deck.play(n,false,bar,seconds)
 }
+// Axiom starts on approach. The other eight tracks start at the venue door.
+function campaignTrack(z=activeSite||(hero&&tileAt(hero))){
+ if(!z||rail||av||free(z))return null;
+ if(z.i===8)return sperrkreis;
+ return z===activeSite&&z.i<8?z.i+1:null
+}
 function cityMixTrack(){
  if(!hero||rail)return 0;
  if(av)return airTrack();
- const z=tileAt(hero);
- if(z.i===8&&!run.won)return sperrkreis;
+ const z=tileAt(hero),score=campaignTrack(z);
+ if(score!==null)return score;
  if(mixState.chase!==null)return mixState.chase;
  if(heat)return heat>=3?fluchtweg:sperrkreis;
  if(floorNow?.hideout)return nachtfunk;
  if(z.i>=9)return z.song;
- if(activeSite&&!free(z)&&z.i<8)return z.i+1;
  return mixState.track
 }
 function mixStep(dt,z=tileAt(hero)){
@@ -56,11 +61,13 @@ function mixStep(dt,z=tileAt(hero)){
  const changed=s.lastDistrict!==null&&s.lastDistrict!==z.i;
  s.lastDistrict=z.i;
  s.walking=old==='walk'?s.walking+dt:0;
- if(z.i===8&&!run.won){
-  if(old!=='axiom'){
-   s.prior=radioLock||s.chase!==null||deck.id===sperrkreis||deck.id>=skyTracks?0:deck.id;
-   s.chase=null;
-   selectMix('axiom',sperrkreis,heat?chaseBar(sperrkreis):0)
+ const score=campaignTrack(z);
+ if(score!==null){
+  const axiom=z.i===8,scene=axiom?'axiom':'site'+z.i;
+  if(old!==scene){
+   if(axiom)s.prior=radioLock||s.chase!==null||deck.id===sperrkreis||deck.id>=skyTracks?0:deck.id;
+   s.chase=null;s.urgent=false;s.age=s.quiet=0;
+   selectMix(scene,score,axiom&&heat?chaseBar(score):0,axiom?1.35:.92)
   }
   return
  }
@@ -87,11 +94,6 @@ function mixStep(dt,z=tileAt(hero)){
  if(z.i>=9){
   const scene='region'+z.i;
   if(old!==scene)selectMix(scene,z.song);
-  return
- }
- if(activeSite&&z.i<8&&!free(z)){
-  const scene='site'+z.i;
-  if(old!==scene)selectMix(scene,z.i+1,0,.92);
   return
  }
  if(!car&&z.i<8&&free(z)&&old!=='free'+z.i){
@@ -128,10 +130,10 @@ function nextMix(){
  const s=mixState;
  if(av)return airTrack();
  if(rail)return rotateMix('rail',afterHours);
- if(s.scene==='axiom')return sperrkreis;
+ const score=campaignTrack();
+ if(score!==null)return score;
  if(s.chase!==null)return s.track=chooseChase(heat>=3);
  s.walking=0;
- const action=s.scene.startsWith('site');
- const n=action?rotateMix('venue',highHeat):car?rotateMix('drive',lateDrive):rotateMix('streets',afterHours);
+ const n=car?rotateMix('drive',lateDrive):rotateMix('streets',afterHours);
  return s.track=n
 }

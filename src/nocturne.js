@@ -73,7 +73,7 @@ function rotateStation(){
 function broadcastStep(dt){
  const s=afterHoursSave();
  if(signalCut>0){signalCut-=dt;if(signalCut<=0){deck.dim(false);airCue('ghostStatic')}}
- if(elapsed>=nextShow&&!av&&!rail&&!s.station&&!radioLock&&!heat){
+ if(elapsed>=nextShow&&!av&&!rail&&!s.station&&!radioLock&&!heat&&campaignTrack()===null){
   const block=radioProgram[radioTurn%radioProgram.length],id=block[0];
   if(id==='intercept'&&run.won)radioTurn++;
   else if(reserveAirtime(id)){

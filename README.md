@@ -151,7 +151,7 @@ Wardens give chase as soon as they see you. Watch for the brief warning before t
 | Blackout | **Sperrkreis** is track 07. Hear the intro on the approach to occupied Axiom, or jump straight into the beat when a chase starts. |
 | Night Air | **Letzter Aufruf**, **Über Veyra** and **Flugmodus** follow boarding, flight and high-speed flying. |
 
-In City Mix, rising heat brings in a pursuit track. A prolonged chase can change intensity once you reach three heat. Switching cars and crossing ordinary district lines keep the music going. After you lose heat, the mix gives the beat a few seconds to settle before fading into something quieter. Return visits use different sections of the same records.
+In City Mix, each occupied campaign venue plays its own track until you leave or liberate the district. If you still have heat when you step back outside, the pursuit music returns. A prolonged chase can change intensity once you reach three heat. Switching cars and crossing ordinary district lines keep the music going. After you lose heat, the mix gives the beat a few seconds to settle before fading into something quieter. Return visits use different sections of the same records.
 
 Progress is saved in browser local storage. This includes the city campaign, airport story, regional jobs, street stories, active delivery, tickets, pilot permit and parked aircraft. A new play session starts at the most recently saved U1 stop. In-flight position is temporary. Some browsers isolate saves between local files. Keep the offline file at the same path for the best chance of maintaining an existing local save.
 
